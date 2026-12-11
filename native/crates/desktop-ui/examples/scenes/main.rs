@@ -1,6 +1,8 @@
 mod branches_scenes;
 mod changes;
+mod cherry_pick_scenes;
 mod commits_scenes;
+mod compare_scenes;
 mod diff_options_scenes;
 mod diff_scenes;
 mod filter_scenes;
@@ -10,6 +12,8 @@ mod history_scenes;
 mod hooks_scenes;
 mod image_scenes;
 mod merge_scenes;
+mod rebase_scenes;
+mod squash_scenes;
 mod stash_scenes;
 mod worktrees_scenes;
 
@@ -118,7 +122,11 @@ fn apply_feature_scene(name: &str, state: &mut AppState, cx: &mut Context<'_, Ap
         || merge_scenes::apply(name, state, cx)
         || commits_scenes::apply(name, state, cx)
         || worktrees_scenes::apply(name, state, cx)
-        || hooks_scenes::apply(name, state, cx);
+        || hooks_scenes::apply(name, state, cx)
+        || rebase_scenes::apply(name, state, cx)
+        || cherry_pick_scenes::apply(name, state, cx)
+        || squash_scenes::apply(name, state, cx)
+        || compare_scenes::apply(name, state, cx);
     if !is_applied {
         diff_scenes::apply(name, state, cx);
     }
