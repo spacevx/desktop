@@ -5,6 +5,7 @@ use gpui_kit::SharedString;
 use super::{
     availability::MenuContext,
     definition::{EntryDefinition, MENUS, MenuDefinition, MenuScope},
+    labels,
 };
 use crate::actions::Command;
 
@@ -99,7 +100,7 @@ impl Menu {
             .map(|entry| match entry {
                 EntryDefinition::Separator => MenuEntry::Separator,
                 EntryDefinition::Item(item) => MenuEntry::Item(MenuItem {
-                    label: AccessText::parse(item.label),
+                    label: AccessText::parse(labels::item_label(item, context)),
                     command: item.command,
                     accelerator: item
                         .accelerator

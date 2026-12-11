@@ -5,8 +5,9 @@ use gpui_kit::{
 };
 
 use crate::dialogs::{
-    AddExistingRepositoryDialog, AppErrorDialog, CloneRepositoryDialog, CreateRepositoryDialog,
-    PopupDialog, RemoveRepositoryDialog,
+    AddExistingRepositoryDialog, AppErrorDialog, CloneRepositoryDialog,
+    ConfirmCommitFilteredChangesDialog, CreateRepositoryDialog, PopupDialog,
+    RemoveRepositoryDialog,
 };
 
 enum PopupView {
@@ -15,6 +16,7 @@ enum PopupView {
     Clone(Entity<CloneRepositoryDialog>),
     Remove(Entity<RemoveRepositoryDialog>),
     Error(Entity<AppErrorDialog>),
+    CommitFiltered(Entity<ConfirmCommitFilteredChangesDialog>),
 }
 
 fn focus_default<T: PopupDialog>(view: &Entity<T>, window: &mut Window, cx: &mut App) {
@@ -47,6 +49,9 @@ impl PopupView {
             Popup::Error(notice) => {
                 Self::Error(cx.new(|cx| AppErrorDialog::new(shown, notice.message.clone(), cx)))
             }
+            Popup::ConfirmCommitFilteredChanges => Self::CommitFiltered(
+                cx.new(|cx| ConfirmCommitFilteredChangesDialog::new(shown, cx)),
+            ),
         }
     }
 
@@ -57,6 +62,7 @@ impl PopupView {
             Self::Clone(view) => view.clone().into_any_element(),
             Self::Remove(view) => view.clone().into_any_element(),
             Self::Error(view) => view.clone().into_any_element(),
+            Self::CommitFiltered(view) => view.clone().into_any_element(),
         }
     }
 
@@ -67,6 +73,7 @@ impl PopupView {
             Self::Clone(view) => focus_default(view, window, cx),
             Self::Remove(view) => focus_default(view, window, cx),
             Self::Error(view) => focus_default(view, window, cx),
+            Self::CommitFiltered(view) => focus_default(view, window, cx),
         }
     }
 
@@ -77,6 +84,7 @@ impl PopupView {
             Self::Clone(view) => mark_closed(view, cx),
             Self::Remove(view) => mark_closed(view, cx),
             Self::Error(view) => mark_closed(view, cx),
+            Self::CommitFiltered(view) => mark_closed(view, cx),
         }
     }
 }

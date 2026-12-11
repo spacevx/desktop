@@ -1,4 +1,5 @@
 mod changes;
+mod filter;
 mod network;
 
 use std::time::SystemTime;
@@ -9,6 +10,7 @@ use desktop_models::{
 };
 use gpui_kit::{AppContext, Context, EventEmitter, Task};
 
+use crate::FileListFilter;
 use crate::{
     ChangesState, ErrorNotice, NetworkOperation, PartialSelections, RepositorySnapshot, Services,
     Tip, load_snapshot,
@@ -59,6 +61,7 @@ pub struct RepositoryState {
     last_fetched: Option<SystemTime>,
     commit_author: Option<CommitIdentity>,
     changes: ChangesState,
+    file_list_filter: FileListFilter,
     commit_message: CommitMessage,
     selected_section: RepositorySection,
     pending_focus: Option<PendingFocus>,
@@ -87,6 +90,7 @@ impl RepositoryState {
             last_fetched: None,
             commit_author: None,
             changes: ChangesState::default(),
+            file_list_filter: FileListFilter::default(),
             commit_message: CommitMessage::default(),
             selected_section: RepositorySection::default(),
             pending_focus: None,

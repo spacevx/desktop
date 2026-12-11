@@ -145,10 +145,11 @@ const VIEW: &[EntryDefinition] = &[
         Command::ToggleStashedChanges,
         "Ctrl+H",
     ),
-    unported(
+    item(
         "Hide Toggle Chan&ges Filter",
         Command::ToggleChangesFilter,
         "CmdOrCtrl+L",
+        Rule::Repository,
     ),
     item(
         "Toggle &full screen",

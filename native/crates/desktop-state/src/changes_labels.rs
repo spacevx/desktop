@@ -53,6 +53,24 @@ pub fn changed_files_label(count: usize) -> String {
     format!("{} changed file{}", format_number(count), plural(count))
 }
 
+pub fn filtered_changed_files_label(visible: usize, total: usize) -> String {
+    if visible == total {
+        return changed_files_label(total);
+    }
+    format!(
+        "{} of {}",
+        format_number(visible),
+        changed_files_label(total)
+    )
+}
+
+pub fn hidden_changes_link_label(count: usize) -> String {
+    format!(
+        "Adjust the filters to see all {} changes",
+        format_number(count)
+    )
+}
+
 pub fn changed_files_counter(count: usize) -> Option<String> {
     (count > 0).then(|| format_compact_number(count))
 }
@@ -60,8 +78,20 @@ pub fn changed_files_counter(count: usize) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::{
-        changed_files_counter, changed_files_label, format_compact_number, format_number, plural,
+        changed_files_counter, changed_files_label, filtered_changed_files_label,
+        format_compact_number, format_number, hidden_changes_link_label, plural,
     };
+
+    #[test]
+    fn labels_a_filtered_list() {
+        assert_eq!(filtered_changed_files_label(3, 3), "3 changed files");
+        assert_eq!(filtered_changed_files_label(2, 7), "2 of 7 changed files");
+        assert_eq!(filtered_changed_files_label(0, 1), "0 of 1 changed file");
+        assert_eq!(
+            hidden_changes_link_label(1200),
+            "Adjust the filters to see all 1,200 changes"
+        );
+    }
 
     #[test]
     fn labels_the_number_of_changed_files() {

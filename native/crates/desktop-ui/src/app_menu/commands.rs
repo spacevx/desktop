@@ -6,7 +6,7 @@ use crate::actions::{
     AddLocalRepository, CloneRepository, Command, ContactSupport, Fetch, GoToCommitMessage,
     MenuAction, NewRepository, Pull, Push, Quit, RemoveRepository, ReportIssue, ShowBranchesList,
     ShowChanges, ShowHistory, ShowInExplorer, ShowKeyboardShortcuts, ShowRepositoryList,
-    ShowUserGuides, ToggleFullScreen,
+    ShowUserGuides, ToggleChangesFilter, ToggleFullScreen,
 };
 
 const REPORT_ISSUE_URL: &str = "https://github.com/desktop/desktop/issues/new/choose";
@@ -151,6 +151,9 @@ fn register_repository_commands(cx: &mut App) {
     on::<RemoveRepository>(cx, confirm_repository_removal);
     on::<GoToCommitMessage>(cx, go_to_commit_message);
     on::<ShowInExplorer>(cx, show_in_explorer);
+    on::<ToggleChangesFilter>(cx, |cx| {
+        AppState::global(cx).update(cx, AppState::toggle_changes_filter);
+    });
 }
 
 pub(crate) fn init(cx: &mut App) {

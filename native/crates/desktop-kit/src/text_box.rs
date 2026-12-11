@@ -1,8 +1,10 @@
+use std::rc::Rc;
+
 use gpui_kit::{
     App, BoxShadow, ElementId, Entity, IntoElement, ParentElement, Pixels, RenderOnce,
     SharedString, Styled, Window,
     base::{
-        InputBase,
+        self, InputBase,
         input::{Input, InputState},
     },
     div, point,
@@ -10,7 +12,16 @@ use gpui_kit::{
     px,
 };
 
-use crate::{Theme, style::KitStyled, tokens::Tokens};
+use crate::{
+    Theme,
+    icons::{icon, octicons},
+    style::KitStyled,
+    tokens::{Tokens, layout},
+};
+
+type ClearHandler = Rc<dyn Fn(&mut Window, &mut App)>;
+
+const CLEAR_LABEL: &str = "Clear";
 
 pub(crate) fn text_field_frame(
     id: ElementId,
@@ -69,6 +80,15 @@ pub struct TextBox {
     label: Option<SharedString>,
     accessibility_label: Option<SharedString>,
     trailing_inset: Option<Pixels>,
+    leading_corners: LeadingCorners,
+    on_clear: Option<ClearHandler>,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum LeadingCorners {
+    #[default]
+    Rounded,
+    Square,
 }
 
 impl TextBox {
@@ -79,7 +99,21 @@ impl TextBox {
             label: None,
             accessibility_label: None,
             trailing_inset: None,
+            leading_corners: LeadingCorners::Rounded,
+            on_clear: None,
         }
+    }
+
+    #[must_use]
+    pub const fn square_leading_corners(mut self) -> Self {
+        self.leading_corners = LeadingCorners::Square;
+        self
+    }
+
+    #[must_use]
+    pub fn on_clear(mut self, handler: impl Fn(&mut Window, &mut App) + 'static) -> Self {
+        self.on_clear = Some(Rc::new(handler));
+        self
     }
 
     #[must_use]
@@ -114,18 +148,57 @@ impl RenderOnce for TextBox {
             .or_else(|| self.label.clone())
             .unwrap_or_else(|| presentation.placeholder().clone());
 
+        let has_value = !self.state.read(cx).value().is_empty();
+        let clear = self
+            .on_clear
+            .filter(|_| has_value)
+            .map(|handler| clear_button(&self.state, handler, tokens));
+        let trailing_inset = self
+            .trailing_inset
+            .or_else(|| clear.is_some().then_some(tokens.text_field_height));
+        let frame = text_field_frame(self.id, name, focus, tokens)
+            .items_center()
+            .h(tokens.text_field_height)
+            .when_some(trailing_inset, Styled::pr)
+            .when(self.leading_corners == LeadingCorners::Square, |frame| {
+                frame.rounded_tl(px(0.0)).rounded_bl(px(0.0))
+            })
+            .child(Input::new(&self.state));
+
         div()
+            .relative()
             .flex()
             .flex_col()
             .flex_1()
             .min_w_0()
             .children(field_label(self.label, tokens))
-            .child(
-                text_field_frame(self.id, name, focus, tokens)
-                    .items_center()
-                    .h(tokens.text_field_height)
-                    .when_some(self.trailing_inset, Styled::pr)
-                    .child(Input::new(&self.state)),
-            )
+            .child(frame)
+            .children(clear)
     }
+}
+
+fn clear_button(
+    state: &Entity<InputState>,
+    handler: ClearHandler,
+    tokens: &Tokens,
+) -> impl IntoElement + use<> {
+    let state = state.clone();
+    base::Button::new("text-box-clear")
+        .accessibility_label(CLEAR_LABEL)
+        .absolute()
+        .bottom_0()
+        .right(layout::TEXT_BOX_CLEAR_BUTTON_INSET)
+        .flex()
+        .items_center()
+        .justify_center()
+        .size(tokens.text_field_height)
+        .cursor_pointer()
+        .on_click(move |_event, window, cx| {
+            state.update(cx, |state, cx| {
+                state.set_value(SharedString::default(), window, cx);
+                state.focus(window, cx);
+            });
+            handler(window, cx);
+        })
+        .child(icon(octicons::X, layout::TEXT_BOX_CLEAR_ICON_HEIGHT).text_color(tokens.text_color))
 }

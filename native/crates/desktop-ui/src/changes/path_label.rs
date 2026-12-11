@@ -1,12 +1,14 @@
+use std::ops::Range;
+
 use desktop_kit::{
     TooltipDirection, TooltipExt,
     icons::{icon, octicons},
     tokens::{Tokens, changes as layout},
 };
-use desktop_state::{PathText, fit_path_text};
+use desktop_state::{PathHighlights, PathText, fit_path_text, path_highlights};
 use gpui_kit::{
-    AnyElement, InteractiveElement, IntoElement, ParentElement, Pixels, Rgba, SharedString, Styled,
-    Window, div, prelude::FluentBuilder,
+    AnyElement, FontWeight, HighlightStyle, InteractiveElement, IntoElement, ParentElement, Pixels,
+    Rgba, SharedString, Styled, StyledText, Window, div, prelude::FluentBuilder,
 };
 
 const PATH_SEGMENT_ID: &str = "path-text";
@@ -18,6 +20,14 @@ pub(super) struct PathLabel<'a> {
     pub(super) available_width: Pixels,
     pub(super) directory_color: Rgba,
     pub(super) text_color: Rgba,
+    pub(super) matches: &'a [Range<usize>],
+}
+
+struct Segment<'a> {
+    index: usize,
+    path: &'a str,
+    available_width: Pixels,
+    matches: &'a [Range<usize>],
 }
 
 fn measured_width(text: &str, window: &Window) -> f32 {
@@ -35,40 +45,56 @@ fn measured_width(text: &str, window: &Window) -> f32 {
     f32::from(line.width)
 }
 
+fn highlighted(text: String, ranges: Vec<Range<usize>>, tokens: &Tokens) -> StyledText {
+    let mark = HighlightStyle {
+        font_weight: Some(FontWeight::BOLD),
+        color: Some(tokens.text_color.into()),
+        ..HighlightStyle::default()
+    };
+    StyledText::new(text).with_highlights(ranges.into_iter().map(|range| (range, mark)))
+}
+
 fn segment(
-    index: usize,
-    path: &str,
-    available_width: Pixels,
+    segment: &Segment<'_>,
     directory_color: Rgba,
+    tokens: &Tokens,
     window: &Window,
 ) -> AnyElement {
-    let text = fit_path_text(path, f32::from(available_width), |text| {
+    let text = fit_path_text(segment.path, f32::from(segment.available_width), |text| {
         measured_width(text, window)
     });
+    let PathHighlights {
+        directory: directory_matches,
+        file: file_matches,
+    } = path_highlights(segment.path, &text, segment.matches);
     let PathText {
         directory,
         file,
         is_truncated,
     } = text;
-    let full_path = desktop_state::normalize_path(path);
+    let full_path = desktop_state::normalize_path(segment.path);
     div()
-        .id((PATH_SEGMENT_ID, index))
+        .id((PATH_SEGMENT_ID, segment.index))
         .flex()
         .flex_row()
         .min_w_0()
         .overflow_hidden()
         .whitespace_nowrap()
-        .when(!directory.is_empty(), |segment| {
-            segment.child(
+        .when(!directory.is_empty(), |row| {
+            row.child(
                 div()
                     .flex_none()
                     .text_color(directory_color)
-                    .child(directory),
+                    .child(highlighted(directory, directory_matches, tokens)),
             )
         })
-        .child(div().flex_none().child(file))
-        .when(is_truncated, |segment| {
-            segment.with_tooltip(full_path, TooltipDirection::South)
+        .child(
+            div()
+                .flex_none()
+                .child(highlighted(file, file_matches, tokens)),
+        )
+        .when(is_truncated, |row| {
+            row.with_tooltip(full_path, TooltipDirection::South)
         })
         .into_any_element()
 }
@@ -83,22 +109,34 @@ impl PathLabel<'_> {
             .min_w_0()
             .mr(tokens.spacing_half);
         let Some(old_path) = self.old_path else {
-            return label.child(segment(
-                0,
-                self.path,
-                self.available_width,
-                self.directory_color,
-                window,
-            ));
+            let only = Segment {
+                index: 0,
+                path: self.path,
+                available_width: self.available_width,
+                matches: self.matches,
+            };
+            return label.child(segment(&only, self.directory_color, tokens, window));
         };
         let width = self.available_width / RENAME_SEGMENT_COUNT - layout::RENAME_ARROW_PADDING;
+        let old = Segment {
+            index: 0,
+            path: old_path,
+            available_width: width,
+            matches: &[],
+        };
+        let new = Segment {
+            index: 1,
+            path: self.path,
+            available_width: width,
+            matches: self.matches,
+        };
         label
-            .child(segment(0, old_path, width, self.directory_color, window))
+            .child(segment(&old, self.directory_color, tokens, window))
             .child(
                 icon(octicons::ARROW_RIGHT, layout::RENAME_ARROW_HEIGHT)
                     .mx(tokens.spacing_half)
                     .text_color(self.text_color),
             )
-            .child(segment(1, self.path, width, self.directory_color, window))
+            .child(segment(&new, self.directory_color, tokens, window))
     }
 }

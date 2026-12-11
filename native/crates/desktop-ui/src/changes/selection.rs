@@ -1,6 +1,6 @@
-use desktop_models::{IncludeAllState, WorkingDirectoryFileChange};
+use desktop_models::WorkingDirectoryFileChange;
 use desktop_state::{
-    RepositoryState, SelectionDirection, SelectionGesture, selection_after_click,
+    FilteredFiles, RepositoryState, SelectionDirection, SelectionGesture, selection_after_click,
     selection_after_extension,
 };
 use gpui_kit::{App, Entity};
@@ -36,16 +36,51 @@ pub(super) fn click_row(
     select_rows(repository, &rows, cx);
 }
 
+pub(super) fn selected_visible_rows(
+    repository: &RepositoryState,
+    rows: &FilteredFiles,
+) -> Vec<usize> {
+    selected_rows(repository)
+        .into_iter()
+        .filter_map(|index| rows.row_of(index))
+        .collect()
+}
+
+fn select_visible_rows(
+    repository: &Entity<RepositoryState>,
+    rows: &FilteredFiles,
+    visible: &[usize],
+    cx: &mut App,
+) {
+    let indices: Vec<usize> = visible
+        .iter()
+        .filter_map(|row| rows.file_index(*row))
+        .collect();
+    select_rows(repository, &indices, cx);
+}
+
+pub(super) fn click_visible_row(
+    repository: &Entity<RepositoryState>,
+    rows: &FilteredFiles,
+    row: usize,
+    gesture: SelectionGesture,
+    cx: &mut App,
+) {
+    let current = selected_visible_rows(repository.read(cx), rows);
+    let next = selection_after_click(&current, row, gesture);
+    select_visible_rows(repository, rows, &next, cx);
+}
+
 pub(super) fn extend_selection(
     repository: &Entity<RepositoryState>,
+    rows: &FilteredFiles,
     direction: SelectionDirection,
     cx: &mut App,
 ) -> Option<usize> {
-    let state = repository.read(cx);
-    let row_count = state.changes().working_directory().files().len();
-    let rows = selection_after_extension(&selected_rows(state), direction, row_count)?;
-    select_rows(repository, &rows, cx);
-    rows.last().copied()
+    let current = selected_visible_rows(repository.read(cx), rows);
+    let next = selection_after_extension(&current, direction, rows.len())?;
+    select_visible_rows(repository, rows, &next, cx);
+    next.last().copied()
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -99,19 +134,5 @@ pub(super) fn toggle_file(repository: &Entity<RepositoryState>, row: usize, cx: 
         };
         let (id, is_included) = (file.id(), !file.is_included_in_commit());
         repository.set_file_included(&id, is_included, cx);
-    });
-}
-
-pub(super) fn toggle_all_files(repository: &Entity<RepositoryState>, cx: &mut App) {
-    repository.update(cx, |repository, cx| {
-        let working_directory = repository.changes().working_directory();
-        if repository.is_committing() || working_directory.files().is_empty() {
-            return;
-        }
-        let is_included = match working_directory.include_all() {
-            IncludeAllState::All => false,
-            IncludeAllState::Partial | IncludeAllState::None => true,
-        };
-        repository.set_all_included(is_included, cx);
     });
 }

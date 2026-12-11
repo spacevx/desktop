@@ -1,3 +1,5 @@
+use std::rc::Rc;
+
 use desktop_kit::{
     Availability, Checkbox, CheckboxValue, ListHandle, RowContext, Theme, TooltipDirection,
     TooltipExt,
@@ -5,7 +7,7 @@ use desktop_kit::{
     tokens::{Tokens, changes as layout},
 };
 use desktop_models::{DiffSelectionType, WorkingDirectoryFileChange};
-use desktop_state::{RepositoryState, SelectionGesture, normalize_path};
+use desktop_state::{FilteredFiles, RepositoryState, SelectionGesture, normalize_path};
 use gpui_kit::{
     AnyElement, App, Entity, InteractiveElement, IntoElement, MouseButton, MouseDownEvent,
     ParentElement, Pixels, Rgba, SharedString, Stateful, Styled, Window, div,
@@ -24,6 +26,7 @@ pub(super) struct RowSource {
     pub(super) repository: Entity<RepositoryState>,
     pub(super) list: ListHandle,
     pub(super) list_width: Pixels,
+    pub(super) rows: Rc<FilteredFiles>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -176,7 +179,7 @@ fn status(index: usize, badge: StatusBadge, color: Rgba) -> impl IntoElement {
 
 fn modified_click(
     source: &RowSource,
-    index: usize,
+    row: usize,
 ) -> impl Fn(&MouseDownEvent, &mut Window, &mut App) + 'static {
     let source = source.clone();
     move |event, window, cx| {
@@ -188,7 +191,7 @@ fn modified_click(
             return;
         };
         source.list.focus(window, cx);
-        selection::click_row(&source.repository, index, gesture, cx);
+        selection::click_visible_row(&source.repository, &source.rows, row, gesture, cx);
         cx.stop_propagation();
     }
 }
@@ -211,7 +214,10 @@ pub(super) fn file_row(
     cx: &App,
 ) -> AnyElement {
     let tokens = Theme::tokens(cx);
-    let index = context.index;
+    let visible_row = context.index;
+    let Some(index) = source.rows.file_index(visible_row) else {
+        return div().into_any_element();
+    };
     let Some(file) = RowFile::read(source.repository.read(cx), index) else {
         return div().into_any_element();
     };
@@ -222,6 +228,7 @@ pub(super) fn file_row(
         available_width: path_width(source.list_width, tokens),
         directory_color: emphasis.directory_color(tokens),
         text_color: emphasis.text_color(tokens),
+        matches: source.rows.matches(visible_row),
     };
     let row = div()
         .id((ROW_ID, index))
@@ -234,7 +241,7 @@ pub(super) fn file_row(
         .border_b(tokens.base_border.width)
         .border_color(tokens.base_border.color);
     row.when(!context.is_selected, |row| emphasis.painted(row, tokens))
-        .on_mouse_down(MouseButton::Left, modified_click(source, index))
+        .on_mouse_down(MouseButton::Left, modified_click(source, visible_row))
         .on_mouse_down(MouseButton::Right, menu_click(source, index))
         .child(checkbox(source, index, &file))
         .child(label.render(tokens, window))

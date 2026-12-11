@@ -10,7 +10,10 @@ use gpui_kit::{
     prelude::FluentBuilder,
 };
 
-use super::commit_controls::{action_bar, commit_button, length_hint};
+use super::{
+    commit_controls::{action_bar, commit_button, length_hint},
+    filtering::request_commit,
+};
 
 const GROUP_LABEL: &str = "Create commit";
 const SUMMARY_LABEL: &str = "Commit summary";
@@ -106,11 +109,7 @@ impl CommitMessageView {
 
     fn commit(&self, cx: &mut Context<'_, Self>) {
         self.store_draft(cx);
-        self.repository.update(cx, |repository, cx| {
-            if let Some(context) = CommitForm::of(repository).context() {
-                repository.commit(context, cx);
-            }
-        });
+        request_commit(&self.repository, cx);
     }
 
     fn on_repository_event(

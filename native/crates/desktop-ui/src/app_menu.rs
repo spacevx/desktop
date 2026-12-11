@@ -3,6 +3,7 @@ mod availability;
 mod commands;
 mod definition;
 mod events;
+mod labels;
 mod model;
 mod navigation;
 mod render;

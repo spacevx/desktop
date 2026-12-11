@@ -1,3 +1,4 @@
+mod changes_filter;
 mod dialogs;
 mod interface;
 mod repositories;
@@ -7,6 +8,7 @@ use std::{collections::HashMap, path::PathBuf};
 use desktop_models::{ProgressStep, Repository};
 use gpui_kit::{App, AppContext, Context, Entity, Global, Subscription};
 
+pub use self::changes_filter::FilteredCommitConfirmation;
 pub use self::dialogs::CreationStatus;
 
 use crate::{
@@ -37,6 +39,7 @@ pub struct AppState {
     foldout: Option<Foldout>,
     popups: Vec<Popup>,
     sidebar_width: f32,
+    changes_filter: changes_filter::ChangesFilterPreferences,
 }
 
 struct GlobalAppState(Entity<AppState>);
@@ -71,6 +74,10 @@ impl AppState {
         let repositories = logged(load_repositories(storage), "load the repositories");
         let selected = logged(last_selected_repository_id(storage), "read the selection");
         let sidebar_width = logged(interface::stored_sidebar_width(storage), "read the layout");
+        let changes_filter = logged(
+            changes_filter::ChangesFilterPreferences::load(storage),
+            "read the changes filter preferences",
+        );
         Self {
             repositories,
             tracked: HashMap::new(),
@@ -79,6 +86,7 @@ impl AppState {
             foldout: None,
             popups: Vec::new(),
             sidebar_width: sidebar_width.unwrap_or(DEFAULT_SIDEBAR_WIDTH),
+            changes_filter,
             services,
         }
     }

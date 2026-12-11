@@ -11,4 +11,5 @@ pub enum Popup {
     CloneRepository { url: Option<String> },
     RemoveRepository { repository: Box<Repository> },
     Error(ErrorNotice),
+    ConfirmCommitFilteredChanges,
 }

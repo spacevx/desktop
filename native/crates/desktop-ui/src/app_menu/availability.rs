@@ -1,4 +1,4 @@
-use desktop_state::{AppState, RepositoryState, Tip};
+use desktop_state::{AppState, ChangesFilterVisibility, RepositoryState, Tip};
 use gpui_kit::App;
 
 use crate::actions::Command;
@@ -86,6 +86,7 @@ pub(crate) struct MenuContext {
     pub(crate) has_repositories: bool,
     pub(crate) selection: Selection,
     pub(crate) text_commands: Vec<Command>,
+    pub(crate) changes_filter: ChangesFilterVisibility,
 }
 
 impl MenuContext {
@@ -96,6 +97,7 @@ impl MenuContext {
             has_repositories: !state.repositories().is_empty(),
             selection: Selection::of(state, cx),
             text_commands: text_commands.to_vec(),
+            changes_filter: state.changes_filter_visibility(),
         }
     }
 

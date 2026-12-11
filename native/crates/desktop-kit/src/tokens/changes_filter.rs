@@ -1,1 +1,21 @@
+use gpui_kit::{Pixels, px};
 
+pub const BUTTON_ICON_HEIGHT: u16 = 16;
+pub const BADGE_RIGHT: Pixels = px(18.0);
+pub const BADGE_TOP: Pixels = px(4.0);
+pub const BADGE_RING_WIDTH: Pixels = px(1.0);
+pub const BADGE_SIZE: Pixels = px(5.0);
+pub const POPOVER_MINIMUM_WIDTH: Pixels = px(200.0);
+pub const POPOVER_OFFSET: Pixels = px(8.0);
+pub const POPOVER_TITLE_SCALE: f32 = 1.17;
+pub const EMPTY_STATE_MAXIMUM_WIDTH: Pixels = px(365.0);
+pub const EMPTY_STATE_MINIMUM_WIDTH: Pixels = px(180.0);
+pub const EMPTY_STATE_IMAGE_MAXIMUM_WIDTH: Pixels = px(80.0);
+pub const EMPTY_STATE_IMAGE_OPACITY: f32 = 0.8;
+pub const EMPTY_STATE_IMAGE_MINIMUM_CONTAINER_HEIGHT: Pixels = px(310.0);
+pub const EMPTY_STATE_TITLE_LINE_HEIGHT: f32 = 1.3;
+pub const EMPTY_STATE_SUBTITLE_LINE_HEIGHT: f32 = 1.4;
+pub const EMPTY_STATE_SUBTITLE_MAXIMUM_HEIGHT: Pixels = px(100.0);
+pub const CLEAR_FILTERS_BUTTON_MINIMUM_WIDTH: Pixels = px(120.0);
+pub const HIDDEN_CHANGES_ICON_HEIGHT: u16 = 16;
+pub const HIDDEN_CHANGES_BORDER_WIDTH: Pixels = px(1.0);

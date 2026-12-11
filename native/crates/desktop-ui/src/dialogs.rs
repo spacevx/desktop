@@ -1,6 +1,7 @@
 mod add_existing_repository;
 mod app_error;
 mod clone_repository;
+mod confirm_commit_filtered_changes;
 mod create_repository;
 mod parts;
 mod remove_repository;
@@ -13,8 +14,9 @@ use gpui_kit::{App, ClickEvent, Context, Window};
 
 pub(crate) use self::{
     add_existing_repository::AddExistingRepositoryDialog, app_error::AppErrorDialog,
-    clone_repository::CloneRepositoryDialog, create_repository::CreateRepositoryDialog,
-    remove_repository::RemoveRepositoryDialog,
+    clone_repository::CloneRepositoryDialog,
+    confirm_commit_filtered_changes::ConfirmCommitFilteredChangesDialog,
+    create_repository::CreateRepositoryDialog, remove_repository::RemoveRepositoryDialog,
 };
 
 pub(crate) struct DialogShell {

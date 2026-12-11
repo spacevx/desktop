@@ -3,6 +3,7 @@ mod branch_button;
 mod branch_dates;
 mod branch_groups;
 mod changes;
+mod changes_filter;
 mod changes_labels;
 mod clone_destination;
 mod commit_form;
@@ -15,6 +16,7 @@ mod file_selection;
 mod foldout;
 mod image_diff;
 mod operations;
+mod path_highlights;
 mod path_text;
 mod popup;
 mod push_pull;
@@ -32,12 +34,19 @@ mod suggested_actions;
 mod test_support;
 mod tip;
 
+pub use app_state::FilteredCommitConfirmation;
 pub use app_state::{AppState, CloningRepository, CreationStatus, DEFAULT_SIDEBAR_WIDTH};
 pub use branch_button::{BranchButtonIcon, BranchButtonState, FoldoutAccess, branch_button_state};
 pub use branch_dates::{BranchTipDates, load_branch_tip_dates, unique_tips};
 pub use branch_groups::{BranchGroup, BranchGroupKind, group_branches};
 pub use changes::{ChangesState, PartialSelections};
+pub use changes_filter::{
+    ChangesFilterVisibility, FileFilterOption, FileListFilter, FilteredFile, FilteredFiles,
+    PathMatch, committed_file_count, filter_files, filtered_include_state,
+    is_committing_hidden_file, option_count,
+};
 pub use changes_labels::{changed_files_counter, changed_files_label};
+pub use changes_labels::{filtered_changed_files_label, hidden_changes_link_label};
 pub use clone_destination::{
     CloneDestinationProblem, clone_destination_problem, clone_path_for_url,
     clone_path_in_directory, clone_url,
@@ -64,6 +73,7 @@ pub use operations::{
     NetworkOperation, NetworkRequest, ProgressSender, clone_repository, commit_changes,
     load_working_directory_diff, run_network_operation, switch_branch,
 };
+pub use path_highlights::{PathHighlights, path_highlights};
 pub use path_text::{
     PathText, fit_path_text, normalize_path, path_text, truncate_mid, truncate_path,
 };

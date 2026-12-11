@@ -1,3 +1,5 @@
+use desktop_state::ChangesFilterVisibility;
+
 use super::{MenuContext, RepositoryStatus, Rule, Selection, TipKind};
 use crate::actions::Command;
 
@@ -17,6 +19,7 @@ fn with_repository(status: RepositoryStatus) -> MenuContext {
         has_repositories: true,
         selection: Selection::Repository(status),
         text_commands: Vec::new(),
+        changes_filter: ChangesFilterVisibility::Shown,
     }
 }
 

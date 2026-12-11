@@ -1,6 +1,6 @@
 use gpui_kit::{
-    Anchor, AnyElement, App, ElementId, IntoElement, ParentElement, RenderOnce, Styled, Window,
-    base, div, prelude::FluentBuilder,
+    Anchor, AnyElement, App, Edges, ElementId, IntoElement, ParentElement, Pixels, RenderOnce,
+    Styled, Window, base, div, prelude::FluentBuilder,
 };
 
 use crate::{Theme, style::KitStyled};
@@ -34,6 +34,8 @@ pub struct Popover {
     id: ElementId,
     placement: PopoverPlacement,
     is_open: Option<bool>,
+    offset: Option<Pixels>,
+    content_padding: Option<Edges<Pixels>>,
     trigger: Option<TriggerBuilder>,
     content: Option<ContentBuilder>,
     on_open_change: Option<OpenChangeHandler>,
@@ -45,6 +47,8 @@ impl Popover {
             id: id.into(),
             placement: PopoverPlacement::default(),
             is_open: None,
+            offset: None,
+            content_padding: None,
             trigger: None,
             content: None,
             on_open_change: None,
@@ -60,6 +64,18 @@ impl Popover {
     #[must_use]
     pub const fn open(mut self, is_open: bool) -> Self {
         self.is_open = Some(is_open);
+        self
+    }
+
+    #[must_use]
+    pub const fn offset(mut self, offset: Pixels) -> Self {
+        self.offset = Some(offset);
+        self
+    }
+
+    #[must_use]
+    pub const fn content_padding(mut self, padding: Edges<Pixels>) -> Self {
+        self.content_padding = Some(padding);
         self
     }
 
@@ -100,7 +116,7 @@ impl RenderOnce for Popover {
         let tokens = Theme::tokens(cx);
         base::Popover::new(self.id)
             .anchor(self.placement.anchor())
-            .offset(tokens.spacing_half)
+            .offset(self.offset.unwrap_or(tokens.spacing_half))
             .when_some(self.is_open, base::Popover::open)
             .when_some(self.trigger, base::Popover::trigger_with)
             .when_some(self.on_open_change, |popover, handler| {
@@ -117,6 +133,13 @@ impl RenderOnce for Popover {
                         .child(
                             div()
                                 .p(tokens.spacing_double)
+                                .when_some(self.content_padding, |content, padding| {
+                                    content
+                                        .pt(padding.top)
+                                        .pr(padding.right)
+                                        .pb(padding.bottom)
+                                        .pl(padding.left)
+                                })
                                 .rounded(tokens.border_radius)
                                 .child(build(window, cx)),
                         )
