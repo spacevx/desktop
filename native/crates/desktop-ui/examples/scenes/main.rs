@@ -1,3 +1,4 @@
+mod accounts_scenes;
 mod branches_scenes;
 mod changes;
 mod cherry_pick_scenes;
@@ -136,7 +137,8 @@ fn apply_feature_scene(name: &str, state: &mut AppState, cx: &mut Context<'_, Ap
         || coauthors_scenes::apply(name, state, cx)
         || integrations_scenes::apply(name, state, cx)
         || release_scenes::apply(name, state, cx)
-        || credentials_scenes::apply(name, state, cx);
+        || credentials_scenes::apply(name, state, cx)
+        || accounts_scenes::apply(name, state, cx);
     if !is_applied {
         diff_scenes::apply(name, state, cx);
     }
@@ -237,6 +239,7 @@ fn main() -> Result<()> {
         Theme::install(appearance(), cx);
         services.install(cx);
         AppState::install(cx);
+        accounts_scenes::install(&scene, cx);
         desktop_ui::init(cx);
         apply_scene(&scene, requests, cx);
         cx.on_window_closed(|cx, _| {
@@ -245,7 +248,7 @@ fn main() -> Result<()> {
             }
         })
         .detach();
-        desktop_ui::open_main_window(cx);
+        accounts_scenes::open_window(&scene, cx);
         simulate_keystrokes(cx);
     });
     drop(fixture);

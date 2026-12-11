@@ -81,6 +81,11 @@ impl AppState {
         cx.global::<GlobalAppState>().0.clone()
     }
 
+    pub fn try_global(cx: &App) -> Option<Entity<Self>> {
+        cx.try_global::<GlobalAppState>()
+            .map(|global| global.0.clone())
+    }
+
     fn load(services: Services) -> Self {
         let storage = &services.storage;
         let repositories = logged(load_repositories(storage), "load the repositories");

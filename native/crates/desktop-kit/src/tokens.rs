@@ -1,3 +1,4 @@
+pub mod accounts;
 pub mod app_menu;
 pub mod branches;
 pub mod changes;

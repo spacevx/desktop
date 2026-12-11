@@ -1,3 +1,4 @@
+mod accounts;
 mod app_state;
 mod author_tokens;
 mod banner;
@@ -63,6 +64,7 @@ mod repository_groups;
 mod repository_paths;
 mod repository_state;
 mod services;
+mod sign_in;
 mod snapshot;
 mod stash_operations;
 mod stash_view;
@@ -77,6 +79,12 @@ mod test_support;
 mod tip;
 mod worktrees;
 
+pub use accounts::{
+    AccountsEnvironment, AccountsStore, BrowserLauncher, CredentialManager, MemorySecureStore,
+    SecureStore, SignedInAccounts, account_for_endpoint, delete_generic_credential,
+    find_account_for_remote_url, generic_password, generic_username, set_generic_credential,
+    set_generic_password, set_generic_username, share_accounts_with_git,
+};
 pub use app_state::{
     AppState, CloningRepository, CreationStatus, DEFAULT_SIDEBAR_WIDTH, DiscardOrigin,
     FilteredCommitConfirmation,
@@ -298,6 +306,10 @@ pub use repository_state::{
     RepositoryEvent, RepositorySection, RepositoryState, SelectionConfirmation, StashOperation,
 };
 pub use services::{Services, Storage};
+pub use sign_in::{
+    AuthenticationStep, CallbackOutcome, CodeExchange, SignInFlow, SignInState, SignInStore,
+    authenticate_with_code,
+};
 pub use snapshot::{RepositorySnapshot, find_default_branch, find_default_remote, load_snapshot};
 pub use stash_operations::{
     CheckoutContext, CheckoutDecision, StrategicCheckout, UncommittedChangesStrategy,

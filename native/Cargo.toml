@@ -12,6 +12,7 @@ publish = false
 
 [workspace.dependencies]
 desktop-git = { path = "crates/desktop-git" }
+desktop-github = { path = "crates/desktop-github" }
 desktop-highlight = { path = "crates/desktop-highlight" }
 desktop-install = { path = "crates/desktop-install" }
 desktop-kit = { path = "crates/desktop-kit" }

@@ -8,11 +8,14 @@ publish.workspace = true
 
 [dependencies]
 anyhow.workspace = true
+async-channel.workspace = true
 desktop-git.workspace = true
+desktop-github.workspace = true
 desktop-kit.workspace = true
 desktop-state.workspace = true
 desktop-storage.workspace = true
 desktop-ui.workspace = true
+desktop-win.workspace = true
 futures-lite.workspace = true
 gpui-kit.workspace = true
 log.workspace = true

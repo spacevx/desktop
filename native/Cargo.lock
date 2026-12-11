@@ -1225,12 +1225,15 @@ name = "desktop-app"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "async-channel",
  "desktop-git",
+ "desktop-github",
  "desktop-kit",
  "desktop-resources",
  "desktop-state",
  "desktop-storage",
  "desktop-ui",
+ "desktop-win",
  "futures-lite",
  "gpui-kit",
  "log",
@@ -1263,6 +1266,14 @@ dependencies = [
 [[package]]
 name = "desktop-github"
 version = "0.1.0"
+dependencies = [
+ "log",
+ "serde_json",
+ "thiserror 2.0.21",
+ "ureq",
+ "url",
+ "uuid",
+]
 
 [[package]]
 name = "desktop-highlight"
@@ -1339,6 +1350,7 @@ dependencies = [
  "async-channel",
  "async-fs",
  "desktop-git",
+ "desktop-github",
  "desktop-highlight",
  "desktop-models",
  "desktop-storage",
@@ -1390,6 +1402,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "desktop-git",
+ "desktop-github",
  "desktop-kit",
  "desktop-models",
  "desktop-state",
@@ -1412,6 +1425,7 @@ dependencies = [
  "thiserror 2.0.21",
  "windows 0.62.2",
  "windows-core 0.62.2",
+ "windows-registry 0.6.1",
 ]
 
 [[package]]

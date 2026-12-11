@@ -12,6 +12,7 @@ use crate::dialogs::{
     IntegrationPopupView, PopupDialog, RemoveRepositoryDialog, StashPopup, WorktreePopupView,
 };
 use crate::multi_commit_operation::OperationPopupView;
+use crate::sign_in::SignInDialog;
 
 enum PopupView {
     Add(Entity<AddExistingRepositoryDialog>),
@@ -29,6 +30,7 @@ enum PopupView {
     UnknownCoAuthors(Entity<UnknownCoAuthorsDialog>),
     Integration(IntegrationPopupView),
     Credentials(CredentialPopupView),
+    SignIn(Entity<SignInDialog>),
 }
 
 pub(crate) fn focus_default<T: PopupDialog>(view: &Entity<T>, window: &mut Window, cx: &mut App) {
@@ -111,6 +113,7 @@ impl PopupView {
             Popup::Credentials(popup) => {
                 Self::Credentials(CredentialPopupView::new(popup, window, cx))
             }
+            Popup::SignIn => Self::SignIn(cx.new(|cx| SignInDialog::new(shown, window, cx))),
         }
     }
 
@@ -131,6 +134,7 @@ impl PopupView {
             Self::UnknownCoAuthors(view) => view.clone().into_any_element(),
             Self::Integration(view) => view.element(),
             Self::Credentials(view) => view.element(),
+            Self::SignIn(view) => view.clone().into_any_element(),
         }
     }
 
@@ -151,6 +155,7 @@ impl PopupView {
             Self::UnknownCoAuthors(view) => focus_default(view, window, cx),
             Self::Integration(view) => view.focus_default(window, cx),
             Self::Credentials(view) => view.focus_default(window, cx),
+            Self::SignIn(view) => focus_default(view, window, cx),
         }
     }
 
@@ -171,6 +176,7 @@ impl PopupView {
             Self::UnknownCoAuthors(view) => mark_closed(view, cx),
             Self::Integration(view) => view.mark_closed(cx),
             Self::Credentials(view) => view.mark_closed(cx),
+            Self::SignIn(view) => mark_closed(view, cx),
         }
     }
 }

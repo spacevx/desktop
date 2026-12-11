@@ -1,3 +1,4 @@
+mod accounts;
 mod actions;
 mod app_menu;
 mod app_window;
@@ -14,10 +15,12 @@ mod multi_commit_operation;
 mod popups;
 mod repository;
 mod rich_text;
+mod sign_in;
 mod terminal;
 mod toolbar;
 mod window;
 
+pub use accounts::AccountsSettings;
 pub use app_window::open_main_window;
 
 pub fn init(cx: &mut gpui_kit::App) {

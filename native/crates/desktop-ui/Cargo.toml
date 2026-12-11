@@ -8,6 +8,7 @@ publish.workspace = true
 
 [dependencies]
 desktop-git.workspace = true
+desktop-github.workspace = true
 desktop-kit.workspace = true
 desktop-models.workspace = true
 desktop-state.workspace = true

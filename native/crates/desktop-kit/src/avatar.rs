@@ -1,5 +1,7 @@
+use std::sync::Arc;
+
 use gpui_kit::{
-    App, ImageSource, IntoElement, ParentElement, RenderOnce, SharedString, Styled, Window,
+    App, Image, ImageSource, IntoElement, ParentElement, RenderOnce, SharedString, Styled, Window,
     base::{self, AvatarFallback, AvatarImage},
     px,
 };
@@ -33,6 +35,12 @@ impl Avatar {
     #[must_use]
     pub fn source(mut self, source: impl Into<SharedString>) -> Self {
         self.source = Some(ImageSource::from(source.into()));
+        self
+    }
+
+    #[must_use]
+    pub fn image(mut self, image: Arc<Image>) -> Self {
+        self.source = Some(ImageSource::from(image));
         self
     }
 }

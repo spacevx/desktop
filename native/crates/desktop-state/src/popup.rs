@@ -50,4 +50,5 @@ pub enum Popup {
     UnknownCoAuthors(Box<UnknownCoAuthorsRequest>),
     Integration(Box<IntegrationPopup>),
     Credentials(Box<CredentialPopup>),
+    SignIn,
 }

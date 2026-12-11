@@ -1,13 +1,16 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod instance;
+
 use std::{process::ExitCode, sync::Arc};
 
 use anyhow::{Context, Result};
 use desktop_git::{Git, GitInstallation, HookInterception};
 use desktop_kit::{Appearance, Assets, Theme};
 use desktop_state::{
-    AppState, CredentialServices, CredentialSetup, Credentials, Services, Storage,
-    TRAMPOLINE_EXECUTABLE, WindowsCredentialVault, locate_trampoline,
+    AccountsEnvironment, AccountsStore, AppState, CredentialServices, CredentialSetup, Credentials,
+    Services, Storage, TRAMPOLINE_EXECUTABLE, WindowsCredentialVault, locate_trampoline,
+    share_accounts_with_git,
 };
 use desktop_storage::{Database, default_database_path};
 
@@ -67,6 +70,11 @@ fn services() -> Result<(Services, Option<CredentialServices>)> {
 }
 
 fn main() -> ExitCode {
+    let listener = match instance::start() {
+        instance::Startup::Primary(listener) => listener,
+        instance::Startup::Forwarded => return ExitCode::SUCCESS,
+    };
+    instance::register_protocol();
     let (services, credentials) = match services() {
         Ok(services) => services,
         Err(error) => {
@@ -83,6 +91,8 @@ fn main() -> ExitCode {
         if let Some(credentials) = credentials {
             Credentials::install(credentials, cx);
         }
+        let accounts = AccountsStore::install(AccountsEnvironment::system(), cx);
+        share_accounts_with_git(&accounts, cx);
         desktop_ui::init(cx);
         cx.on_window_closed(|cx, _| {
             if cx.windows().is_empty() {
@@ -91,6 +101,10 @@ fn main() -> ExitCode {
         })
         .detach();
         desktop_ui::open_main_window(cx);
+        if let Some(listener) = listener {
+            instance::listen(listener, cx);
+        }
+        instance::handle_launch_arguments(cx);
     });
     ExitCode::SUCCESS
 }
