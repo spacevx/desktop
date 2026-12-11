@@ -1,7 +1,7 @@
 use desktop_git::MergeMethod;
 use desktop_models::{Branch, CommitOneLine, CommitSha};
 
-use crate::CherryPickTargetOrigin;
+use crate::{CherryPickTargetOrigin, ReorderPlan, SquashPlan};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum MultiCommitOperationKind {
@@ -70,11 +70,11 @@ pub enum OperationDetail {
         target_origin: CherryPickTargetOrigin,
     },
     Squash {
-        commits: Vec<CommitOneLine>,
+        plan: Box<SquashPlan>,
         current_tip: Option<CommitSha>,
     },
     Reorder {
-        commits: Vec<CommitOneLine>,
+        plan: Box<ReorderPlan>,
         current_tip: Option<CommitSha>,
     },
     Merge {

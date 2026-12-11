@@ -1,5 +1,6 @@
 mod avatar_stack;
 mod blank_slates;
+mod commit_drag;
 mod commit_list;
 mod commit_menu;
 mod commit_row;

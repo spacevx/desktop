@@ -16,6 +16,7 @@ mod commit_form;
 mod commit_operations;
 mod commit_popup;
 mod commit_requests;
+mod commit_rewrite;
 mod commit_summary;
 mod commit_summary_width;
 mod commit_url;
@@ -123,6 +124,13 @@ pub use commit_popup::{CommitPopup, ForcePushOperation};
 pub use commit_requests::{
     CommitLocation, CommitRequestDecision, WorkingDirectory, amend_decision,
     checkout_commit_decision, is_checked_out, one_line, reset_decision, undo_decision,
+};
+pub use commit_rewrite::{
+    CommitDropTarget, DraggedCommits, ForcePushCheck, InsertionSide, KeyboardInsertion,
+    KeyboardMotion, ReorderDrop, ReorderPlan, RewriteAvailability, RewriteBanner, RewriteKind,
+    SquashMessageRequest, SquashPlan, UndoPoint, auto_scroll_delta, insertion_row,
+    last_retained_commit_ref, reorder_drop, squash_drop, squashed_commit_description,
+    unique_co_authors,
 };
 pub use commit_summary::{
     CommitAuthor, MAXIMUM_SUMMARY_LENGTH, WrappedMessage, attribution, avatar_users,

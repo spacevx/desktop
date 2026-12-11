@@ -9,8 +9,8 @@ use super::{
     CommitMessage, RepositoryEvent, RepositorySection, RepositoryState, operation::OperationEvent,
 };
 use crate::{
-    Banner, ChooseBranchStep, ConflictKind, ManualResolutions, OperationDetail, OperationPopup,
-    OperationStep, Popup, RetryAction, parse_files_to_be_overwritten,
+    Banner, ChooseBranchStep, ConflictKind, ForcePushCheck, ManualResolutions, OperationDetail,
+    OperationPopup, OperationStep, Popup, RetryAction, parse_files_to_be_overwritten,
 };
 
 const LOCAL_CHANGES_ERRORS: [GitErrorKind; 3] = [
@@ -190,6 +190,8 @@ impl RepositoryState {
                 base_branch,
                 target_branch,
             } => self.retry_rebase(*base_branch, *target_branch, cx),
+            RetryAction::Squash(plan) => self.squash(*plan, ForcePushCheck::Ask, cx),
+            RetryAction::Reorder(plan) => self.reorder(*plan, ForcePushCheck::Ask, cx),
         }
     }
 

@@ -1,9 +1,11 @@
 use desktop_models::Commit;
-use desktop_state::{AppState, BranchPopup, Popup, RepositoryState, TargetCommit, one_line};
+use desktop_state::{
+    AppState, BranchPopup, DraggedCommits, Popup, RepositoryState, TargetCommit, one_line,
+};
 use desktop_win::context_menu::{self, Entry, MenuOwner};
 use gpui_kit::{App, ClipboardItem, Entity, Window};
 
-use super::{CommitAction, MenuEntry};
+use super::{CommitAction, MenuEntry, commit_drag};
 
 fn perform(
     action: CommitAction,
@@ -43,7 +45,19 @@ fn perform(
             let commits = repository.selected_commits_to_cherry_pick();
             repository.start_cherry_pick_flow(commits, cx);
         }),
+        CommitAction::Squash { row } => squash_selection(repository, row, cx),
+        CommitAction::Reorder => commit_drag::start_keyboard_reorder(repository, cx),
     }
+}
+
+fn squash_selection(repository: &Entity<RepositoryState>, row: usize, cx: &mut App) {
+    let history = repository.read(cx).history();
+    let mut commits = history.selected_commits();
+    commits.sort_by_key(|commit| history.row_of(&commit.sha));
+    let Some(request) = (DraggedCommits { commits }).squash_request(row, history) else {
+        return;
+    };
+    repository.update(cx, |repository, cx| repository.request_squash(request, cx));
 }
 
 fn show_branch_popup(popup: BranchPopup, cx: &mut App) {

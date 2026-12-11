@@ -8,6 +8,7 @@ mod file_list;
 mod flow;
 mod local_changes_overwritten;
 mod progress_dialog;
+mod squash_message;
 mod warn_force_push;
 
 use desktop_kit::Availability;
@@ -21,7 +22,7 @@ pub(crate) use self::{
 use self::{
     commit_conflicts_warning::CommitConflictsWarningDialog,
     confirm_force_push::ConfirmForcePushDialog, flow::MultiCommitOperationPopup,
-    local_changes_overwritten::LocalChangesOverwrittenDialog,
+    local_changes_overwritten::LocalChangesOverwrittenDialog, squash_message::SquashMessageDialog,
 };
 use crate::popups::{PopupLayer, focus_default, mark_closed};
 
@@ -38,6 +39,7 @@ pub(crate) enum OperationPopupView {
     LocalChangesOverwritten(Entity<LocalChangesOverwrittenDialog>),
     CommitConflictsWarning(Entity<CommitConflictsWarningDialog>),
     ConfirmForcePush(Entity<ConfirmForcePushDialog>),
+    SquashMessage(Entity<SquashMessageDialog>),
 }
 
 impl OperationPopupView {
@@ -62,6 +64,9 @@ impl OperationPopupView {
             OperationPopup::ConfirmForcePush { upstream_branch } => Self::ConfirmForcePush(
                 cx.new(|cx| ConfirmForcePushDialog::new(popup, upstream_branch, cx)),
             ),
+            OperationPopup::SquashMessage(request) => Self::SquashMessage(
+                cx.new(|cx| SquashMessageDialog::new(popup, *request, window, cx)),
+            ),
         }
     }
 
@@ -71,6 +76,7 @@ impl OperationPopupView {
             Self::LocalChangesOverwritten(view) => view.clone().into_any_element(),
             Self::CommitConflictsWarning(view) => view.clone().into_any_element(),
             Self::ConfirmForcePush(view) => view.clone().into_any_element(),
+            Self::SquashMessage(view) => view.clone().into_any_element(),
         }
     }
 
@@ -80,6 +86,7 @@ impl OperationPopupView {
             Self::LocalChangesOverwritten(view) => focus_default(view, window, cx),
             Self::CommitConflictsWarning(view) => focus_default(view, window, cx),
             Self::ConfirmForcePush(view) => focus_default(view, window, cx),
+            Self::SquashMessage(view) => focus_default(view, window, cx),
         }
     }
 
@@ -89,6 +96,7 @@ impl OperationPopupView {
             Self::LocalChangesOverwritten(view) => mark_closed(view, cx),
             Self::CommitConflictsWarning(view) => mark_closed(view, cx),
             Self::ConfirmForcePush(view) => mark_closed(view, cx),
+            Self::SquashMessage(view) => mark_closed(view, cx),
         }
     }
 }

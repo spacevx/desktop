@@ -6,7 +6,7 @@ use gpui_kit::{
 };
 
 use super::{
-    blank_slates,
+    blank_slates, commit_drag,
     commit_list::{commit_list, extend_on_key},
     compare::CompareView,
     compare_empty::up_to_date,
@@ -39,7 +39,7 @@ impl HistorySidebar {
         }
     }
 
-    fn commits(&self, cx: &mut Context<'_, Self>) -> AnyElement {
+    fn commits(&self, window: &Window, cx: &mut Context<'_, Self>) -> AnyElement {
         let tokens = Theme::tokens(cx);
         let state = self.repository.read(cx);
         let history = state.history();
@@ -56,22 +56,34 @@ impl HistorySidebar {
             .flex_col()
             .flex_1()
             .min_h_0()
+            .capture_key_down(commit_drag::on_keyboard_key(
+                self.repository.clone(),
+                self.list.clone(),
+            ))
             .capture_key_down(extend_on_key(self.repository.clone(), self.list.clone()))
             .children(
                 comparison
                     .as_ref()
                     .map(|comparison| comparison_tabs(&self.repository, comparison, cx)),
             )
-            .child(div().flex().flex_col().flex_1().min_h_0().child(list))
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .flex_1()
+                    .min_h_0()
+                    .child(commit_drag::drop_area(list, &self.repository, &self.list)),
+            )
+            .children(commit_drag::keyboard_layer(&self.list, window, cx))
             .children(has_call_to_action.then(|| self.merge_call_to_action.clone()))
             .into_any_element()
     }
 }
 
 impl Render for HistorySidebar {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<'_, Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<'_, Self>) -> impl IntoElement {
         let is_branch_list_shown = self.compare.read(cx).is_branch_list_shown();
-        let commits = (!is_branch_list_shown).then(|| self.commits(cx));
+        let commits = (!is_branch_list_shown).then(|| self.commits(window, cx));
         div()
             .id("history-sidebar")
             .flex()

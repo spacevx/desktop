@@ -213,7 +213,7 @@ impl RepositoryState {
             }
             OperationDetail::Rebase { .. } => self.abort_rebase_with(cx),
             OperationDetail::Squash { .. } | OperationDetail::Reorder { .. } => {
-                log::error!("Aborting a {} is not supported yet", detail.kind().label());
+                self.abort_rewrite(cx);
             }
         }
     }
@@ -232,12 +232,8 @@ impl RepositoryState {
             }
             OperationDetail::CherryPick { .. } => self.continue_cherry_pick_operation(cx),
             OperationDetail::Rebase { .. } => self.continue_rebase_operation(cx),
-            detail @ (OperationDetail::Squash { .. } | OperationDetail::Reorder { .. }) => {
-                log::error!(
-                    "Continuing a {} is not supported yet",
-                    detail.kind().label()
-                );
-                self.end_operation_flow(cx);
+            OperationDetail::Squash { .. } | OperationDetail::Reorder { .. } => {
+                self.continue_rewrite(cx);
             }
         }
     }

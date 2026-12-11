@@ -8,6 +8,7 @@ mod operation;
 mod progress;
 mod snapshot;
 
+pub(crate) use self::progress::RebaseProgressParser;
 pub use self::{
     operation::{REBASE_BACKEND_ARGUMENTS, RebaseResult, abort_rebase, continue_rebase, rebase},
     progress::{RebaseProgressCallback, format_rebase_value, multi_commit_progress},

@@ -1,6 +1,7 @@
 mod cherry_pick;
 mod merge;
 mod rebase;
+mod rewrite;
 
 use desktop_kit::{Banner as BannerFrame, BannerPresence};
 use desktop_state::{AppState, Banner, BannerDismissal};
@@ -18,7 +19,9 @@ pub(crate) struct BannerArea {
 
 const fn element_id(banner: &Banner) -> &'static str {
     match banner {
-        Banner::SuccessfulMerge { .. } | Banner::SuccessfulRebase { .. } => "successful",
+        Banner::SuccessfulMerge { .. }
+        | Banner::SuccessfulRebase { .. }
+        | Banner::CommitsRewritten(_) => "successful",
         Banner::BranchAlreadyUpToDate { .. } => "successful-merge",
         Banner::MergeConflictsFound { .. } => "merge-conflicts-banner",
         Banner::ConflictsFound(_) => "conflicts-found-banner",

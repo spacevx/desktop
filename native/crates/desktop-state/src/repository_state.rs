@@ -16,6 +16,8 @@ mod operation;
 mod operation_progress;
 mod rebase;
 mod rebase_conflicts;
+mod rewrite;
+mod rewrite_flow;
 mod stash;
 mod syntax;
 mod worktrees;

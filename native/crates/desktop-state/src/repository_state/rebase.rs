@@ -136,10 +136,11 @@ impl RepositoryState {
                 let (base, commits) = (base.clone(), commits.clone());
                 self.start_rebase(base, commits, ForcePushWarning::Skipped, cx);
             }
+            OperationDetail::Squash { .. } | OperationDetail::Reorder { .. } => {
+                self.begin_rewrite_after_warning(cx);
+            }
             detail @ (OperationDetail::Rebase { .. }
             | OperationDetail::CherryPick { .. }
-            | OperationDetail::Squash { .. }
-            | OperationDetail::Reorder { .. }
             | OperationDetail::Merge { .. }) => {
                 log::error!(
                     "[{}] - Invalid state - the operation ended while warning about force push",

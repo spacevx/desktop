@@ -10,6 +10,7 @@ mod hooks;
 mod image;
 mod merge;
 mod rebase;
+mod squash;
 mod stash;
 mod worktrees;
 
@@ -219,6 +220,7 @@ impl Fixture {
         repositories.extend(compare::repositories(&git, &root)?);
         repositories.extend(cherry_pick::repositories(&git, &root)?);
         repositories.extend(rebase::repositories(&git, &root)?);
+        repositories.extend(squash::repositories(&git, &root)?);
         Ok(Self {
             git,
             root,

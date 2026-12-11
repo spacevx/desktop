@@ -11,10 +11,11 @@ use desktop_state::{
 };
 use gpui_kit::{
     AnyElement, App, Div, Entity, FontWeight, InteractiveElement, IntoElement, MouseButton,
-    MouseDownEvent, ParentElement, Rgba, SharedString, Styled, Window, div, relative,
+    MouseDownEvent, ParentElement, Rgba, SharedString, StatefulInteractiveElement, Styled, Window,
+    div, relative,
 };
 
-use super::{avatar_stack::avatar_stack, commit_list, commit_menu};
+use super::{avatar_stack::avatar_stack, commit_drag, commit_list, commit_menu};
 
 const ROW_ID: &str = "commit";
 const UNPUSHED_ID: &str = "unpushed-indicator";
@@ -226,6 +227,10 @@ fn modified_click(
         } else if event.modifiers.control {
             SelectionGesture::Toggle
         } else {
+            if commit_drag::is_in_multiple_selection(&source.repository, row, cx) {
+                source.list.focus(window, cx);
+                cx.stop_propagation();
+            }
             return;
         };
         source.list.focus(window, cx);
@@ -257,11 +262,13 @@ pub(super) fn commit_row(
         return div().into_any_element();
     };
     let emphasis = Emphasis::of(
-        context.is_selected || commit.is_selected,
+        context.is_selected || commit.is_selected || commit_drag::is_keyboard_selected(row, cx),
         context.is_list_focused,
     );
-    div()
+    let indicator = commit_drag::row_indicator(row, cx);
+    let element = div()
         .id((ROW_ID, row))
+        .relative()
         .flex()
         .flex_row()
         .items_center()
@@ -274,8 +281,10 @@ pub(super) fn commit_row(
         .bg(emphasis.badge(tokens).row)
         .text_color(emphasis.text(tokens))
         .on_mouse_down(MouseButton::Left, modified_click(source, row))
+        .on_click(commit_drag::plain_click(&source.repository, row))
         .on_mouse_down(MouseButton::Right, menu_click(source, row))
         .child(info(&commit, emphasis, tokens))
         .children(indicators(row, &commit, emphasis, tokens))
-        .into_any_element()
+        .children(indicator);
+    commit_drag::draggable_row(element, &source.repository, row, cx).into_any_element()
 }

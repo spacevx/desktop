@@ -149,6 +149,7 @@ impl RenderOnce for BannerContent {
                 conflicts_row(&conflicts_message(description), tokens)
             }
             Banner::CherryPick(banner) => super::cherry_pick::children(banner, tokens),
+            Banner::CommitsRewritten(rewrite) => super::rewrite::children(rewrite, tokens),
         };
         div()
             .flex()

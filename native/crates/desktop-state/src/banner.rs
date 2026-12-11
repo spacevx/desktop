@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use crate::{CherryPickBanner, MultiCommitOperationKind};
+use crate::{CherryPickBanner, MultiCommitOperationKind, RewriteBanner};
 
 const SUCCESS_TIMEOUT: Duration = Duration::from_secs(5);
 
@@ -23,6 +23,7 @@ pub enum Banner {
         target_branch: String,
         base_branch: Option<String>,
     },
+    CommitsRewritten(RewriteBanner),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -33,6 +34,7 @@ pub enum BannerKind {
     ConflictsFound,
     CherryPick,
     SuccessfulRebase,
+    CommitsRewritten,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -57,6 +59,7 @@ impl Banner {
             Self::ConflictsFound(_) => BannerKind::ConflictsFound,
             Self::CherryPick(_) => BannerKind::CherryPick,
             Self::SuccessfulRebase { .. } => BannerKind::SuccessfulRebase,
+            Self::CommitsRewritten(_) => BannerKind::CommitsRewritten,
         }
     }
 
@@ -71,6 +74,7 @@ impl Banner {
                 BannerDismissal::OnlyByAction
             }
             Self::CherryPick(banner) => banner.dismissal(),
+            Self::CommitsRewritten(banner) => banner.dismissal(),
         }
     }
 

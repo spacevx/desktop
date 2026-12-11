@@ -23,6 +23,7 @@ mod format_commit_message;
 mod git_dir;
 mod hooks;
 mod init;
+mod interactive_rebase;
 mod interpret_trailers;
 mod log;
 mod merge;
@@ -36,6 +37,7 @@ mod rebase;
 mod refs;
 mod remote;
 mod remote_parsing;
+mod reorder;
 mod reset;
 mod rev_list;
 mod rev_parse;
@@ -43,6 +45,7 @@ mod revert;
 mod rm;
 mod shared_callback;
 mod show;
+mod squash;
 mod stage;
 mod stash;
 mod status;
@@ -122,6 +125,10 @@ pub use hooks::{
     HookProgress, HookProgressListener, HookStatus, get_repository_hooks, run_with_hooks,
 };
 pub use init::init_git_repository;
+pub use interactive_rebase::{
+    InteractiveRebaseAction, InteractiveRebaseOptions, InteractiveRebaseResult,
+    abort_interactive_rebase, continue_interactive_rebase, rebase_interactive,
+};
 pub use interpret_trailers::{
     TrailerFolding, get_trailer_separator_characters, merge_trailers, parse_raw_unfolded_trailers,
     parse_single_unfolded_trailer, parse_trailers,
@@ -153,6 +160,7 @@ pub use remote_parsing::{
     GitProtocol, GitRemoteUrl, RepositoryIdentifier, parse_remote, parse_repository_identifier,
     sanitize_clone_name,
 };
+pub use reorder::{ReorderRequest, reorder, reorder_todo};
 pub use reset::{GitResetMode, reset, reset_paths, unstage_all};
 pub use rev_list::{
     do_merge_commits_exist_after_commit, get_ahead_behind, get_branch_ahead_behind,
@@ -167,6 +175,7 @@ pub use rm::{remove_conflicted_file, unstage_all_files};
 pub use show::{
     get_blob_contents, get_partial_blob_contents, get_partial_blob_contents_catch_path_not_in_ref,
 };
+pub use squash::{SquashRequest, squash, squash_todo};
 pub use stage::stage_manual_conflict_resolution;
 pub use stash::{
     DESKTOP_STASH_ENTRY_MARKER, StashEntry, StashResult, create_desktop_stash_entry,

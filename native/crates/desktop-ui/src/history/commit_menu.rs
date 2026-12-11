@@ -3,12 +3,13 @@ mod dispatch;
 
 use desktop_models::Commit;
 use desktop_state::{
-    CommitLocation, RepositoryState, SelectionGesture, commit_url, view_on_github_label,
+    CommitLocation, RepositoryState, RewriteAvailability, SelectionGesture, commit_url,
+    view_on_github_label,
 };
 use desktop_win::context_menu::{Availability, Entry};
 use gpui_kit::{App, Entity, Window};
 
-use super::commit_list;
+use super::{commit_drag, commit_list};
 
 const TAG_SEPARATOR: &str = " ";
 
@@ -25,6 +26,8 @@ pub(super) enum CommitAction {
     CreateTag,
     DeleteTag(String),
     CherryPick,
+    Squash { row: usize },
+    Reorder,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -84,6 +87,7 @@ pub(super) struct MenuCommit<'a> {
     pub(super) github_url: Option<String>,
     pub(super) unpushed_tags: Vec<String>,
     pub(super) cherry_pick: Availability,
+    pub(super) rewrite: RewriteAvailability,
 }
 
 impl MenuCommit<'_> {
@@ -136,7 +140,11 @@ fn operation_entries(target: &MenuCommit<'_>) -> [MenuEntry; 4] {
             CommitAction::Reset,
         ),
         MenuEntry::enabled_when("Checkout commit", target.row > 0, CommitAction::Checkout),
-        MenuEntry::disabled("Reorder commit"),
+        MenuEntry::enabled_when(
+            "Reorder commit",
+            target.rewrite.can_reorder(),
+            CommitAction::Reorder,
+        ),
         MenuEntry::enabled_when("Revert changes in commit", true, CommitAction::Revert),
     ]
 }
@@ -186,15 +194,28 @@ pub(super) fn single_commit_menu(target: &MenuCommit<'_>) -> Vec<MenuEntry> {
     entries
 }
 
-pub(super) fn multiple_commits_menu(count: usize, cherry_pick: Availability) -> Vec<MenuEntry> {
+pub(super) fn multiple_commits_menu(
+    count: usize,
+    row: usize,
+    cherry_pick: Availability,
+    rewrite: RewriteAvailability,
+) -> Vec<MenuEntry> {
     vec![
         MenuEntry::available_when(
             format!("Cherry-pick {count} commits…"),
             cherry_pick,
             CommitAction::CherryPick,
         ),
-        MenuEntry::disabled(format!("Squash {count} commits…")),
-        MenuEntry::disabled(format!("Reorder {count} commits…")),
+        MenuEntry::enabled_when(
+            &format!("Squash {count} commits…"),
+            rewrite.can_squash(),
+            CommitAction::Squash { row },
+        ),
+        MenuEntry::enabled_when(
+            &format!("Reorder {count} commits…"),
+            rewrite.can_reorder(),
+            CommitAction::Reorder,
+        ),
     ]
 }
 
@@ -223,8 +244,9 @@ pub(super) fn open(
     };
     let selected_count = history.selection().shas().len();
     let cherry_pick = cherry_pick_availability(state);
+    let rewrite = commit_drag::availability(state);
     let entries = if selected_count > 1 {
-        multiple_commits_menu(selected_count, cherry_pick)
+        multiple_commits_menu(selected_count, row, cherry_pick, rewrite)
     } else {
         let model = state.repository();
         let target = MenuCommit {
@@ -239,6 +261,7 @@ pub(super) fn open(
                 .and_then(|github| commit_url(github, commit.sha.as_str(), None)),
             unpushed_tags: state.tags_to_push(),
             cherry_pick,
+            rewrite,
         };
         single_commit_menu(&target)
     };

@@ -69,12 +69,12 @@ fn derives_the_kind_from_the_detail() {
     let state = merge_state();
     assert_eq!(state.kind(), MultiCommitOperationKind::Merge);
     assert_eq!(state.detail.merge_method(), Some(MergeMethod::MergeCommit));
-    let squash = OperationDetail::Squash {
-        commits: Vec::new(),
+    let reorder = OperationDetail::Reorder {
+        plan: Box::default(),
         current_tip: None,
     };
-    assert_eq!(squash.kind(), MultiCommitOperationKind::Squash);
-    assert_eq!(squash.merge_method(), None);
+    assert_eq!(reorder.kind(), MultiCommitOperationKind::Reorder);
+    assert_eq!(reorder.merge_method(), None);
 }
 
 #[test]

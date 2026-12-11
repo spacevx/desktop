@@ -227,6 +227,7 @@ impl Render for HistoryPane {
         let width = Rc::clone(&self.width);
         let entity = cx.entity_id();
         div()
+            .relative()
             .flex()
             .flex_col()
             .flex_1()
@@ -238,6 +239,7 @@ impl Render for HistoryPane {
                 }
             })
             .child(self.content_view(cx))
+            .children(super::commit_drag::drag_overlay(cx))
     }
 }
 

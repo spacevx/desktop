@@ -1,7 +1,7 @@
 use desktop_git::MergeMethod;
 use desktop_models::{Branch, WorkingDirectoryFileChange};
 
-use crate::CherryPickRetry;
+use crate::{CherryPickRetry, ReorderPlan, SquashMessageRequest, SquashPlan};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum OperationPopup {
@@ -16,6 +16,7 @@ pub enum OperationPopup {
     ConfirmForcePush {
         upstream_branch: String,
     },
+    SquashMessage(Box<SquashMessageRequest>),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -29,6 +30,8 @@ pub enum RetryAction {
         base_branch: Box<Branch>,
         target_branch: Box<Branch>,
     },
+    Squash(Box<SquashPlan>),
+    Reorder(Box<ReorderPlan>),
 }
 
 impl RetryAction {
@@ -37,6 +40,8 @@ impl RetryAction {
             Self::Merge { .. } => "merge",
             Self::CherryPick(_) => "cherry-pick",
             Self::Rebase { .. } => "rebase",
+            Self::Squash(_) => "squash",
+            Self::Reorder(_) => "reorder",
         }
     }
 }

@@ -1,5 +1,5 @@
 use desktop_models::{Commit, CommitData, CommitIdentity, CommitSha};
-use desktop_state::CommitLocation;
+use desktop_state::{CommitLocation, RewriteAvailability};
 use desktop_win::context_menu::Availability;
 
 use super::{CommitAction, MenuCommit, MenuEntry, multiple_commits_menu, single_commit_menu};
@@ -31,8 +31,14 @@ fn target(commit: &Commit, row: usize, is_local: bool, local: usize) -> MenuComm
         github_url: Some(GITHUB_URL.to_owned()),
         unpushed_tags: vec!["v2".to_owned()],
         cherry_pick: Availability::Enabled,
+        rewrite: AVAILABLE,
     }
 }
+
+const AVAILABLE: RewriteAvailability = RewriteAvailability {
+    is_operation_in_progress: false,
+    is_history_mode: true,
+};
 
 fn labels(entries: &[MenuEntry]) -> Vec<String> {
     entries
@@ -84,7 +90,10 @@ fn lists_the_entries_of_the_newest_local_commit() {
     );
     assert_eq!(action_of(&entries, "Reset to commit…"), None);
     assert_eq!(action_of(&entries, "Checkout commit"), None);
-    assert_eq!(action_of(&entries, "Reorder commit"), None);
+    assert_eq!(
+        action_of(&entries, "Reorder commit"),
+        Some(&CommitAction::Reorder)
+    );
     assert_eq!(
         action_of(&entries, "Revert changes in commit"),
         Some(&CommitAction::Revert)
@@ -152,13 +161,16 @@ fn copies_every_tag_and_links_a_pushed_commit() {
 }
 
 #[test]
-fn offers_only_cherry_pick_for_several_commits() {
-    let entries = multiple_commits_menu(3, Availability::Enabled);
+fn offers_cherry_pick_squash_and_reorder_for_several_commits() {
+    let entries = multiple_commits_menu(3, 2, Availability::Enabled, AVAILABLE);
     assert_eq!(
         action_of(&entries, "Cherry-pick 3 commits…"),
         Some(&CommitAction::CherryPick)
     );
-    assert_eq!(action_of(&entries, "Squash 3 commits…"), None);
+    assert_eq!(
+        action_of(&entries, "Squash 3 commits…"),
+        Some(&CommitAction::Squash { row: 2 })
+    );
 }
 
 #[test]
@@ -180,8 +192,8 @@ fn disables_cherry_pick_during_an_operation() {
 }
 
 #[test]
-fn offers_only_disabled_actions_during_an_operation() {
-    let entries = multiple_commits_menu(3, Availability::Disabled);
+fn offers_to_squash_and_reorder_several_commits() {
+    let entries = multiple_commits_menu(3, 2, Availability::Disabled, AVAILABLE);
     assert_eq!(
         labels(&entries),
         [
@@ -190,10 +202,35 @@ fn offers_only_disabled_actions_during_an_operation() {
             "Reorder 3 commits…"
         ]
     );
+    assert_eq!(action_of(&entries, "Cherry-pick 3 commits…"), None);
+    assert_eq!(
+        action_of(&entries, "Squash 3 commits…"),
+        Some(&CommitAction::Squash { row: 2 })
+    );
+    assert_eq!(
+        action_of(&entries, "Reorder 3 commits…"),
+        Some(&CommitAction::Reorder)
+    );
+}
+
+#[test]
+fn disables_squash_and_reorder_during_an_operation() {
+    let busy = RewriteAvailability {
+        is_operation_in_progress: true,
+        is_history_mode: true,
+    };
+    let entries = multiple_commits_menu(2, 0, Availability::Disabled, busy);
     assert!(
         entries
             .iter()
             .all(|entry| matches!(entry, MenuEntry::Item { action: None, .. }))
+    );
+    let fix = commit(&[]);
+    let mut single = target(&fix, 1, true, 2);
+    single.rewrite = busy;
+    assert_eq!(
+        action_of(&single_commit_menu(&single), "Reorder commit"),
+        None
     );
 }
 

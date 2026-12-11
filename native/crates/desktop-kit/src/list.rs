@@ -5,7 +5,7 @@ use std::rc::Rc;
 use gpui_kit::{
     AnyElement, App, ElementId, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent,
     MouseButton, ParentElement, Pixels, RenderOnce, Role, ScrollStrategy, SharedString, Stateful,
-    StatefulInteractiveElement, Styled, UniformListScrollHandle, Window, div,
+    StatefulInteractiveElement, Styled, UniformListScrollHandle, Window, div, point,
     prelude::FluentBuilder, uniform_list,
 };
 
@@ -48,6 +48,18 @@ impl ListHandle {
 
     pub fn reveal(&self, row: usize) {
         self.scroll.scroll_to_item(row, ScrollStrategy::Nearest);
+    }
+
+    pub fn scroll_offset(&self) -> Pixels {
+        self.scroll.0.borrow().base_handle.offset().y
+    }
+
+    pub fn scroll_by(&self, delta: Pixels) {
+        let handle = self.scroll.0.borrow().base_handle.clone();
+        let offset = handle.offset();
+        let lowest = -handle.max_offset().y;
+        let y = (offset.y - delta).max(lowest).min(Pixels::ZERO);
+        handle.set_offset(point(offset.x, y));
     }
 }
 
