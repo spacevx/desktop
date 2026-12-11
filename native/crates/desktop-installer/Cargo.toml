@@ -1,0 +1,20 @@
+[package]
+name = "desktop-installer"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+desktop-install.workspace = true
+desktop-kit.workspace = true
+desktop-win.workspace = true
+gpui-kit.workspace = true
+log.workspace = true
+
+[build-dependencies]
+desktop-resources.workspace = true
+
+[lints]
+workspace = true

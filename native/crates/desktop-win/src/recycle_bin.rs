@@ -3,11 +3,7 @@ use std::path::Path;
 use thiserror::Error;
 use windows::{
     Win32::{
-        Foundation::RPC_E_CHANGED_MODE,
-        System::Com::{
-            CLSCTX_ALL, COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE, CoCreateInstance,
-            CoInitializeEx, CoUninitialize,
-        },
+        System::Com::{CLSCTX_ALL, CoCreateInstance},
         UI::Shell::{
             FOF_NO_UI, FOF_NOERRORUI, FOF_SILENT, FOFX_ADDUNDORECORD, FOFX_RECYCLEONDELETE,
             FileOperation, IFileOperation, IFileOperationProgressSink, IShellItem,
@@ -17,45 +13,14 @@ use windows::{
     core::{BOOL, HSTRING, Result as ComResult},
 };
 
+use crate::com::enter_apartment;
+
 #[derive(Debug, Error)]
 pub enum RecycleBinError {
     #[error("cannot move the item to the Recycle Bin: {0}")]
     Shell(#[from] windows::core::Error),
     #[error("the item cannot be moved to the Recycle Bin")]
     NotRecyclable,
-}
-
-struct Apartment {
-    is_owned: bool,
-}
-
-impl Drop for Apartment {
-    fn drop(&mut self) {
-        if self.is_owned {
-            leave_apartment();
-        }
-    }
-}
-
-#[expect(
-    unsafe_code,
-    reason = "CoInitializeEx takes no pointer here and is balanced by CoUninitialize when the returned guard drops"
-)]
-fn enter_apartment() -> Result<Apartment, RecycleBinError> {
-    let result = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE) };
-    if result == RPC_E_CHANGED_MODE {
-        return Ok(Apartment { is_owned: false });
-    }
-    result.ok()?;
-    Ok(Apartment { is_owned: true })
-}
-
-#[expect(
-    unsafe_code,
-    reason = "only called by the guard of a successful CoInitializeEx on the same thread"
-)]
-fn leave_apartment() {
-    unsafe { CoUninitialize() };
 }
 
 #[expect(

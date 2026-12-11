@@ -16,5 +16,8 @@ desktop-ui.workspace = true
 gpui-kit.workspace = true
 log.workspace = true
 
+[build-dependencies]
+desktop-resources.workspace = true
+
 [lints]
 workspace = true

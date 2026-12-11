@@ -8,6 +8,7 @@ publish.workspace = true
 
 [dependencies]
 anyhow.workspace = true
+desktop-install.workspace = true
 flate2.workspace = true
 grass.workspace = true
 ra-ap-rustc_lexer.workspace = true

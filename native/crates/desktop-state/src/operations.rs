@@ -2,16 +2,16 @@ use std::path::Path;
 
 use async_channel::Sender;
 use desktop_git::{
-    CheckoutOptions, ForcePush, Git, GitError, HookCallbacks, HookVerification, PullOptions,
-    PushOptions, PushTarget, TaskOrigin, WhitespaceChanges, checkout_branch, clone, create_commit,
-    fetch, format_commit_message, get_working_directory_diff, pull, push,
+    CheckoutOptions, ForcePush, Git, GitError, HookCallbacks, PullOptions, PushOptions, PushTarget,
+    TaskOrigin, WhitespaceChanges, checkout_branch, clone, create_commit, fetch,
+    format_commit_message, get_working_directory_diff, pull, push,
 };
 use desktop_models::{
     Branch, BranchName, CloneOptions, CloneProgress, CommitContext, Diff, ProgressStep, Remote,
     Repository, WorkingDirectoryFileChange,
 };
 
-use crate::{StateError, Tip, commit_flags};
+use crate::{CommitOptions, StateError, Tip, commit_flags};
 
 const UNBORN_BRANCH: &str = "The current branch is unborn.";
 const DETACHED_HEAD: &str = "The current repository is in a detached HEAD state.";
@@ -58,7 +58,7 @@ pub async fn commit_changes(
     files: &[WorkingDirectoryFileChange],
 ) -> Result<String, GitError> {
     let message = format_commit_message(git, repository, context).await?;
-    let flags = commit_flags(context, HookVerification::Run);
+    let flags = commit_flags(context, CommitOptions::default());
     create_commit(git, repository, &message, files, &flags).await
 }
 

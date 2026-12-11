@@ -4,7 +4,7 @@ use gpui_kit::{AppContext, Context};
 
 use super::{CommitMessage, RepositoryEvent, RepositoryState};
 use crate::{
-    DiffOptions, PartialSelections,
+    DiffOptions,
     hook_events::{CommitJob, commit_changes_observed},
     load_changes_diff,
 };
@@ -97,24 +97,32 @@ impl RepositoryState {
         self.is_committing = true;
         let observer = self.observe_commit(cx);
         cx.notify();
-        let hooks = self.commit_options.hooks;
+        let options = self.commit_options;
+        let branch_to_push = self.branch_to_push_after(&context);
         let work = cx.background_spawn(async move {
             let job = CommitJob {
                 context: &context,
                 files: &files,
-                hooks,
+                options,
             };
             commit_changes_observed(&git, &repository, job, observer).await
         });
         cx.spawn(async move |this, cx| {
             let result = work.await;
-            this.update(cx, |this, cx| this.finish_commit(result, cx))
-                .ok();
+            this.update(cx, |this, cx| {
+                this.finish_commit(result, branch_to_push, cx);
+            })
+            .ok();
         })
         .detach();
     }
 
-    fn finish_commit(&mut self, result: Result<String, GitError>, cx: &mut Context<'_, Self>) {
+    fn finish_commit(
+        &mut self,
+        result: Result<String, GitError>,
+        branch_to_push: Option<String>,
+        cx: &mut Context<'_, Self>,
+    ) {
         self.is_committing = false;
         let is_aborted = self.end_commit_observation();
         match result {
@@ -122,7 +130,7 @@ impl RepositoryState {
                 self.finish_amending();
                 self.commit_message = CommitMessage::default();
                 cx.emit(RepositoryEvent::Committed);
-                self.refresh_with(PartialSelections::Clear, cx);
+                self.refresh_after_commit(branch_to_push, cx);
             }
             Err(error) => {
                 if !is_aborted {

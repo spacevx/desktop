@@ -12,6 +12,7 @@ mod image;
 mod merge;
 mod rebase;
 mod recent;
+mod release;
 mod squash;
 mod stash;
 mod worktrees;
@@ -225,6 +226,7 @@ impl Fixture {
         repositories.extend(squash::repositories(&git, &root)?);
         repositories.extend(recent::repositories(&git, &root)?);
         repositories.extend(coauthors::repositories(&git, &root)?);
+        repositories.extend(release::repositories(&git, &root)?);
         Ok(Self {
             git,
             root,

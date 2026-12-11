@@ -1,3 +1,4 @@
+mod automatic_push;
 mod branches;
 mod changes;
 mod cherry_pick;
@@ -120,6 +121,7 @@ impl EventEmitter<RepositoryEvent> for RepositoryState {}
 
 impl RepositoryState {
     pub fn new(repository: Repository, services: Services) -> Self {
+        let commit_options = commit_options::stored_commit_options(&repository, &services);
         Self {
             repository,
             services,
@@ -154,7 +156,7 @@ impl RepositoryState {
             compare: compare::CompareSlot::default(),
             force_push: force_push::ForcePushSlot::default(),
             co_authors: co_authors::CoAuthorSlot::default(),
-            commit_options: CommitOptions::default(),
+            commit_options,
         }
     }
 

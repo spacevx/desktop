@@ -1227,6 +1227,7 @@ dependencies = [
  "anyhow",
  "desktop-git",
  "desktop-kit",
+ "desktop-resources",
  "desktop-state",
  "desktop-storage",
  "desktop-ui",
@@ -1272,6 +1273,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "desktop-install"
+version = "0.1.0"
+dependencies = [
+ "desktop-resources",
+ "desktop-win",
+ "flate2",
+ "tar",
+ "tempfile",
+ "thiserror 2.0.21",
+ "windows-core 0.62.2",
+ "windows-registry 0.6.1",
+]
+
+[[package]]
+name = "desktop-installer"
+version = "0.1.0"
+dependencies = [
+ "desktop-install",
+ "desktop-kit",
+ "desktop-resources",
+ "desktop-win",
+ "gpui-kit",
+ "log",
+]
+
+[[package]]
 name = "desktop-kit"
 version = "0.1.0"
 dependencies = [
@@ -1294,6 +1321,14 @@ dependencies = [
  "desktop-models",
  "futures-lite",
  "tempfile",
+]
+
+[[package]]
+name = "desktop-resources"
+version = "0.1.0"
+dependencies = [
+ "embed-resource",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -1369,6 +1404,7 @@ version = "0.1.0"
 dependencies = [
  "muda",
  "raw-window-handle",
+ "tempfile",
  "thiserror 2.0.21",
  "windows 0.62.2",
  "windows-core 0.62.2",
@@ -8306,6 +8342,7 @@ name = "xtask"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "desktop-install",
  "flate2",
  "grass",
  "ra-ap-rustc_lexer",

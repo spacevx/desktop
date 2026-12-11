@@ -138,7 +138,11 @@ pub use commit_operations::{
     checkout_detached_commit, reset_to_commit, restored_commit_message, revert_commit_changes,
     undo_commit,
 };
-pub use commit_options::{CommitOptions, commit_flags};
+pub use commit_options::{
+    AutomaticPushContext, CommitOptions, EmptyCommit, PushAfterCommit, SignOff,
+    branch_to_push_after_commit, commit_flags, load_push_after_commit, push_after_commit_key,
+    verify_branch_to_push,
+};
 pub use commit_popup::{CommitPopup, ForcePushOperation};
 pub use commit_requests::{
     CommitLocation, CommitRequestDecision, WorkingDirectory, amend_decision,

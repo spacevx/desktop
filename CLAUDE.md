@@ -259,6 +259,13 @@ cargo deny check
   (`cherry_pick-*`), squashing and reordering (`squash-*`) and branch
   comparison (`compare-*`). `cargo run` opens the real app on
   `%APPDATA%\GitHub Desktop Native`.
+- `cargo xtask package` builds the release binaries and writes
+  `target/dist/`: the app folder `GitHub Desktop Native/` (with the helpers,
+  `uninstall.exe`, `git/` and `LICENSE.txt`), its zip and the per-user
+  installer `GitHub Desktop Native Setup.exe`. `--debug` uses the dev profile
+  and `--git <dir>` picks the Git distribution. Never run the installer or
+  `uninstall.exe` on a development machine: they write the Start menu and
+  `HKCU`. See `native/docs/packaging.md`.
 - Colours and dimensions come from Desktop's SCSS. `cargo xtask gen-tokens`
   compiles `app/styles/_variables.scss` and `app/styles/themes/_dark.scss`
   into `crates/desktop-kit/src/tokens/generated.rs`, and

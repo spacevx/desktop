@@ -13,8 +13,10 @@ publish = false
 [workspace.dependencies]
 desktop-git = { path = "crates/desktop-git" }
 desktop-highlight = { path = "crates/desktop-highlight" }
+desktop-install = { path = "crates/desktop-install" }
 desktop-kit = { path = "crates/desktop-kit" }
 desktop-models = { path = "crates/desktop-models" }
+desktop-resources = { path = "crates/desktop-resources" }
 desktop-state = { path = "crates/desktop-state" }
 desktop-storage = { path = "crates/desktop-storage" }
 desktop-ui = { path = "crates/desktop-ui" }
@@ -27,6 +29,7 @@ async-fs = "2"
 async-io = "2.6"
 async-net = "2"
 async-process = "2.6"
+embed-resource = "3.0.12"
 flate2 = "1"
 futures-lite = "2.7"
 gpui-kit = { version = "0.13.0", default-features = false, features = ["gpui-pre"] }

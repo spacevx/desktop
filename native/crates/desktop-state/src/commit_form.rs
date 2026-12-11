@@ -1,6 +1,6 @@
 use desktop_models::{AppFileStatusKind, CommitContext, WorkingDirectoryFileChange};
 
-use crate::{CommitMessage, RepositoryState, Tip};
+use crate::{CommitMessage, EmptyCommit, RepositoryState, Tip};
 
 const REQUIRED_SUMMARY_PLACEHOLDER: &str = "Summary (required)";
 const IDEAL_SUMMARY_LENGTH: usize = 50;
@@ -58,6 +58,7 @@ pub struct CommitForm {
     branch: Option<String>,
     is_committing: bool,
     mode: CommitMode,
+    empty_commit: EmptyCommit,
 }
 
 fn file_name(path: &str) -> &str {
@@ -115,7 +116,14 @@ impl CommitForm {
             branch: branch.map(str::to_owned),
             is_committing,
             mode: CommitMode::NewCommit,
+            empty_commit: EmptyCommit::Refused,
         }
+    }
+
+    #[must_use]
+    pub const fn with_empty_commit(mut self, empty_commit: EmptyCommit) -> Self {
+        self.empty_commit = empty_commit;
+        self
     }
 
     #[must_use]
@@ -132,6 +140,7 @@ impl CommitForm {
             repository.is_committing(),
         )
         .with_mode(repository.commit_mode())
+        .with_empty_commit(repository.commit_options().empty_commit)
     }
 
     pub fn placeholder(&self) -> &str {
@@ -158,13 +167,18 @@ impl CommitForm {
         self.summary_or_placeholder().trim().is_empty()
     }
 
+    const fn is_allowing_empty(&self) -> bool {
+        matches!(self.empty_commit, EmptyCommit::Allowed)
+    }
+
     pub const fn mode(&self) -> CommitMode {
         self.mode
     }
 
     pub fn can_commit(&self) -> bool {
         let is_amending = self.mode == CommitMode::Amend;
-        let has_content = ((self.files_to_commit > 0 || is_amending) && !self.summary.is_empty())
+        let has_files = self.files_to_commit > 0 || self.is_allowing_empty();
+        let has_content = ((has_files || is_amending) && !self.summary.is_empty())
             || self.is_summary_prepopulated();
         has_content && !self.is_summary_blank() && !self.is_committing
     }
@@ -202,7 +216,7 @@ impl CommitForm {
             None
         } else if self.is_summary_blank() {
             Some(CommitBlocker::MissingSummary)
-        } else if self.files_to_commit == 0 && self.has_changed_files {
+        } else if self.files_to_commit == 0 && self.has_changed_files && !self.is_allowing_empty() {
             Some(CommitBlocker::NoIncludedFile)
         } else if self.is_committing {
             Some(CommitBlocker::Committing)

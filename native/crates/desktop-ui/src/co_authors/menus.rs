@@ -16,9 +16,12 @@ pub(crate) enum OptionsSurface {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum MenuAction {
-    ToggleHooks,
-    ToggleCoAuthors,
+enum MenuToggle {
+    PushAfterCommit,
+    Hooks,
+    SignOff,
+    AllowEmpty,
+    CoAuthors,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -51,44 +54,64 @@ const fn check_state(is_checked: bool) -> CheckState {
     }
 }
 
-fn unavailable_option(label: &str) -> (Entry, Option<MenuAction>) {
+fn option(
+    label: &str,
+    availability: Availability,
+    state: CheckState,
+    action: MenuToggle,
+) -> (Entry, Option<MenuToggle>) {
     (
         Entry::Checkbox {
             label: label.to_owned(),
-            availability: Availability::Disabled,
-            state: CheckState::Unchecked,
+            availability,
+            state,
         },
-        None,
+        Some(action),
     )
 }
 
 fn options_entries(
     state: &RepositoryState,
     surface: OptionsSurface,
-) -> Vec<(Entry, Option<MenuAction>)> {
+) -> Vec<(Entry, Option<MenuToggle>)> {
     let is_idle = !state.is_committing();
-    let bypass = (
-        Entry::Checkbox {
-            label: BYPASS_HOOKS.to_owned(),
-            availability: availability(is_idle),
-            state: check_state(state.commit_options().is_skipping_hooks()),
-        },
-        Some(MenuAction::ToggleHooks),
+    let options = state.commit_options();
+    let bypass = option(
+        BYPASS_HOOKS,
+        availability(is_idle),
+        check_state(options.is_skipping_hooks()),
+        MenuToggle::Hooks,
+    );
+    let sign_off = option(
+        SIGN_OFF,
+        availability(is_idle),
+        check_state(options.is_signing_off()),
+        MenuToggle::SignOff,
     );
     match surface {
         OptionsSurface::Changes => vec![
-            unavailable_option(PUSH_AFTER_COMMIT),
+            option(
+                PUSH_AFTER_COMMIT,
+                availability(state.can_push_after_commit()),
+                check_state(options.is_pushing_after_commit()),
+                MenuToggle::PushAfterCommit,
+            ),
             bypass,
-            unavailable_option(SIGN_OFF),
-            unavailable_option(ALLOW_EMPTY),
+            sign_off,
+            option(
+                ALLOW_EMPTY,
+                availability(is_idle),
+                check_state(options.is_allowing_empty()),
+                MenuToggle::AllowEmpty,
+            ),
         ],
-        OptionsSurface::Squash => vec![bypass, unavailable_option(SIGN_OFF)],
+        OptionsSurface::Squash => vec![bypass, sign_off],
     }
 }
 
 fn show(
-    entries: Vec<(Entry, Option<MenuAction>)>,
-    perform: impl FnOnce(MenuAction, &mut App) + 'static,
+    entries: Vec<(Entry, Option<MenuToggle>)>,
+    perform: impl FnOnce(MenuToggle, &mut App) + 'static,
     window: &Window,
     cx: &mut App,
 ) {
@@ -99,7 +122,7 @@ fn show(
             return;
         }
     };
-    let (native, actions): (Vec<Entry>, Vec<Option<MenuAction>>) = entries.into_iter().unzip();
+    let (native, actions): (Vec<Entry>, Vec<Option<MenuToggle>>) = entries.into_iter().unzip();
     cx.spawn(async move |cx| {
         let chosen = match context_menu::show(owner, &native) {
             Ok(chosen) => chosen,
@@ -127,11 +150,20 @@ pub(crate) fn open_options_menu(
     }
     let entries = options_entries(state, surface);
     let repository = repository.clone();
-    let perform = move |action: MenuAction, cx: &mut App| match action {
-        MenuAction::ToggleHooks => {
+    let perform = move |action: MenuToggle, cx: &mut App| match action {
+        MenuToggle::PushAfterCommit => {
+            repository.update(cx, RepositoryState::toggle_push_after_commit);
+        }
+        MenuToggle::Hooks => {
             repository.update(cx, RepositoryState::toggle_skip_commit_hooks);
         }
-        MenuAction::ToggleCoAuthors => {}
+        MenuToggle::SignOff => {
+            repository.update(cx, RepositoryState::toggle_sign_off);
+        }
+        MenuToggle::AllowEmpty => {
+            repository.update(cx, RepositoryState::toggle_allow_empty_commit);
+        }
+        MenuToggle::CoAuthors => {}
     };
     show(entries, perform, window, cx);
 }
@@ -146,12 +178,15 @@ pub(crate) fn open_co_authors_menu(
         label: toggle_label(toggle).to_owned(),
         availability: availability(toggle.is_enabled),
     };
-    let perform = move |action: MenuAction, cx: &mut App| match action {
-        MenuAction::ToggleCoAuthors => on_toggle(cx),
-        MenuAction::ToggleHooks => {}
+    let perform = move |action: MenuToggle, cx: &mut App| match action {
+        MenuToggle::CoAuthors => on_toggle(cx),
+        MenuToggle::PushAfterCommit
+        | MenuToggle::Hooks
+        | MenuToggle::SignOff
+        | MenuToggle::AllowEmpty => {}
     };
     show(
-        vec![(entry, Some(MenuAction::ToggleCoAuthors))],
+        vec![(entry, Some(MenuToggle::CoAuthors))],
         perform,
         window,
         cx,

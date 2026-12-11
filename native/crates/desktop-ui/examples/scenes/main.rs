@@ -16,6 +16,7 @@ mod integrations_scenes;
 mod merge_scenes;
 mod rebase_scenes;
 mod recent_scenes;
+mod release_scenes;
 mod squash_scenes;
 mod stash_scenes;
 mod worktrees_scenes;
@@ -132,7 +133,8 @@ fn apply_feature_scene(name: &str, state: &mut AppState, cx: &mut Context<'_, Ap
         || compare_scenes::apply(name, state, cx)
         || recent_scenes::apply(name, state, cx)
         || coauthors_scenes::apply(name, state, cx)
-        || integrations_scenes::apply(name, state, cx);
+        || integrations_scenes::apply(name, state, cx)
+        || release_scenes::apply(name, state, cx);
     if !is_applied {
         diff_scenes::apply(name, state, cx);
     }

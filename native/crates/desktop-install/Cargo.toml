@@ -1,0 +1,28 @@
+[package]
+name = "desktop-install"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "desktop-uninstaller"
+path = "src/main.rs"
+
+[dependencies]
+desktop-win.workspace = true
+flate2.workspace = true
+tar.workspace = true
+thiserror.workspace = true
+windows-core.workspace = true
+windows-registry.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[build-dependencies]
+desktop-resources.workspace = true
+
+[lints]
+workspace = true

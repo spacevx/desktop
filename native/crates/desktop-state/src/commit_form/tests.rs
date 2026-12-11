@@ -4,7 +4,7 @@ use desktop_models::{
 };
 
 use super::{CommitBlocker, CommitForm, CommitMode, commit_branch_name};
-use crate::{CommitMessage, Tip};
+use crate::{CommitMessage, EmptyCommit, Tip};
 
 fn change(path: &str, detail: AppFileStatusDetail) -> WorkingDirectoryFileChange {
     WorkingDirectoryFileChange::new(
@@ -183,4 +183,27 @@ fn names_the_branch_that_receives_the_commit() {
     let sha = CommitSha::new("0123456789abcdef0123456789abcdef01234567").unwrap();
     assert_eq!(commit_branch_name(&Tip::Detached { sha }), None);
     assert_eq!(commit_branch_name(&Tip::Unknown), None);
+}
+
+#[test]
+fn commits_without_any_included_file_when_empty_commits_are_allowed() {
+    let excluded: Vec<WorkingDirectoryFileChange> = two_files()
+        .into_iter()
+        .map(|file| file.with_include_all(false))
+        .collect();
+    let refused = CommitForm::new(&message("Empty", ""), &excluded, Some("main"), false);
+    assert!(!refused.can_commit());
+    assert_eq!(refused.blocker(), Some(CommitBlocker::NoIncludedFile));
+    let allowed = refused.with_empty_commit(EmptyCommit::Allowed);
+    assert!(allowed.can_commit());
+    assert_eq!(allowed.blocker(), None);
+    assert_eq!(allowed.button_label().text(), "Commit to main");
+    assert_eq!(allowed.context().unwrap().summary, "Empty");
+    let clean = CommitForm::new(&message("Empty", ""), &[], Some("main"), false);
+    assert!(!clean.can_commit());
+    assert!(clean.with_empty_commit(EmptyCommit::Allowed).can_commit());
+    let blank = CommitForm::new(&message("", ""), &[], Some("main"), false)
+        .with_empty_commit(EmptyCommit::Allowed);
+    assert!(!blank.can_commit());
+    assert_eq!(blank.blocker(), Some(CommitBlocker::MissingSummary));
 }
