@@ -247,10 +247,12 @@ cargo deny check
   repositories in a temporary directory and uses an in-memory database. It
   reads `DESKTOP_THEME` (`dark`), `DESKTOP_KEYSTROKES` (keystrokes replayed
   after start-up, such as `ctrl-g` or `alt`) and `DESKTOP_SCENE`. The scene
-  names are the match arms in `examples/scenes/main.rs` and
-  `examples/scenes/diff_scenes.rs`: shell states (`blank`, `clean`, `sync`,
-  `app-menu`, the foldouts), dialogs (`add`, `create`, `clone`, `remove`,
-  `error`, `cloning`), the changes list (`changes-*`), the diff (`diff-*`)
+  names are the match arms in `examples/scenes/main.rs` and the
+  `examples/scenes/*_scenes.rs` files: shell states (`blank`, `clean`,
+  `sync`, `app-menu`, the foldouts), dialogs (`add`, `create`, `clone`,
+  `remove`, `error`, `cloning`), the changes list (`changes-*`, `filter-*`),
+  the diff (`diff-*`, `diff-options-*`, `highlight-*`, `image-*`), the
+  history (`history-*`), discarding and stashing (`discard-*`, `stash-*`)
   and the push/pull states (`clean-*`). `cargo run` opens the real app on
   `%APPDATA%\GitHub Desktop Native`.
 - Colours and dimensions come from Desktop's SCSS. `cargo xtask gen-tokens`
