@@ -1,0 +1,135 @@
+use async_channel::Receiver;
+use desktop_models::{Branch, CheckoutProgress, ProgressStep};
+use gpui_kit::{AppContext, Context};
+
+use super::{NetworkActivity, RepositoryState};
+use crate::{NetworkOperation, NetworkRequest, StateError, run_network_operation, switch_branch};
+
+const NO_REMOTE: &str = "The repository has no remotes.";
+
+impl RepositoryState {
+    pub fn fetch(&mut self, cx: &mut Context<'_, Self>) {
+        self.start_network_operation(NetworkOperation::Fetch, cx);
+    }
+
+    pub fn pull(&mut self, cx: &mut Context<'_, Self>) {
+        self.start_network_operation(NetworkOperation::Pull, cx);
+    }
+
+    pub fn push(&mut self, cx: &mut Context<'_, Self>) {
+        self.start_network_operation(NetworkOperation::Push, cx);
+    }
+
+    fn start_network_operation(&mut self, operation: NetworkOperation, cx: &mut Context<'_, Self>) {
+        if self.network_activity.is_some() {
+            return;
+        }
+        let Some(remote) = self.current_remote.clone() else {
+            Self::report(StateError::Message(NO_REMOTE.to_owned()), cx);
+            return;
+        };
+        self.network_activity = Some(NetworkActivity {
+            operation,
+            remote: remote.clone(),
+            progress: None,
+        });
+        cx.notify();
+        let request = NetworkRequest {
+            operation,
+            remote,
+            tip: self.tip.clone(),
+        };
+        let git = self.services.git.clone();
+        let repository = self.repository.clone();
+        let (sender, receiver) = async_channel::unbounded();
+        let work = cx.background_spawn(async move {
+            run_network_operation(&git, &repository, &request, sender).await
+        });
+        Self::follow_network_progress(receiver, cx);
+        cx.spawn(async move |this, cx| {
+            let result = work.await;
+            this.update(cx, |this, cx| this.finish_network_operation(result, cx))
+                .ok();
+        })
+        .detach();
+    }
+
+    fn follow_network_progress(receiver: Receiver<ProgressStep>, cx: &mut Context<'_, Self>) {
+        cx.spawn(async move |this, cx| {
+            while let Ok(step) = receiver.recv().await {
+                let updated = this.update(cx, |this, cx| {
+                    if let Some(activity) = &mut this.network_activity {
+                        activity.progress = Some(step);
+                        cx.notify();
+                    }
+                });
+                if updated.is_err() {
+                    break;
+                }
+            }
+        })
+        .detach();
+    }
+
+    fn finish_network_operation(
+        &mut self,
+        result: Result<(), StateError>,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.network_activity = None;
+        if let Err(error) = result {
+            Self::report(error, cx);
+        }
+        self.refresh(cx);
+        cx.notify();
+    }
+
+    pub fn checkout_branch(&mut self, branch: Branch, cx: &mut Context<'_, Self>) {
+        if self.checkout_progress.is_some() {
+            return;
+        }
+        self.checkout_progress = Some(CheckoutProgress {
+            step: ProgressStep::default(),
+            target: branch.name.as_str().to_owned(),
+        });
+        cx.notify();
+        let git = self.services.git.clone();
+        let repository = self.repository.clone();
+        let remote = self.current_remote.clone();
+        let (sender, receiver) = async_channel::unbounded();
+        let work = cx.background_spawn(async move {
+            switch_branch(&git, &repository, &branch, remote.as_ref(), sender).await
+        });
+        Self::follow_checkout_progress(receiver, cx);
+        cx.spawn(async move |this, cx| {
+            let result = work.await;
+            this.update(cx, |this, cx| {
+                this.checkout_progress = None;
+                if let Err(error) = result {
+                    Self::report(error, cx);
+                }
+                this.refresh(cx);
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    fn follow_checkout_progress(receiver: Receiver<ProgressStep>, cx: &mut Context<'_, Self>) {
+        cx.spawn(async move |this, cx| {
+            while let Ok(step) = receiver.recv().await {
+                let updated = this.update(cx, |this, cx| {
+                    if let Some(progress) = &mut this.checkout_progress {
+                        progress.step = step;
+                        cx.notify();
+                    }
+                });
+                if updated.is_err() {
+                    break;
+                }
+            }
+        })
+        .detach();
+    }
+}

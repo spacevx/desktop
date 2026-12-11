@@ -14,12 +14,14 @@ publish = false
 desktop-git = { path = "crates/desktop-git" }
 desktop-kit = { path = "crates/desktop-kit" }
 desktop-models = { path = "crates/desktop-models" }
+desktop-state = { path = "crates/desktop-state" }
 desktop-storage = { path = "crates/desktop-storage" }
 desktop-ui = { path = "crates/desktop-ui" }
 desktop-win = { path = "crates/desktop-win" }
 dunce = "1"
 
 anyhow = "1"
+async-channel = "2.5"
 async-fs = "2"
 async-io = "2.6"
 async-net = "2"

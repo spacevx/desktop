@@ -1,0 +1,229 @@
+mod changes;
+mod network;
+
+use std::time::SystemTime;
+
+use desktop_git::GitError;
+use desktop_models::{
+    AheadBehind, Branch, CheckoutProgress, CommitIdentity, ProgressStep, Remote, Repository,
+};
+use gpui_kit::{AppContext, Context, EventEmitter, Task};
+
+use crate::{
+    ChangesState, ErrorNotice, NetworkOperation, PartialSelections, RepositorySnapshot, Services,
+    Tip, load_snapshot,
+};
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum RepositoryEvent {
+    Error(ErrorNotice),
+    Committed,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum RepositorySection {
+    #[default]
+    Changes,
+    History,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct CommitMessage {
+    pub summary: String,
+    pub description: String,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct NetworkActivity {
+    pub operation: NetworkOperation,
+    pub remote: Remote,
+    pub progress: Option<ProgressStep>,
+}
+
+pub struct RepositoryState {
+    repository: Repository,
+    services: Services,
+    is_missing: bool,
+    has_loaded: bool,
+    tip: Tip,
+    branches: Vec<Branch>,
+    default_branch: Option<Branch>,
+    remotes: Vec<Remote>,
+    current_remote: Option<Remote>,
+    ahead_behind: Option<AheadBehind>,
+    last_fetched: Option<SystemTime>,
+    commit_author: Option<CommitIdentity>,
+    changes: ChangesState,
+    commit_message: CommitMessage,
+    selected_section: RepositorySection,
+    is_committing: bool,
+    network_activity: Option<NetworkActivity>,
+    checkout_progress: Option<CheckoutProgress>,
+    refresh_task: Option<Task<()>>,
+    diff_task: Option<Task<()>>,
+}
+
+impl EventEmitter<RepositoryEvent> for RepositoryState {}
+
+impl RepositoryState {
+    pub fn new(repository: Repository, services: Services) -> Self {
+        Self {
+            repository,
+            services,
+            is_missing: false,
+            has_loaded: false,
+            tip: Tip::Unknown,
+            branches: Vec::new(),
+            default_branch: None,
+            remotes: Vec::new(),
+            current_remote: None,
+            ahead_behind: None,
+            last_fetched: None,
+            commit_author: None,
+            changes: ChangesState::default(),
+            commit_message: CommitMessage::default(),
+            selected_section: RepositorySection::default(),
+            is_committing: false,
+            network_activity: None,
+            checkout_progress: None,
+            refresh_task: None,
+            diff_task: None,
+        }
+    }
+
+    pub const fn repository(&self) -> &Repository {
+        &self.repository
+    }
+
+    pub const fn is_missing(&self) -> bool {
+        self.is_missing
+    }
+
+    pub const fn has_loaded(&self) -> bool {
+        self.has_loaded
+    }
+
+    pub const fn tip(&self) -> &Tip {
+        &self.tip
+    }
+
+    pub fn branches(&self) -> &[Branch] {
+        &self.branches
+    }
+
+    pub const fn default_branch(&self) -> Option<&Branch> {
+        self.default_branch.as_ref()
+    }
+
+    pub fn remotes(&self) -> &[Remote] {
+        &self.remotes
+    }
+
+    pub const fn current_remote(&self) -> Option<&Remote> {
+        self.current_remote.as_ref()
+    }
+
+    pub const fn ahead_behind(&self) -> Option<AheadBehind> {
+        self.ahead_behind
+    }
+
+    pub const fn last_fetched(&self) -> Option<SystemTime> {
+        self.last_fetched
+    }
+
+    pub const fn commit_author(&self) -> Option<&CommitIdentity> {
+        self.commit_author.as_ref()
+    }
+
+    pub const fn changes(&self) -> &ChangesState {
+        &self.changes
+    }
+
+    pub const fn commit_message(&self) -> &CommitMessage {
+        &self.commit_message
+    }
+
+    pub const fn selected_section(&self) -> RepositorySection {
+        self.selected_section
+    }
+
+    pub const fn is_committing(&self) -> bool {
+        self.is_committing
+    }
+
+    pub const fn network_activity(&self) -> Option<&NetworkActivity> {
+        self.network_activity.as_ref()
+    }
+
+    pub const fn checkout_progress(&self) -> Option<&CheckoutProgress> {
+        self.checkout_progress.as_ref()
+    }
+
+    pub fn select_section(&mut self, section: RepositorySection, cx: &mut Context<'_, Self>) {
+        if self.selected_section != section {
+            self.selected_section = section;
+            cx.notify();
+        }
+    }
+
+    pub fn refresh(&mut self, cx: &mut Context<'_, Self>) {
+        self.refresh_with(PartialSelections::Keep, cx);
+    }
+
+    fn refresh_with(&mut self, partial_selections: PartialSelections, cx: &mut Context<'_, Self>) {
+        let git = self.services.git.clone();
+        let repository = self.repository.clone();
+        let load = cx.background_spawn(async move { load_snapshot(&git, &repository).await });
+        self.refresh_task = Some(cx.spawn(async move |this, cx| {
+            let result = load.await;
+            this.update(cx, |this, cx| {
+                this.finish_refresh(result, partial_selections, cx);
+            })
+            .ok();
+        }));
+    }
+
+    fn finish_refresh(
+        &mut self,
+        result: Result<RepositorySnapshot, GitError>,
+        partial_selections: PartialSelections,
+        cx: &mut Context<'_, Self>,
+    ) {
+        match result {
+            Ok(snapshot) => {
+                self.apply_snapshot(snapshot, partial_selections);
+                self.load_selected_diff(cx);
+            }
+            Err(error) => Self::report(error, cx),
+        }
+        cx.notify();
+    }
+
+    fn apply_snapshot(
+        &mut self,
+        snapshot: RepositorySnapshot,
+        partial_selections: PartialSelections,
+    ) {
+        self.has_loaded = true;
+        self.is_missing = snapshot.status.is_none();
+        self.ahead_behind = snapshot
+            .status
+            .as_ref()
+            .and_then(|status| status.branch_ahead_behind);
+        if let Some(status) = &snapshot.status {
+            self.changes
+                .update_from_status(&status.working_directory, partial_selections);
+        }
+        self.tip = snapshot.tip;
+        self.branches = snapshot.branches;
+        self.default_branch = snapshot.default_branch;
+        self.remotes = snapshot.remotes;
+        self.current_remote = snapshot.current_remote;
+        self.last_fetched = snapshot.last_fetched;
+        self.commit_author = snapshot.commit_author;
+    }
+
+    fn report(error: impl Into<ErrorNotice>, cx: &mut Context<'_, Self>) {
+        cx.emit(RepositoryEvent::Error(error.into()));
+    }
+}

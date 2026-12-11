@@ -1253,6 +1253,19 @@ dependencies = [
 [[package]]
 name = "desktop-state"
 version = "0.1.0"
+dependencies = [
+ "async-channel",
+ "async-fs",
+ "desktop-git",
+ "desktop-models",
+ "desktop-storage",
+ "dunce",
+ "futures-lite",
+ "gpui-kit",
+ "log",
+ "tempfile",
+ "thiserror 2.0.21",
+]
 
 [[package]]
 name = "desktop-storage"
