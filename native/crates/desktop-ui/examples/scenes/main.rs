@@ -1,7 +1,7 @@
 mod changes;
 mod fixture;
 
-use std::{env, path::PathBuf};
+use std::{env, path::PathBuf, time::Duration};
 
 use anyhow::Result;
 use desktop_kit::{Appearance, Assets, Theme};
@@ -11,10 +11,16 @@ use desktop_state::{
 use desktop_storage::Database;
 use fixture::Fixture;
 use futures_lite::future::block_on;
-use gpui_kit::App;
+use gpui_kit::{
+    App, Capslock, Keystroke, Modifiers, ModifiersChangedEvent, OperatingSystem, PlatformInput,
+    Window,
+};
 
 const SCENE_VARIABLE: &str = "DESKTOP_SCENE";
 const THEME_VARIABLE: &str = "DESKTOP_THEME";
+const KEYSTROKES_VARIABLE: &str = "DESKTOP_KEYSTROKES";
+const KEYSTROKES_DELAY: Duration = Duration::from_millis(1500);
+const ALT_TAP: &str = "alt";
 const BLANK_SCENE: &str = "blank";
 const CLEAN_REPOSITORY: &str = "clean-notes";
 const SAMPLE_ERROR: &str = "fatal: unable to access 'https://example.com/desktop.git/': Could not resolve host: example.com";
@@ -62,6 +68,7 @@ fn apply_scene(scene: &str, cx: &mut App) {
             "clean" => select_repository_named(state, CLEAN_REPOSITORY, cx),
             "repository-foldout" => state.show_foldout(Foldout::Repository, cx),
             "branch-foldout" => state.show_foldout(Foldout::Branch, cx),
+            "app-menu" => state.show_foldout(Foldout::AppMenu, cx),
             "add" => state.show_popup(Popup::AddExistingRepository { path: None }, cx),
             "create" => state.show_popup(Popup::CreateRepository { path: None }, cx),
             "clone" => state.show_popup(Popup::CloneRepository { url: None }, cx),
@@ -87,6 +94,45 @@ fn apply_scene(scene: &str, cx: &mut App) {
     });
 }
 
+fn modifiers_changed(modifiers: Modifiers) -> PlatformInput {
+    PlatformInput::ModifiersChanged(ModifiersChangedEvent {
+        modifiers,
+        capslock: Capslock::default(),
+    })
+}
+
+fn simulate_keystroke(token: &str, window: &mut Window, cx: &mut App) {
+    if token == ALT_TAP {
+        window.dispatch_event(modifiers_changed(Modifiers::alt()), cx);
+        window.dispatch_event(modifiers_changed(Modifiers::none()), cx);
+    } else if let Ok(keystroke) = Keystroke::parse_with_os(token, OperatingSystem::Windows) {
+        window.dispatch_keystroke(keystroke, cx);
+    }
+}
+
+fn simulate_keystrokes(cx: &App) {
+    let Ok(keystrokes) = env::var(KEYSTROKES_VARIABLE) else {
+        return;
+    };
+    cx.spawn(async move |cx| {
+        cx.background_executor().timer(KEYSTROKES_DELAY).await;
+        cx.update(|cx| {
+            let Some(window) = cx.windows().first().copied() else {
+                return;
+            };
+            let simulated = window.update(cx, |_, window, cx| {
+                for token in keystrokes.split_whitespace() {
+                    simulate_keystroke(token, window, cx);
+                }
+            });
+            if let Err(error) = simulated {
+                log::error!("cannot simulate the keystrokes: {error:#}");
+            }
+        });
+    })
+    .detach();
+}
+
 fn main() -> Result<()> {
     let scene = env::var(SCENE_VARIABLE).unwrap_or_default();
     let fixture = Fixture::create()?;
@@ -107,6 +153,7 @@ fn main() -> Result<()> {
         })
         .detach();
         desktop_ui::open_main_window(cx);
+        simulate_keystrokes(cx);
     });
     drop(fixture);
     Ok(())

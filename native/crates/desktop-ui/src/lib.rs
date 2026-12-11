@@ -1,3 +1,4 @@
+mod actions;
 mod app_menu;
 mod app_window;
 mod blank_slate;
