@@ -1,5 +1,15 @@
 use super::{IconSymbol, IconVariant};
 
+pub const ADD_AUTHOR: IconSymbol = IconSymbol::new(
+    "add-author",
+    &[IconVariant::new(
+        13,
+        18,
+        "icons/add-author-13.svg",
+        r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 13"><path d="M14 6V4.25a.75.75 0 0 1 1.5 0V6h1.75a.75.75 0 1 1 0 1.5H15.5v1.75a.75.75 0 0 1-1.5 0V7.5h-1.75a.75.75 0 1 1 0-1.5H14zM8.5 4a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zm.063 3.064a3.995 3.995 0 0 0 1.2-4.429A3.996 3.996 0 0 0 8.298.725a4.01 4.01 0 0 0-6.064 1.91 3.987 3.987 0 0 0 1.2 4.43A5.988 5.988 0 0 0 0 12.2a.748.748 0 0 0 .716.766.751.751 0 0 0 .784-.697 4.49 4.49 0 0 1 1.39-3.04 4.51 4.51 0 0 1 6.218 0 4.49 4.49 0 0 1 1.39 3.04.748.748 0 0 0 .786.73.75.75 0 0 0 .714-.8 5.989 5.989 0 0 0-3.435-5.136z"/></svg>"#,
+    )],
+);
+
 pub const DEFAULT_AVATAR: IconSymbol = IconSymbol::new(
     "default-avatar",
     &[IconVariant::new(
@@ -91,6 +101,7 @@ pub const TOOLTIP_CARET_UP: IconSymbol = IconSymbol::new(
 );
 
 pub(crate) const ALL: &[IconSymbol] = &[
+    ADD_AUTHOR,
     DEFAULT_AVATAR,
     DIFF_CHECK,
     DIFF_DASH,

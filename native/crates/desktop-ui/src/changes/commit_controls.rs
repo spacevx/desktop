@@ -5,14 +5,13 @@ use desktop_kit::{
 };
 use desktop_state::{CommitBlocker, CommitButtonLabel, CommitForm};
 use gpui_kit::{
-    Animation, AnimationExt, App, ClickEvent, Div, FontWeight, HighlightStyle, InteractiveElement,
-    IntoElement, ParentElement, Role, Stateful, StatefulInteractiveElement, Styled, StyledText,
-    Transformation, Window, div, percentage, prelude::FluentBuilder, relative,
+    Animation, AnimationExt, AnyElement, App, ClickEvent, Div, FontWeight, HighlightStyle,
+    InteractiveElement, IntoElement, ParentElement, Stateful, StatefulInteractiveElement, Styled,
+    StyledText, Transformation, Window, div, percentage, prelude::FluentBuilder, relative,
 };
 
 const LENGTH_HINT_LABEL: &str = "Open Summary Length Info";
 const LENGTH_HINT_TOOLTIP: &str = "Great commit summaries contain fewer than 50 characters\nPlace extra information in the description field.";
-const OPTIONS_LABEL: &str = "Configure commit options";
 const HINT_EDGE_COUNT: f32 = 2.0;
 
 pub(super) fn length_hint(tokens: &Tokens) -> impl IntoElement {
@@ -35,26 +34,11 @@ pub(super) fn length_hint(tokens: &Tokens) -> impl IntoElement {
         .with_tooltip(LENGTH_HINT_TOOLTIP, TooltipDirection::South)
 }
 
-fn options_button(tokens: &Tokens) -> impl IntoElement {
-    div()
-        .id("commit-options")
-        .role(Role::Button)
-        .aria_label(OPTIONS_LABEL)
-        .flex()
-        .flex_none()
-        .items_center()
-        .justify_center()
-        .w(layout::ACTION_BUTTON_WIDTH)
-        .h(layout::ACTION_BUTTON_HEIGHT)
-        .opacity(form::DISABLED_OPACITY)
-        .child(
-            icon(octicons::GEAR, layout::ACTION_ICON_HEIGHT)
-                .text_color(tokens.text_secondary_color),
-        )
-        .with_tooltip(OPTIONS_LABEL, TooltipDirection::North)
-}
-
-pub(super) fn action_bar(form: &CommitForm, tokens: &Tokens) -> Stateful<Div> {
+pub(super) fn action_bar(
+    form: &CommitForm,
+    buttons: Vec<AnyElement>,
+    tokens: &Tokens,
+) -> Stateful<Div> {
     let background = if form.is_committing() {
         tokens.box_alt_background_color
     } else {
@@ -67,7 +51,7 @@ pub(super) fn action_bar(form: &CommitForm, tokens: &Tokens) -> Stateful<Div> {
         .flex_none()
         .p(tokens.spacing)
         .bg(background)
-        .child(options_button(tokens))
+        .children(buttons)
 }
 
 fn spinner(tokens: &Tokens) -> impl IntoElement {

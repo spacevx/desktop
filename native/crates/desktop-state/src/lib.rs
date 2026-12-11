@@ -1,4 +1,5 @@
 mod app_state;
+mod author_tokens;
 mod banner;
 mod branch_button;
 mod branch_dates;
@@ -12,8 +13,11 @@ mod changes_labels;
 mod cherry_pick;
 mod cherry_pick_operations;
 mod clone_destination;
+mod co_author_provider;
+mod co_authors;
 mod commit_form;
 mod commit_operations;
+mod commit_options;
 mod commit_popup;
 mod commit_requests;
 mod commit_rewrite;
@@ -75,6 +79,9 @@ pub use app_state::{
     AppState, CloningRepository, CreationStatus, DEFAULT_SIDEBAR_WIDTH, DiscardOrigin,
     FilteredCommitConfirmation,
 };
+pub use author_tokens::{
+    AuthorRemoval, RemovalDirection, added_announcement, next_focus, previous_focus, remove_author,
+};
 pub use banner::{Banner, BannerDismissal, BannerKind, OperationDescription};
 pub use branch_button::{BranchButtonIcon, BranchButtonState, FoldoutAccess, branch_button_state};
 pub use branch_dates::{BranchTipDates, load_branch_tip_dates, unique_tips};
@@ -114,6 +121,15 @@ pub use clone_destination::{
     CloneDestinationProblem, clone_destination_problem, clone_path_for_url,
     clone_path_in_directory, clone_url,
 };
+pub use co_author_provider::{
+    CoAuthorProvider, HistoryAuthorProvider, KnownUserHit, MAXIMUM_HITS, UserHit, co_author_hits,
+    co_author_query, login_from_email, resolve_hit,
+};
+pub use co_authors::{
+    Author, KnownAuthor, Removability, RestoredCoAuthors, UnknownAuthor, UnknownCoAuthorsRequest,
+    UnknownCoAuthorsTarget, authors_from_git, co_author_trailers, is_github_hosted,
+    restore_co_authors, unknown_usernames,
+};
 pub use commit_form::{
     CommitBlocker, CommitButtonLabel, CommitForm, CommitMode, commit_branch_name,
 };
@@ -121,6 +137,7 @@ pub use commit_operations::{
     checkout_detached_commit, reset_to_commit, restored_commit_message, revert_commit_changes,
     undo_commit,
 };
+pub use commit_options::{CommitOptions, commit_flags};
 pub use commit_popup::{CommitPopup, ForcePushOperation};
 pub use commit_requests::{
     CommitLocation, CommitRequestDecision, WorkingDirectory, amend_decision,

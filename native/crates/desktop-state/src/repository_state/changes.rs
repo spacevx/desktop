@@ -4,7 +4,9 @@ use gpui_kit::{AppContext, Context};
 
 use super::{CommitMessage, RepositoryEvent, RepositoryState};
 use crate::{
-    DiffOptions, PartialSelections, hook_events::commit_changes_observed, load_changes_diff,
+    DiffOptions, PartialSelections,
+    hook_events::{CommitJob, commit_changes_observed},
+    load_changes_diff,
 };
 
 impl RepositoryState {
@@ -95,8 +97,14 @@ impl RepositoryState {
         self.is_committing = true;
         let observer = self.observe_commit(cx);
         cx.notify();
+        let hooks = self.commit_options.hooks;
         let work = cx.background_spawn(async move {
-            commit_changes_observed(&git, &repository, &context, &files, observer).await
+            let job = CommitJob {
+                context: &context,
+                files: &files,
+                hooks,
+            };
+            commit_changes_observed(&git, &repository, job, observer).await
         });
         cx.spawn(async move |this, cx| {
             let result = work.await;

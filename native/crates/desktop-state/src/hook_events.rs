@@ -9,12 +9,12 @@ use std::{
 use async_channel::{Receiver, Sender};
 use desktop_git::{
     CommitRequest, Git, GitError, HookCallbacks, HookFailure, HookFailureHandler,
-    HookFailureResolution, HookProgress, HookStatus, OutputListener, create_commit_with_hooks,
-    format_commit_message,
+    HookFailureResolution, HookProgress, HookStatus, HookVerification, OutputListener,
+    create_commit_with_hooks, format_commit_message,
 };
 use desktop_models::{CommitContext, Repository, WorkingDirectoryFileChange};
 
-use crate::operations::commit_flags;
+use crate::commit_flags;
 
 const AUTO_GC_HOOK: &str = "pre-auto-gc";
 
@@ -163,18 +163,24 @@ pub(crate) fn push_observer(aborted: &AbortFlag) -> (HookCallbacks, Receiver<Hoo
     (callbacks, receiver)
 }
 
+pub(crate) struct CommitJob<'a> {
+    pub(crate) context: &'a CommitContext,
+    pub(crate) files: &'a [WorkingDirectoryFileChange],
+    pub(crate) hooks: HookVerification,
+}
+
 pub(crate) async fn commit_changes_observed(
     git: &Git,
     repository: &Repository,
-    context: &CommitContext,
-    files: &[WorkingDirectoryFileChange],
+    job: CommitJob<'_>,
     observer: CommitObserver,
 ) -> Result<String, GitError> {
-    let message = format_commit_message(git, repository, context).await?;
+    let message = format_commit_message(git, repository, job.context).await?;
+    let flags = commit_flags(job.context, job.hooks);
     let request = CommitRequest {
         message: &message,
-        files,
-        flags: commit_flags(context),
+        files: job.files,
+        flags: &flags,
     };
     create_commit_with_hooks(
         git,

@@ -52,7 +52,8 @@ impl StashPopup {
             | Popup::HookFailed(_)
             | Popup::Worktree(_)
             | Popup::Branches(_)
-            | Popup::Operation(_) => Self::Unsupported,
+            | Popup::Operation(_)
+            | Popup::UnknownCoAuthors(_) => Self::Unsupported,
         }
     }
 

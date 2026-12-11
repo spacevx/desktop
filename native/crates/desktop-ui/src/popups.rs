@@ -4,6 +4,7 @@ use gpui_kit::{
     Subscription, Window, div,
 };
 
+use crate::co_authors::UnknownCoAuthorsDialog;
 use crate::dialogs::{
     AddExistingRepositoryDialog, AppErrorDialog, BranchDialogs, CloneRepositoryDialog,
     CommitOperationDialog, ConfirmCommitFilteredChangesDialog, CreateRepositoryDialog, HooksPopup,
@@ -24,6 +25,7 @@ enum PopupView {
     Worktree(WorktreePopupView),
     Branches(BranchDialogs),
     Operation(OperationPopupView),
+    UnknownCoAuthors(Entity<UnknownCoAuthorsDialog>),
 }
 
 pub(crate) fn focus_default<T: PopupDialog>(view: &Entity<T>, window: &mut Window, cx: &mut App) {
@@ -84,6 +86,9 @@ impl PopupView {
                 window,
                 cx,
             )),
+            Popup::UnknownCoAuthors(request) => Self::UnknownCoAuthors(
+                cx.new(|cx| UnknownCoAuthorsDialog::new(shown, request.as_ref().clone(), cx)),
+            ),
         }
     }
 
@@ -101,6 +106,7 @@ impl PopupView {
             Self::Worktree(view) => view.element(),
             Self::Branches(view) => view.element(),
             Self::Operation(view) => view.element(),
+            Self::UnknownCoAuthors(view) => view.clone().into_any_element(),
         }
     }
 
@@ -118,6 +124,7 @@ impl PopupView {
             Self::Worktree(view) => view.focus_default(window, cx),
             Self::Branches(view) => view.focus_default(window, cx),
             Self::Operation(view) => view.focus_default(window, cx),
+            Self::UnknownCoAuthors(view) => focus_default(view, window, cx),
         }
     }
 
@@ -135,6 +142,7 @@ impl PopupView {
             Self::Worktree(view) => view.mark_closed(cx),
             Self::Branches(view) => view.mark_closed(cx),
             Self::Operation(view) => view.mark_closed(cx),
+            Self::UnknownCoAuthors(view) => mark_closed(view, cx),
         }
     }
 }

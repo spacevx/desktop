@@ -1,6 +1,6 @@
 use std::num::NonZeroIsize;
 
-use muda::{ContextMenu, Menu, MenuEvent, MenuItem, PredefinedMenuItem};
+use muda::{CheckMenuItem, ContextMenu, Menu, MenuEvent, MenuItem, PredefinedMenuItem};
 use raw_window_handle::{HandleError, HasWindowHandle, RawWindowHandle};
 use thiserror::Error;
 
@@ -20,12 +20,23 @@ pub enum Availability {
     Disabled,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CheckState {
+    Checked,
+    Unchecked,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Entry {
     Separator,
     Item {
         label: String,
         availability: Availability,
+    },
+    Checkbox {
+        label: String,
+        availability: Availability,
+        state: CheckState,
     },
 }
 
@@ -53,6 +64,17 @@ pub fn show(owner: MenuOwner, entries: &[Entry]) -> Result<Option<usize>, Contex
                 index.to_string(),
                 label,
                 *availability == Availability::Enabled,
+                None,
+            ))?,
+            Entry::Checkbox {
+                label,
+                availability,
+                state,
+            } => menu.append(&CheckMenuItem::with_id(
+                index.to_string(),
+                label,
+                *availability == Availability::Enabled,
+                *state == CheckState::Checked,
                 None,
             ))?,
         }

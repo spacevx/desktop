@@ -43,6 +43,7 @@ impl RepositoryState {
 
     fn restore_commit_message(&mut self, commit: &Commit) {
         self.commit_message = restored_commit_message(commit);
+        self.restore_co_authors_from(commit);
         self.commits.message_revision = self.commits.message_revision.wrapping_add(1);
     }
 

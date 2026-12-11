@@ -1,6 +1,8 @@
 mod branches;
 mod changes;
 mod cherry_pick;
+mod co_authors;
+mod commit_options;
 mod commits;
 mod compare;
 mod conflicts;
@@ -38,11 +40,11 @@ pub use self::{
     stash::{OverwriteConfirmation, StashOperation},
 };
 
-use crate::FileListFilter;
 use crate::{
     ChangesState, ErrorNotice, NetworkOperation, PartialSelections, Popup, RepositorySnapshot,
     Services, Tip, load_snapshot,
 };
+use crate::{CommitOptions, FileListFilter};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum RepositoryEvent {
@@ -110,6 +112,8 @@ pub struct RepositoryState {
     operation: operation::OperationSlot,
     compare: compare::CompareSlot,
     force_push: force_push::ForcePushSlot,
+    co_authors: co_authors::CoAuthorSlot,
+    commit_options: CommitOptions,
 }
 
 impl EventEmitter<RepositoryEvent> for RepositoryState {}
@@ -149,6 +153,8 @@ impl RepositoryState {
             operation: operation::OperationSlot::default(),
             compare: compare::CompareSlot::default(),
             force_push: force_push::ForcePushSlot::default(),
+            co_authors: co_authors::CoAuthorSlot::default(),
+            commit_options: CommitOptions::default(),
         }
     }
 

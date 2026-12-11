@@ -1,31 +1,42 @@
+mod co_authors;
+
 use desktop_kit::{
     Avatar, Button, ButtonKind, TextArea, TextBox, Theme, TooltipDirection, TooltipExt,
-    icons::{icon, octicons},
-    tokens::{Tokens, changes as layout, form, squash as metrics},
+    tokens::{Tokens, changes as layout, squash as metrics},
 };
-use desktop_state::{AppState, CommitBlocker, ForcePushCheck, Popup, SquashMessageRequest};
+use desktop_state::{
+    AppState, Author, CommitBlocker, ForcePushCheck, Popup, RepositoryState, SquashMessageRequest,
+    authors_from_git,
+};
 use gpui_kit::{
-    AppContext, ClickEvent, Context, Entity, InteractiveElement, IntoElement, ParentElement,
-    Render, Role, SharedString, StatefulInteractiveElement, Styled, Subscription, Window,
+    AnyElement, AppContext, ClickEvent, Context, Entity, InteractiveElement, IntoElement,
+    ParentElement, Render, SharedString, Styled, Subscription, Window,
     base::input::{InputEvent, InputState, TextareaState},
     div,
+    prelude::FluentBuilder,
 };
 
 use super::availability_of;
-use crate::dialogs::{DialogShell, PopupDialog};
+use crate::{
+    co_authors::AuthorEditor,
+    dialogs::{DialogShell, PopupDialog},
+};
 
 const SUMMARY_LABEL: &str = "Summary";
 const SUMMARY_ACCESSIBLE_LABEL: &str = "Commit summary";
 const DESCRIPTION_LABEL: &str = "Description";
 const DESCRIPTION_PLACEHOLDER: &str = "Description";
-const OPTIONS_LABEL: &str = "Configure commit options";
 
 pub(crate) struct SquashMessageDialog {
     shell: DialogShell,
     request: SquashMessageRequest,
     summary: Entity<InputState>,
     description: Entity<TextareaState>,
-    _subscriptions: [Subscription; 2],
+    repository: Option<Entity<RepositoryState>>,
+    co_authors: Vec<Author>,
+    is_showing_co_authors: bool,
+    author_editor: Option<AuthorEditor>,
+    _subscriptions: Vec<Subscription>,
 }
 
 impl SquashMessageDialog {
@@ -42,17 +53,30 @@ impl SquashMessageDialog {
                 .placeholder(DESCRIPTION_PLACEHOLDER)
                 .default_value(request.description.clone())
         });
-        let subscriptions = [
+        let repository = AppState::global(cx).read(cx).selected_repository().cloned();
+        let mut subscriptions = vec![
             cx.subscribe(&summary, |this, _, event, cx| this.on_input(event, cx)),
             cx.subscribe(&description, |this, _, event, cx| this.on_input(event, cx)),
         ];
-        Self {
+        if let Some(repository) = &repository {
+            subscriptions.push(cx.observe_in(repository, window, |this, _, window, cx| {
+                this.sync_co_authors(window, cx);
+            }));
+        }
+        let co_authors = authors_from_git(&request.co_authors);
+        let mut dialog = Self {
             shell: DialogShell::new(popup, cx),
+            is_showing_co_authors: !co_authors.is_empty(),
+            co_authors,
             request,
             summary,
             description,
+            repository,
+            author_editor: None,
             _subscriptions: subscriptions,
-        }
+        };
+        dialog.sync_co_authors(window, cx);
+        dialog
     }
 
     fn on_input(&mut self, event: &InputEvent, cx: &mut Context<'_, Self>) {
@@ -79,9 +103,11 @@ impl SquashMessageDialog {
             return;
         }
         let description = self.description.read(cx).value().to_string();
-        let plan = self
-            .request
-            .plan(self.request.commit_context(&summary, &description));
+        let context = self.request.commit_context(&summary, &description);
+        let plan = self.request.plan(self.with_co_authors(context, cx));
+        if self.confirm_unknown_co_authors(&plan, cx) {
+            return;
+        }
         self.shell.dismiss(cx);
         let Some(repository) = AppState::global(cx).read(cx).selected_repository().cloned() else {
             return;
@@ -133,29 +159,14 @@ impl SquashMessageDialog {
     }
 }
 
-fn action_bar(tokens: &Tokens) -> impl IntoElement {
+fn action_bar(buttons: Vec<AnyElement>, tokens: &Tokens) -> impl IntoElement {
     div()
         .flex()
         .flex_row()
         .flex_none()
         .p(tokens.spacing)
         .bg(tokens.box_background_color)
-        .child(
-            div()
-                .id("squash-commit-options")
-                .role(Role::Button)
-                .aria_label(OPTIONS_LABEL)
-                .flex()
-                .items_center()
-                .justify_center()
-                .w(layout::ACTION_BUTTON_WIDTH)
-                .h(layout::ACTION_BUTTON_HEIGHT)
-                .opacity(form::DISABLED_OPACITY)
-                .child(
-                    icon(octicons::GEAR, layout::ACTION_ICON_HEIGHT)
-                        .text_color(tokens.text_secondary_color),
-                ),
-        )
+        .children(buttons)
 }
 
 impl PopupDialog for SquashMessageDialog {
@@ -173,10 +184,15 @@ impl Render for SquashMessageDialog {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<'_, Self>) -> impl IntoElement {
         let tokens = Theme::tokens(cx);
         let can_submit = SquashMessageRequest::can_submit(&self.summary_text(cx));
+        let author_input = self
+            .author_editor
+            .as_ref()
+            .map(|editor| editor.view.clone());
         let description = TextArea::new("squash-commit-description", &self.description)
             .label(DESCRIPTION_LABEL)
             .height(layout::DESCRIPTION_HEIGHT)
-            .footer(action_bar(tokens));
+            .footer(action_bar(self.action_buttons(cx), tokens))
+            .when(author_input.is_some(), TextArea::square_bottom_corners);
         self.shell
             .dialog(
                 "commit-message-dialog",
@@ -189,6 +205,7 @@ impl Render for SquashMessageDialog {
                     .flex_col()
                     .child(self.summary_row(tokens))
                     .child(description)
+                    .children(author_input)
                     .child(self.commit_button(can_submit, cx)),
             )
     }

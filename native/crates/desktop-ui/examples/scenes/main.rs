@@ -1,6 +1,7 @@
 mod branches_scenes;
 mod changes;
 mod cherry_pick_scenes;
+mod coauthors_scenes;
 mod commits_scenes;
 mod compare_scenes;
 mod diff_options_scenes;
@@ -128,7 +129,8 @@ fn apply_feature_scene(name: &str, state: &mut AppState, cx: &mut Context<'_, Ap
         || cherry_pick_scenes::apply(name, state, cx)
         || squash_scenes::apply(name, state, cx)
         || compare_scenes::apply(name, state, cx)
-        || recent_scenes::apply(name, state, cx);
+        || recent_scenes::apply(name, state, cx)
+        || coauthors_scenes::apply(name, state, cx);
     if !is_applied {
         diff_scenes::apply(name, state, cx);
     }

@@ -14,7 +14,7 @@ mod discard_changes;
 mod discard_selection;
 mod hook_failed;
 mod hooks_popup;
-mod parts;
+pub(crate) mod parts;
 mod remove_repository;
 mod rename_worktree;
 mod stash;

@@ -1,7 +1,8 @@
 use desktop_kit::fuzzy_match;
 use desktop_state::{
     AppState, CommitForm, FilteredCommitConfirmation, FilteredFiles, PathMatch, Popup,
-    RepositoryState, filter_files, is_committing_hidden_file,
+    RepositoryState, UnknownCoAuthorsRequest, UnknownCoAuthorsTarget, filter_files,
+    is_committing_hidden_file,
 };
 use gpui_kit::{App, Entity};
 
@@ -33,6 +34,23 @@ pub(super) fn is_hiding_committed_files(repository: &RepositoryState, cx: &App) 
 }
 
 pub(super) fn request_commit(repository: &Entity<RepositoryState>, cx: &mut App) {
+    let state = repository.read(cx);
+    let usernames = state.unknown_co_authors();
+    let is_ready = !state.is_committing() && CommitForm::of(state).context().is_some();
+    if usernames.is_empty() || !is_ready {
+        continue_commit(repository, cx);
+        return;
+    }
+    let request = UnknownCoAuthorsRequest {
+        usernames,
+        target: UnknownCoAuthorsTarget::Changes,
+    };
+    AppState::global(cx).update(cx, |app_state, cx| {
+        app_state.show_popup(Popup::UnknownCoAuthors(Box::new(request)), cx);
+    });
+}
+
+pub(crate) fn continue_commit(repository: &Entity<RepositoryState>, cx: &mut App) {
     let app_state = AppState::global(cx);
     let confirmation = app_state.read(cx).filtered_commit_confirmation();
     let state = repository.read(cx);
@@ -58,6 +76,7 @@ pub(crate) fn commit_included_files(repository: &Entity<RepositoryState>, cx: &m
 pub(crate) fn commit_now(repository: &Entity<RepositoryState>, cx: &mut App) {
     repository.update(cx, |repository, cx| {
         if let Some(context) = CommitForm::of(repository).context() {
+            let context = repository.with_co_author_trailers(context);
             repository.commit(context, cx);
         }
     });

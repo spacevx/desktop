@@ -1,5 +1,6 @@
 mod branches;
 mod cherry_pick;
+mod coauthors;
 mod commits;
 mod compare;
 mod diff_samples;
@@ -223,6 +224,7 @@ impl Fixture {
         repositories.extend(rebase::repositories(&git, &root)?);
         repositories.extend(squash::repositories(&git, &root)?);
         repositories.extend(recent::repositories(&git, &root)?);
+        repositories.extend(coauthors::repositories(&git, &root)?);
         Ok(Self {
             git,
             root,

@@ -5,6 +5,7 @@ mod banners;
 mod blank_slate;
 mod changes;
 mod cloning;
+mod co_authors;
 mod dialogs;
 mod diff;
 mod history;

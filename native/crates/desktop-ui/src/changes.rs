@@ -27,7 +27,7 @@ use self::{
     stash::stashed_changes_row, undo_commit::undo_commit_row,
 };
 pub(crate) use self::{
-    filtering::{commit_included_files, commit_now},
+    filtering::{commit_included_files, commit_now, continue_commit},
     stash::StashPane,
 };
 

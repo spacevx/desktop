@@ -3,6 +3,7 @@ pub mod branches;
 pub mod changes;
 pub mod changes_filter;
 pub mod cherry_pick;
+pub mod coauthors;
 pub mod commits;
 pub mod compare;
 pub mod dialogs;

@@ -1,6 +1,4 @@
-use desktop_kit::{
-    Avatar, TextArea, TextBox, Theme, hide_tooltip, tokens::Tokens, tokens::changes as layout,
-};
+use desktop_kit::{Avatar, TextArea, TextBox, Theme, hide_tooltip, tokens::changes as layout};
 use desktop_state::{
     CommitBlocker, CommitForm, CommitMessage, CommitMode, RepositoryEvent, RepositoryState,
     commit_progress_text,
@@ -13,12 +11,15 @@ use gpui_kit::{
     prelude::FluentBuilder,
 };
 
+mod co_authors;
+
 use super::{
     amend_notice::notice,
     commit_controls::{action_bar, commit_button, length_hint},
     commit_progress::commit_progress,
     filtering::request_commit,
 };
+use crate::co_authors::AuthorEditor;
 
 const GROUP_LABEL: &str = "Create commit";
 const SUMMARY_LABEL: &str = "Commit summary";
@@ -31,6 +32,8 @@ pub(super) struct CommitMessageView {
     description: Entity<TextareaState>,
     blocker: Option<CommitBlocker>,
     message_revision: u64,
+    co_authors: Option<AuthorEditor>,
+    is_co_author_focus_requested: bool,
     _subscriptions: [Subscription; 4],
 }
 
@@ -67,14 +70,17 @@ impl CommitMessageView {
                 this.on_repository_changed(window, cx);
             }),
         ];
-        let this = Self {
+        let mut this = Self {
             repository,
             summary,
             description,
             blocker: form.blocker(),
             message_revision,
+            co_authors: None,
+            is_co_author_focus_requested: false,
             _subscriptions: subscriptions,
         };
+        this.sync_co_authors(window, cx);
         this.focus_summary_if_requested(window, cx);
         this
     }
@@ -174,11 +180,14 @@ impl CommitMessageView {
             self.blocker = form.blocker();
             hide_tooltip(window, cx);
         }
+        self.sync_co_authors(window, cx);
         self.focus_summary_if_requested(window, cx);
         cx.notify();
     }
 
-    fn summary_row(&self, form: &CommitForm, tokens: &Tokens) -> impl IntoElement + use<> {
+    fn summary_row(&self, form: &CommitForm, cx: &Context<'_, Self>) -> impl IntoElement + use<> {
+        let tokens = Theme::tokens(cx);
+        let open_menu = cx.listener(|this, _event, window, cx| this.open_toggle_menu(window, cx));
         let summary =
             TextBox::new("commit-summary", &self.summary).accessibility_label(SUMMARY_LABEL);
         let is_hinting = form.is_summary_too_long();
@@ -188,7 +197,12 @@ impl CommitMessageView {
             .flex_row()
             .gap(tokens.spacing_half)
             .mb(tokens.spacing)
-            .child(Avatar::new().size(layout::COMMIT_AVATAR_SIZE))
+            .child(
+                div()
+                    .id("commit-avatar")
+                    .on_mouse_down(MouseButton::Right, open_menu)
+                    .child(Avatar::new().size(layout::COMMIT_AVATAR_SIZE)),
+            )
             .child(if is_hinting {
                 summary.trailing_inset(layout::SUMMARY_TRAILING_INSET)
             } else {
@@ -217,10 +231,16 @@ impl Render for CommitMessageView {
             this.repository
                 .update(cx, RepositoryState::show_commit_progress);
         });
+        let open_menu = cx.listener(|this, _event, window, cx| this.open_toggle_menu(window, cx));
+        let bar = action_bar(&form, self.action_buttons(cx), tokens)
+            .on_mouse_down(MouseButton::Left, focus_description)
+            .on_mouse_down(MouseButton::Right, open_menu);
+        let author_input = self.co_authors.as_ref().map(|editor| editor.view.clone());
         let description = TextArea::new("commit-description", &self.description)
             .accessibility_label(DESCRIPTION_LABEL)
             .height(layout::DESCRIPTION_HEIGHT)
-            .footer(action_bar(&form, tokens).on_mouse_down(MouseButton::Left, focus_description));
+            .footer(bar)
+            .when(author_input.is_some(), TextArea::square_bottom_corners);
         div()
             .id("commit-message")
             .role(Role::Group)
@@ -232,8 +252,9 @@ impl Render for CommitMessageView {
             .bg(tokens.box_alt_background_color)
             .border_t(tokens.base_border.width)
             .border_color(tokens.box_border_color)
-            .child(self.summary_row(&form, tokens))
+            .child(self.summary_row(&form, cx))
             .child(description)
+            .children(author_input)
             .when(form.mode() == CommitMode::Amend, |message| {
                 message.child(notice(&self.repository, tokens))
             })

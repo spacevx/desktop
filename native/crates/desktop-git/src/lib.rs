@@ -21,6 +21,7 @@ mod fetch;
 mod for_each_ref;
 mod format_commit_message;
 mod git_dir;
+mod history_authors;
 mod hooks;
 mod init;
 mod interactive_rebase;
@@ -121,6 +122,7 @@ pub use environment::{
 pub use fetch::{FetchProgressCallback, TaskOrigin, fast_forward_branches, fetch, fetch_refspec};
 pub use for_each_ref::{get_branches, get_branches_differing_from_upstream};
 pub use format_commit_message::format_commit_message;
+pub use history_authors::get_history_authors;
 pub use hooks::{
     HookCallbacks, HookFailure, HookFailureHandler, HookFailureResolution, HookInterception,
     HookProgress, HookProgressListener, HookStatus, get_repository_hooks, run_with_hooks,
