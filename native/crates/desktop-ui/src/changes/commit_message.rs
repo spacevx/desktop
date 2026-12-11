@@ -1,7 +1,9 @@
 use desktop_kit::{
     Avatar, TextArea, TextBox, Theme, hide_tooltip, tokens::Tokens, tokens::changes as layout,
 };
-use desktop_state::{CommitBlocker, CommitForm, CommitMessage, RepositoryEvent, RepositoryState};
+use desktop_state::{
+    CommitBlocker, CommitForm, CommitMessage, CommitMode, RepositoryEvent, RepositoryState,
+};
 use gpui_kit::{
     AppContext, Context, Entity, InteractiveElement, IntoElement, MouseButton, ParentElement,
     Render, Role, SharedString, StatefulInteractiveElement, Styled, Subscription, Window,
@@ -11,6 +13,7 @@ use gpui_kit::{
 };
 
 use super::{
+    amend_notice::notice,
     commit_controls::{action_bar, commit_button, length_hint},
     filtering::request_commit,
 };
@@ -25,6 +28,7 @@ pub(super) struct CommitMessageView {
     summary: Entity<InputState>,
     description: Entity<TextareaState>,
     blocker: Option<CommitBlocker>,
+    message_revision: u64,
     _subscriptions: [Subscription; 4],
 }
 
@@ -38,6 +42,7 @@ impl CommitMessageView {
         let form = CommitForm::of(state);
         let placeholder = form.placeholder().to_owned();
         let draft = state.commit_message().clone();
+        let message_revision = state.commit_message_revision();
         let summary = cx.new(|cx| {
             InputState::new(window, cx)
                 .placeholder(placeholder)
@@ -65,6 +70,7 @@ impl CommitMessageView {
             summary,
             description,
             blocker: form.blocker(),
+            message_revision,
             _subscriptions: subscriptions,
         };
         this.focus_summary_if_requested(window, cx);
@@ -132,7 +138,24 @@ impl CommitMessageView {
         }
     }
 
+    fn restore_message_if_replaced(&mut self, window: &mut Window, cx: &mut Context<'_, Self>) {
+        let state = self.repository.read(cx);
+        let revision = state.commit_message_revision();
+        if revision == self.message_revision {
+            return;
+        }
+        self.message_revision = revision;
+        let draft = state.commit_message().clone();
+        self.summary.update(cx, |summary, cx| {
+            summary.set_value(SharedString::from(draft.summary), window, cx);
+        });
+        self.description.update(cx, |description, cx| {
+            description.set_value(SharedString::from(draft.description), window, cx);
+        });
+    }
+
     fn on_repository_changed(&mut self, window: &mut Window, cx: &mut Context<'_, Self>) {
+        self.restore_message_if_replaced(window, cx);
         let form = CommitForm::of(self.repository.read(cx));
         self.summary.update(cx, |summary, cx| {
             if summary.presentation().placeholder().as_ref() != form.placeholder() {
@@ -197,6 +220,9 @@ impl Render for CommitMessageView {
             .border_color(tokens.box_border_color)
             .child(self.summary_row(&form, tokens))
             .child(description)
+            .when(form.mode() == CommitMode::Amend, |message| {
+                message.child(notice(&self.repository, tokens))
+            })
             .child(commit_button(&form, commit, tokens))
     }
 }

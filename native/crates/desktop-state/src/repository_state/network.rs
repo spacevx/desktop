@@ -123,7 +123,10 @@ impl RepositoryState {
         .detach();
     }
 
-    fn follow_checkout_progress(receiver: Receiver<ProgressStep>, cx: &mut Context<'_, Self>) {
+    pub(super) fn follow_checkout_progress(
+        receiver: Receiver<ProgressStep>,
+        cx: &mut Context<'_, Self>,
+    ) {
         cx.spawn(async move |this, cx| {
             while let Ok(step) = receiver.recv().await {
                 let updated = this.update(cx, |this, cx| {

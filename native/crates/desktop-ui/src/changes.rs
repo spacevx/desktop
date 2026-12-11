@@ -1,3 +1,4 @@
+mod amend_notice;
 mod commit_controls;
 mod commit_message;
 mod context_menu;
@@ -9,6 +10,7 @@ pub(crate) mod path_label;
 mod selection;
 mod stash;
 pub(crate) mod status_badge;
+mod undo_commit;
 
 use std::{cell::Cell, rc::Rc};
 
@@ -21,7 +23,7 @@ use gpui_kit::{
 
 use self::{
     commit_message::CommitMessageView, file_list::FileList, filter_bar::ChangesFilterView,
-    stash::stashed_changes_row,
+    stash::stashed_changes_row, undo_commit::undo_commit_row,
 };
 pub(crate) use self::{filtering::commit_included_files, stash::StashPane};
 
@@ -95,6 +97,7 @@ impl Render for ChangesSidebar {
             .children(stashed_changes_row(&self.repository, cx))
             .children(filter.hidden_changes_warning(cx))
             .child(self.commit_message.clone())
+            .children(undo_commit_row(&self.repository, cx))
     }
 }
 

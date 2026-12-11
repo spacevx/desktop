@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use desktop_git::StashEntry;
 use desktop_models::{Branch, Repository, WorkingDirectoryFileChange};
 
-use crate::{DiscardRequest, DiscardSelectionRequest, ErrorNotice};
+use crate::{CommitPopup, DiscardRequest, DiscardSelectionRequest, ErrorNotice};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Popup {
@@ -35,4 +35,5 @@ pub enum Popup {
     StashAndSwitchBranch {
         branch: Box<Branch>,
     },
+    Commit(Box<CommitPopup>),
 }

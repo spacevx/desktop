@@ -5,7 +5,7 @@ use gpui_kit::{
 };
 
 use crate::dialogs::{
-    AddExistingRepositoryDialog, AppErrorDialog, CloneRepositoryDialog,
+    AddExistingRepositoryDialog, AppErrorDialog, CloneRepositoryDialog, CommitOperationDialog,
     ConfirmCommitFilteredChangesDialog, CreateRepositoryDialog, PopupDialog,
     RemoveRepositoryDialog, StashPopup,
 };
@@ -18,6 +18,7 @@ enum PopupView {
     Error(Entity<AppErrorDialog>),
     CommitFiltered(Entity<ConfirmCommitFilteredChangesDialog>),
     Stash(StashPopup),
+    Commit(Entity<CommitOperationDialog>),
 }
 
 pub(crate) fn focus_default<T: PopupDialog>(view: &Entity<T>, window: &mut Window, cx: &mut App) {
@@ -59,6 +60,9 @@ impl PopupView {
             | Popup::ConfirmDiscardStash { .. }
             | Popup::ConfirmOverwriteStash { .. }
             | Popup::StashAndSwitchBranch { .. } => Self::Stash(StashPopup::new(shown, cx)),
+            Popup::Commit(commit) => Self::Commit(
+                cx.new(|cx| CommitOperationDialog::new(shown, commit.as_ref().clone(), cx)),
+            ),
         }
     }
 
@@ -71,6 +75,7 @@ impl PopupView {
             Self::Error(view) => view.clone().into_any_element(),
             Self::CommitFiltered(view) => view.clone().into_any_element(),
             Self::Stash(view) => view.element(),
+            Self::Commit(view) => view.clone().into_any_element(),
         }
     }
 
@@ -83,6 +88,7 @@ impl PopupView {
             Self::Error(view) => focus_default(view, window, cx),
             Self::CommitFiltered(view) => focus_default(view, window, cx),
             Self::Stash(view) => view.focus_default(window, cx),
+            Self::Commit(view) => focus_default(view, window, cx),
         }
     }
 
@@ -95,6 +101,7 @@ impl PopupView {
             Self::Error(view) => mark_closed(view, cx),
             Self::CommitFiltered(view) => mark_closed(view, cx),
             Self::Stash(view) => view.mark_closed(cx),
+            Self::Commit(view) => mark_closed(view, cx),
         }
     }
 }

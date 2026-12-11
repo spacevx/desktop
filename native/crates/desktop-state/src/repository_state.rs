@@ -1,4 +1,5 @@
 mod changes;
+mod commits;
 mod diff_options;
 mod discard;
 mod filter;
@@ -84,6 +85,7 @@ pub struct RepositoryState {
     syntax_task: Option<Task<()>>,
     history: history::HistoryWork,
     stash: stash::StashSlot,
+    commits: commits::CommitWork,
 }
 
 impl EventEmitter<RepositoryEvent> for RepositoryState {}
@@ -116,6 +118,7 @@ impl RepositoryState {
             syntax_task: None,
             history: history::HistoryWork::default(),
             stash: stash::StashSlot::default(),
+            commits: commits::CommitWork::default(),
         }
     }
 

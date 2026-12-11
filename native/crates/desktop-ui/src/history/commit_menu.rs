@@ -1,7 +1,11 @@
+mod dispatch;
+
 use desktop_models::Commit;
-use desktop_state::{RepositoryState, SelectionGesture, commit_url, view_on_github_label};
-use desktop_win::context_menu::{self, Availability, Entry, MenuOwner};
-use gpui_kit::{App, ClipboardItem, Entity, Window};
+use desktop_state::{
+    CommitLocation, RepositoryState, SelectionGesture, commit_url, view_on_github_label,
+};
+use desktop_win::context_menu::{Availability, Entry};
+use gpui_kit::{App, Entity, Window};
 
 use super::commit_list;
 
@@ -11,6 +15,11 @@ const TAG_SEPARATOR: &str = " ";
 pub(super) enum CommitAction {
     Copy(String),
     Open(String),
+    Amend(CommitLocation),
+    Undo,
+    Reset,
+    Checkout,
+    Revert,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -27,6 +36,13 @@ impl MenuEntry {
         Self::Item {
             label: label.into(),
             action: None,
+        }
+    }
+
+    fn enabled_when(label: &str, is_enabled: bool, action: CommitAction) -> Self {
+        Self::Item {
+            label: label.to_owned(),
+            action: is_enabled.then_some(action),
         }
     }
 
@@ -48,8 +64,23 @@ pub(super) struct MenuCommit<'a> {
     pub(super) commit: &'a Commit,
     pub(super) row: usize,
     pub(super) is_local: bool,
+    pub(super) local_commit_count: usize,
     pub(super) github_label: &'static str,
     pub(super) github_url: Option<String>,
+}
+
+impl MenuCommit<'_> {
+    const fn location(&self) -> CommitLocation {
+        if self.is_local {
+            CommitLocation::Local
+        } else {
+            CommitLocation::Pushed
+        }
+    }
+
+    const fn can_be_reset_to(&self) -> bool {
+        self.row > 0 && self.row <= self.local_commit_count
+    }
 }
 
 fn delete_tags_entry(tags: &[String]) -> Option<MenuEntry> {
@@ -63,22 +94,37 @@ fn delete_tags_entry(tags: &[String]) -> Option<MenuEntry> {
 fn head_entries(target: &MenuCommit<'_>) -> Vec<MenuEntry> {
     let mut entries = Vec::new();
     if target.row == 0 {
-        entries.push(MenuEntry::disabled("Amend commit…"));
+        let amend = CommitAction::Amend(target.location());
+        entries.push(MenuEntry::enabled_when("Amend commit…", true, amend));
         if target.is_local {
-            entries.push(MenuEntry::disabled("Undo commit…"));
+            entries.push(MenuEntry::enabled_when(
+                "Undo commit…",
+                true,
+                CommitAction::Undo,
+            ));
         }
     }
     entries
 }
 
+fn operation_entries(target: &MenuCommit<'_>) -> [MenuEntry; 4] {
+    [
+        MenuEntry::enabled_when(
+            "Reset to commit…",
+            target.can_be_reset_to(),
+            CommitAction::Reset,
+        ),
+        MenuEntry::enabled_when("Checkout commit", target.row > 0, CommitAction::Checkout),
+        MenuEntry::disabled("Reorder commit"),
+        MenuEntry::enabled_when("Revert changes in commit", true, CommitAction::Revert),
+    ]
+}
+
 pub(super) fn single_commit_menu(target: &MenuCommit<'_>) -> Vec<MenuEntry> {
     let tags = &target.commit.tags;
     let mut entries = head_entries(target);
+    entries.extend(operation_entries(target));
     entries.extend([
-        MenuEntry::disabled("Reset to commit…"),
-        MenuEntry::disabled("Checkout commit"),
-        MenuEntry::disabled("Reorder commit"),
-        MenuEntry::disabled("Revert changes in commit"),
         MenuEntry::Separator,
         MenuEntry::disabled("Create branch from commit"),
         MenuEntry::disabled("Create Tag…"),
@@ -119,40 +165,6 @@ pub(super) fn multiple_commits_menu(count: usize) -> Vec<MenuEntry> {
     ]
 }
 
-fn show(entries: Vec<MenuEntry>, window: &Window, cx: &mut App) {
-    let owner = match MenuOwner::of(window) {
-        Ok(owner) => owner,
-        Err(error) => {
-            log::error!("cannot open the commit context menu: {error}");
-            return;
-        }
-    };
-    let native: Vec<Entry> = entries.iter().map(MenuEntry::native).collect();
-    cx.spawn(async move |cx| {
-        let chosen = match context_menu::show(owner, &native) {
-            Ok(chosen) => chosen,
-            Err(error) => {
-                log::error!("cannot show the commit context menu: {error}");
-                return;
-            }
-        };
-        let action = chosen
-            .and_then(|index| entries.into_iter().nth(index))
-            .and_then(|entry| match entry {
-                MenuEntry::Item { action, .. } => action,
-                MenuEntry::Separator => None,
-            });
-        match action {
-            Some(CommitAction::Copy(text)) => {
-                cx.update(|cx| cx.write_to_clipboard(ClipboardItem::new_string(text)));
-            }
-            Some(CommitAction::Open(url)) => cx.update(|cx| cx.open_url(&url)),
-            None => {}
-        }
-    })
-    .detach();
-}
-
 pub(super) fn open(
     repository: &Entity<RepositoryState>,
     row: usize,
@@ -177,6 +189,7 @@ pub(super) fn open(
             commit,
             row,
             is_local: history.is_local(&commit.sha),
+            local_commit_count: history.local_commit_shas().len(),
             github_label: view_on_github_label(model),
             github_url: model
                 .github_repository
@@ -185,127 +198,9 @@ pub(super) fn open(
         };
         single_commit_menu(&target)
     };
-    show(entries, window, cx);
+    let commit = Commit::clone(commit);
+    dispatch::show(entries, commit, repository.clone(), window, cx);
 }
 
 #[cfg(test)]
-mod tests {
-    use desktop_models::{Commit, CommitData, CommitIdentity, CommitSha};
-
-    use super::{CommitAction, MenuCommit, MenuEntry, multiple_commits_menu, single_commit_menu};
-
-    fn commit(tags: &[&str]) -> Commit {
-        let identity = CommitIdentity::parse("Mona <mona@example.com> 1475670580 +0000").unwrap();
-        Commit::from(CommitData {
-            sha: CommitSha::new("7cd6640e5b6ca8dbfd0b33d0281ebe702127079c").unwrap(),
-            short_sha: "7cd6640".to_owned(),
-            summary: "Fix".to_owned(),
-            body: String::new(),
-            author: identity.clone(),
-            committer: identity,
-            parent_shas: Vec::new(),
-            trailers: Vec::new(),
-            tags: tags.iter().map(|tag| (*tag).to_owned()).collect(),
-        })
-    }
-
-    fn labels(entries: &[MenuEntry]) -> Vec<String> {
-        entries
-            .iter()
-            .map(|entry| match entry {
-                MenuEntry::Separator => "-".to_owned(),
-                MenuEntry::Item { label, .. } => label.clone(),
-            })
-            .collect()
-    }
-
-    fn action_of<'a>(entries: &'a [MenuEntry], wanted: &str) -> Option<&'a CommitAction> {
-        entries.iter().find_map(|entry| match entry {
-            MenuEntry::Item { label, action } if label == wanted => action.as_ref(),
-            MenuEntry::Item { .. } | MenuEntry::Separator => None,
-        })
-    }
-
-    #[test]
-    fn lists_the_entries_of_the_newest_local_commit() {
-        let commit = commit(&[]);
-        let target = MenuCommit {
-            commit: &commit,
-            row: 0,
-            is_local: true,
-            github_label: "View on GitHub",
-            github_url: Some("https://github.com/o/r/commit/7cd6640".to_owned()),
-        };
-        let entries = single_commit_menu(&target);
-        assert_eq!(
-            labels(&entries),
-            [
-                "Amend commit…",
-                "Undo commit…",
-                "Reset to commit…",
-                "Checkout commit",
-                "Reorder commit",
-                "Revert changes in commit",
-                "-",
-                "Create branch from commit",
-                "Create Tag…",
-                "Cherry-pick commit…",
-                "-",
-                "Copy SHA",
-                "Copy tag",
-                "View on GitHub",
-            ]
-        );
-        assert_eq!(
-            action_of(&entries, "Copy SHA"),
-            Some(&CommitAction::Copy(
-                "7cd6640e5b6ca8dbfd0b33d0281ebe702127079c".to_owned()
-            ))
-        );
-        assert_eq!(action_of(&entries, "Copy tag"), None);
-        assert_eq!(action_of(&entries, "View on GitHub"), None);
-    }
-
-    #[test]
-    fn copies_every_tag_and_links_a_pushed_commit() {
-        let commit = commit(&["v1", "latest"]);
-        let target = MenuCommit {
-            commit: &commit,
-            row: 3,
-            is_local: false,
-            github_label: "View on GitHub",
-            github_url: Some("https://github.com/o/r/commit/7cd6640".to_owned()),
-        };
-        let entries = single_commit_menu(&target);
-        assert!(labels(&entries).contains(&"Delete tag…".to_owned()));
-        assert!(!labels(&entries).contains(&"Amend commit…".to_owned()));
-        assert_eq!(
-            action_of(&entries, "Copy tags"),
-            Some(&CommitAction::Copy("v1 latest".to_owned()))
-        );
-        assert_eq!(
-            action_of(&entries, "View on GitHub"),
-            Some(&CommitAction::Open(
-                "https://github.com/o/r/commit/7cd6640".to_owned()
-            ))
-        );
-    }
-
-    #[test]
-    fn offers_only_disabled_actions_for_several_commits() {
-        let entries = multiple_commits_menu(3);
-        assert_eq!(
-            labels(&entries),
-            [
-                "Cherry-pick 3 commits…",
-                "Squash 3 commits…",
-                "Reorder 3 commits…"
-            ]
-        );
-        assert!(
-            entries
-                .iter()
-                .all(|entry| matches!(entry, MenuEntry::Item { action: None, .. }))
-        );
-    }
-}
+mod tests;

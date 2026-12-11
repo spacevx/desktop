@@ -1,3 +1,4 @@
+mod commits;
 mod diff_samples;
 mod diffopts;
 mod highlight;
@@ -203,6 +204,7 @@ impl Fixture {
         repositories.extend(diffopts::repositories(&git, &root)?);
         repositories.extend(history::repositories(&git, &root)?);
         repositories.extend(stash::repositories(&git, &root)?);
+        repositories.extend(commits::repositories(&git, &root)?);
         Ok(Self {
             git,
             root,

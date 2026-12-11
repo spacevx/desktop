@@ -1,4 +1,5 @@
 mod changes_filter;
+mod commits;
 mod confirmations;
 mod dialogs;
 mod interface;

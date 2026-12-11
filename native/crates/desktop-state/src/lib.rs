@@ -7,6 +7,9 @@ mod changes_filter;
 mod changes_labels;
 mod clone_destination;
 mod commit_form;
+mod commit_operations;
+mod commit_popup;
+mod commit_requests;
 mod commit_summary;
 mod commit_summary_width;
 mod commit_url;
@@ -65,7 +68,18 @@ pub use clone_destination::{
     CloneDestinationProblem, clone_destination_problem, clone_path_for_url,
     clone_path_in_directory, clone_url,
 };
-pub use commit_form::{CommitBlocker, CommitButtonLabel, CommitForm, commit_branch_name};
+pub use commit_form::{
+    CommitBlocker, CommitButtonLabel, CommitForm, CommitMode, commit_branch_name,
+};
+pub use commit_operations::{
+    checkout_detached_commit, reset_to_commit, restored_commit_message, revert_commit_changes,
+    undo_commit,
+};
+pub use commit_popup::{CommitPopup, ForcePushOperation};
+pub use commit_requests::{
+    CommitLocation, CommitRequestDecision, WorkingDirectory, amend_decision,
+    checkout_commit_decision, is_checked_out, one_line, reset_decision, undo_decision,
+};
 pub use commit_summary::{
     CommitAuthor, MAXIMUM_SUMMARY_LENGTH, WrappedMessage, attribution, avatar_users,
     changed_files_header, commits_in_diff_label, summary_text, unique_authors,
@@ -76,7 +90,9 @@ pub use commit_summary_width::{
 };
 pub use commit_url::{commit_url, view_on_github_label};
 pub use compact_number::format_compact_number;
-pub use confirmations::{Confirmation, Confirmations, load_confirmations, save_confirmation};
+pub use confirmations::{
+    CommitConfirmations, Confirmation, Confirmations, load_confirmations, save_confirmation,
+};
 pub use default_directory::{default_directory, remember_default_directory};
 pub use diff_expansion::{
     DiffExpansion, DiffFileContents, ExpansionDirection, expand_text_diff_hunk,

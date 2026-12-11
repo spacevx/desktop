@@ -2,7 +2,7 @@ use std::path::Path;
 
 use async_channel::Sender;
 use desktop_git::{
-    CheckoutOptions, Git, GitError, PullOptions, PushOptions, PushTarget, TaskOrigin,
+    CheckoutOptions, CommitFlag, Git, GitError, PullOptions, PushOptions, PushTarget, TaskOrigin,
     WhitespaceChanges, checkout_branch, clone, create_commit, fetch, format_commit_message,
     get_working_directory_diff, pull, push,
 };
@@ -55,7 +55,12 @@ pub async fn commit_changes(
     files: &[WorkingDirectoryFileChange],
 ) -> Result<String, GitError> {
     let message = format_commit_message(git, repository, context).await?;
-    create_commit(git, repository, &message, files, &[]).await
+    let flags: &[CommitFlag] = if context.is_amend {
+        &[CommitFlag::Amend]
+    } else {
+        &[]
+    };
+    create_commit(git, repository, &message, files, flags).await
 }
 
 pub async fn load_working_directory_diff(

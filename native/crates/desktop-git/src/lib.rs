@@ -37,6 +37,7 @@ mod remote_parsing;
 mod reset;
 mod rev_list;
 mod rev_parse;
+mod revert;
 mod rm;
 mod shared_callback;
 mod show;
@@ -140,6 +141,7 @@ pub use rev_list::{
 pub use rev_parse::{
     RepositoryType, get_repository_type, get_upstream_ref_for_ref, get_upstream_remote_name_for_ref,
 };
+pub use revert::revert_commit;
 pub use rm::{remove_conflicted_file, unstage_all_files};
 pub use show::{
     get_blob_contents, get_partial_blob_contents, get_partial_blob_contents_catch_path_not_in_ref,

@@ -107,6 +107,7 @@ impl RepositoryState {
         self.is_committing = false;
         match result {
             Ok(_) => {
+                self.finish_amending();
                 self.commit_message = CommitMessage::default();
                 cx.emit(RepositoryEvent::Committed);
                 self.refresh_with(PartialSelections::Clear, cx);
