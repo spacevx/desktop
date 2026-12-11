@@ -5,7 +5,6 @@ mod history;
 mod image;
 mod limits;
 mod line_endings;
-mod resolution;
 mod submodule;
 mod working_directory;
 
@@ -19,5 +18,4 @@ pub use history::{
     MergeBaseDiffRequest, get_branch_merge_base_diff, get_commit_diff, get_commit_range_diff,
 };
 pub use image::{get_blob_image, get_working_directory_image};
-pub use resolution::{ResolutionDiff, ResolutionStage, ResolutionTarget, get_resolution_diff};
 pub use working_directory::get_working_directory_diff;

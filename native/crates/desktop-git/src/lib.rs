@@ -81,10 +81,9 @@ pub use core::{
 pub use default_branch::{get_default_branch, set_default_branch};
 pub use delimiter_parser::{ForEachRefFormat, LogFormat};
 pub use diff::{
-    ChangedFile, DiffContext, MergeBaseDiffRequest, ResolutionDiff, ResolutionStage,
-    ResolutionTarget, WhitespaceChanges, convert_diff, get_blob_image,
-    get_branch_merge_base_changed_files, get_branch_merge_base_diff, get_commit_diff,
-    get_commit_range_changed_files, get_commit_range_diff, get_resolution_diff,
+    ChangedFile, DiffContext, MergeBaseDiffRequest, WhitespaceChanges, convert_diff,
+    get_blob_image, get_branch_merge_base_changed_files, get_branch_merge_base_diff,
+    get_commit_diff, get_commit_range_changed_files, get_commit_range_diff,
     get_working_directory_diff, get_working_directory_image,
 };
 pub use diff_check::get_files_with_conflict_markers;
