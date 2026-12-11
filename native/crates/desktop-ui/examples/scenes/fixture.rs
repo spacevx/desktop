@@ -1,3 +1,5 @@
+mod diff_samples;
+
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -181,12 +183,13 @@ impl Fixture {
             })
             .with_variable("GIT_CONFIG_GLOBAL", &config)
             .with_variable("GIT_CONFIG_NOSYSTEM", "1");
-        let repositories = vec![
+        let mut repositories = vec![
             main_repository(&git, &root)?,
             clean_repository(&git, &root)?,
             small_repository(&git, &root)?,
             diverged_repository(&git, &root)?,
         ];
+        repositories.extend(diff_samples::repositories(&git, &root)?);
         Ok(Self {
             git,
             repositories,

@@ -6,6 +6,8 @@ mod changes;
 mod changes_labels;
 mod commit_form;
 mod compact_number;
+mod diff_rows;
+mod diff_view;
 mod error;
 mod file_selection;
 mod foldout;
@@ -19,6 +21,7 @@ mod repository_groups;
 mod repository_state;
 mod services;
 mod snapshot;
+mod suggested_actions;
 #[cfg(test)]
 mod test_support;
 mod tip;
@@ -31,6 +34,11 @@ pub use changes::{ChangesState, PartialSelections};
 pub use changes_labels::{changed_files_counter, changed_files_label};
 pub use commit_form::{CommitBlocker, CommitButtonLabel, CommitForm, commit_branch_name};
 pub use compact_number::format_compact_number;
+pub use diff_rows::{ChangeGroup, DiffRow, DiffRowKind, build_diff_rows, line_number_digit_count};
+pub use diff_view::{
+    ChangesContent, DiffBody, DiffPresentation, DisplayPath, EmptyDiffMessage, LargeDiffs,
+    TextDiffRows, status_label,
+};
 pub use error::{ErrorNotice, StateError};
 pub use file_selection::{
     SelectionDirection, SelectionGesture, selection_after_click, selection_after_extension,
@@ -62,4 +70,5 @@ pub use repository_state::{
 };
 pub use services::{Services, Storage};
 pub use snapshot::{RepositorySnapshot, find_default_branch, find_default_remote, load_snapshot};
+pub use suggested_actions::{RemoteSuggestion, format_count};
 pub use tip::Tip;

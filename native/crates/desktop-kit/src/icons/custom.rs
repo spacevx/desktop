@@ -20,6 +20,36 @@ pub const SYNC_CLOCKWISE: IconSymbol = IconSymbol::new(
     )],
 );
 
+pub const DIFF_CHECK: IconSymbol = IconSymbol::new(
+    "diff-check",
+    &[IconVariant::new(
+        12,
+        12,
+        "icons/diff-check-12.svg",
+        r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12"><path d="M10.5303 2.96967C10.8232 3.26256 10.8232 3.73744 10.5303 4.03033L5.03033 9.53033C4.73744 9.82322 4.26256 9.82322 3.96967 9.53033L1.46967 7.03033C1.17678 6.73744 1.17678 6.26256 1.46967 5.96967C1.76256 5.67678 2.23744 5.67678 2.53033 5.96967L4.5 7.93934L9.46967 2.96967C9.76256 2.67678 10.2374 2.67678 10.5303 2.96967Z"/></svg>"#,
+    )],
+);
+
+pub const DIFF_DASH: IconSymbol = IconSymbol::new(
+    "diff-dash",
+    &[IconVariant::new(
+        12,
+        12,
+        "icons/diff-dash-12.svg",
+        r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12"><path d="m1.3125 6c0-.41421.33579-.75.75-.75h7.875c.4142 0 .75.33579.75.75s-.3358.75-.75.75h-7.875c-.41421 0-.75-.33579-.75-.75z"/></svg>"#,
+    )],
+);
+
+pub const NO_NEWLINE: IconSymbol = IconSymbol::new(
+    "no-newline",
+    &[IconVariant::new(
+        8,
+        16,
+        "icons/no-newline-8.svg",
+        r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 8"><path d="m 16,1 0,3 c 0,0.55 -0.45,1 -1,1 l -3,0 0,2 -3,-3 3,-3 0,2 2,0 0,-2 2,0 z M 8,4 C 8,6.2 6.2,8 4,8 1.8,8 0,6.2 0,4 0,1.8 1.8,0 4,0 6.2,0 8,1.8 8,4 Z M 1.5,5.66 5.66,1.5 C 5.18,1.19 4.61,1 4,1 2.34,1 1,2.34 1,4 1,4.61 1.19,5.17 1.5,5.66 Z M 7,4 C 7,3.39 6.81,2.83 6.5,2.34 L 2.34,6.5 C 2.82,6.81 3.39,7 4,7 5.66,7 7,5.66 7,4 Z"/></svg>"#,
+    )],
+);
+
 pub const TOOLTIP_CARET_DOWN: IconSymbol = IconSymbol::new(
     "tooltip-caret-down",
     &[IconVariant::new(
@@ -42,6 +72,9 @@ pub const TOOLTIP_CARET_UP: IconSymbol = IconSymbol::new(
 
 pub(crate) const ALL: &[IconSymbol] = &[
     DEFAULT_AVATAR,
+    DIFF_CHECK,
+    DIFF_DASH,
+    NO_NEWLINE,
     SYNC_CLOCKWISE,
     TOOLTIP_CARET_DOWN,
     TOOLTIP_CARET_UP,

@@ -10,6 +10,7 @@ mod drag_and_drop;
 mod filter_list;
 mod fuzzy;
 pub mod icons;
+pub mod illustrations;
 mod init;
 mod link_button;
 mod list;

@@ -1,4 +1,5 @@
 mod changes;
+mod diff_scenes;
 mod fixture;
 
 use std::{env, path::PathBuf, time::Duration};
@@ -91,7 +92,7 @@ fn apply_scene(scene: &str, cx: &mut App) {
                     });
                 }
             }
-            _ => {}
+            other => diff_scenes::apply(other, state, cx),
         }
     });
 }
