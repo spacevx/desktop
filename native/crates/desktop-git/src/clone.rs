@@ -112,6 +112,9 @@ pub(crate) async fn clone_in_environment(
     if let Some(branch) = &request.options.branch {
         command = command.arg("-b").arg(branch);
     }
+    if let Some(account) = &request.options.fallback_account {
+        command = command.fallback_account(account.clone());
+    }
     let command = command.arg("--").arg(request.url).arg(request.path);
     git.run(command).await.map(drop)
 }

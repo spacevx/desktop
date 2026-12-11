@@ -1,3 +1,4 @@
+mod fallback_account;
 mod transport_policy;
 
 use std::{
@@ -91,7 +92,7 @@ fn clones_with_a_specific_branch() {
     let clone_path = parent.path().join("cloned");
     let options = CloneOptions {
         branch: Some(BranchName::new("feature").unwrap()),
-        default_branch: None,
+        ..CloneOptions::default()
     };
 
     block_on(clone(
@@ -148,6 +149,7 @@ fn clones_with_a_custom_default_branch_name() {
     let options = CloneOptions {
         branch: None,
         default_branch: Some(BranchName::new("trunk").unwrap()),
+        ..CloneOptions::default()
     };
 
     block_on(clone(
