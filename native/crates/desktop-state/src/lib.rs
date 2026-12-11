@@ -1,14 +1,21 @@
 mod app_state;
+mod branch_button;
+mod branch_dates;
+mod branch_groups;
 mod changes;
 mod changes_labels;
 mod commit_form;
+mod compact_number;
 mod error;
 mod file_selection;
 mod foldout;
 mod operations;
 mod path_text;
 mod popup;
+mod push_pull;
+mod relative_time;
 mod repositories;
+mod repository_groups;
 mod repository_state;
 mod services;
 mod snapshot;
@@ -17,9 +24,13 @@ mod test_support;
 mod tip;
 
 pub use app_state::{AppState, CloningRepository, DEFAULT_SIDEBAR_WIDTH};
+pub use branch_button::{BranchButtonIcon, BranchButtonState, FoldoutAccess, branch_button_state};
+pub use branch_dates::{BranchTipDates, load_branch_tip_dates, unique_tips};
+pub use branch_groups::{BranchGroup, BranchGroupKind, group_branches};
 pub use changes::{ChangesState, PartialSelections};
 pub use changes_labels::{changed_files_counter, changed_files_label};
 pub use commit_form::{CommitBlocker, CommitButtonLabel, CommitForm, commit_branch_name};
+pub use compact_number::format_compact_number;
 pub use error::{ErrorNotice, StateError};
 pub use file_selection::{
     SelectionDirection, SelectionGesture, selection_after_click, selection_after_extension,
@@ -33,9 +44,18 @@ pub use path_text::{
     PathText, fit_path_text, normalize_path, path_text, truncate_mid, truncate_path,
 };
 pub use popup::Popup;
+pub use push_pull::{
+    PushPullButtonState, PushPullDescription, PushPullIcon, PushPullInput, RepositoryHost,
+    last_fetched_text, push_pull_button_state,
+};
+pub use relative_time::{RelativeTime, TimeDirection, format_relative, relative_time};
 pub use repositories::{
     AddedRepositories, add_repositories, last_selected_repository_id, load_repositories,
     match_existing_repository, remember_selected_repository, remove_repository,
+};
+pub use repository_groups::{
+    RepositoryGroup, RepositoryGroupKind, RepositoryListItem, group_repositories,
+    repository_display_title, repository_id_of_key,
 };
 pub use repository_state::{
     CommitMessage, NetworkActivity, RepositoryEvent, RepositorySection, RepositoryState,

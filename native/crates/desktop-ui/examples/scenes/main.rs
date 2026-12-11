@@ -23,6 +23,7 @@ const KEYSTROKES_DELAY: Duration = Duration::from_millis(1500);
 const ALT_TAP: &str = "alt";
 const BLANK_SCENE: &str = "blank";
 const CLEAN_REPOSITORY: &str = "clean-notes";
+const DIVERGED_REPOSITORY: &str = "sync-notes";
 const SAMPLE_ERROR: &str = "fatal: unable to access 'https://example.com/desktop.git/': Could not resolve host: example.com";
 
 fn appearance() -> Appearance {
@@ -66,6 +67,7 @@ fn apply_scene(scene: &str, cx: &mut App) {
         select_repository_named(state, "desktop-fixture", cx);
         match scene {
             "clean" => select_repository_named(state, CLEAN_REPOSITORY, cx),
+            "sync" => select_repository_named(state, DIVERGED_REPOSITORY, cx),
             "repository-foldout" => state.show_foldout(Foldout::Repository, cx),
             "branch-foldout" => state.show_foldout(Foldout::Branch, cx),
             "app-menu" => state.show_foldout(Foldout::AppMenu, cx),

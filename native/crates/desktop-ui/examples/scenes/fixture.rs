@@ -149,6 +149,24 @@ fn small_repository(git: &Git, root: &Path) -> Result<PathBuf> {
     Ok(work.path)
 }
 
+fn diverged_repository(git: &Git, root: &Path) -> Result<PathBuf> {
+    let origin = builder(git, root, "sync-origin.git", &["--bare"])?;
+    let work = builder(git, root, "sync-notes", &[])?;
+    work.write("notes.md", "# Notes\n")?;
+    work.commit("Start the notes")?;
+    let url = origin.path.to_string_lossy().into_owned();
+    work.run(&["remote", "add", "origin", &url])?;
+    work.run(&["push", "-u", "origin", "main"])?;
+    work.write("remote.md", "Written on the remote.\n")?;
+    work.commit("Add the remote notes")?;
+    work.run(&["push", "origin", "main"])?;
+    work.run(&["reset", "--hard", "HEAD~1"])?;
+    work.write("local.md", "Written locally.\n")?;
+    work.commit("Add the local notes")?;
+    work.run(&["branch", "feature/a-rather-long-branch-name-that-overflows"])?;
+    Ok(work.path)
+}
+
 impl Fixture {
     pub(crate) fn create() -> Result<Self> {
         let directory = tempfile::tempdir()?;
@@ -167,6 +185,7 @@ impl Fixture {
             main_repository(&git, &root)?,
             clean_repository(&git, &root)?,
             small_repository(&git, &root)?,
+            diverged_repository(&git, &root)?,
         ];
         Ok(Self {
             git,

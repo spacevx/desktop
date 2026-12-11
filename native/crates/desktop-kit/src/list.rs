@@ -71,6 +71,7 @@ pub struct List {
     row_label: Option<RowLabel>,
     on_selected_row_changed: Option<RowHandler>,
     on_row_activated: Option<RowHandler>,
+    on_row_clicked: Option<RowHandler>,
 }
 
 impl List {
@@ -92,6 +93,7 @@ impl List {
             row_label: None,
             on_selected_row_changed: None,
             on_row_activated: None,
+            on_row_clicked: None,
         }
     }
 
@@ -142,6 +144,15 @@ impl List {
         self.on_row_activated = Some(Rc::new(handler));
         self
     }
+
+    #[must_use]
+    pub fn on_row_clicked(
+        mut self,
+        handler: impl Fn(usize, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.on_row_clicked = Some(Rc::new(handler));
+        self
+    }
 }
 
 #[derive(Clone)]
@@ -155,6 +166,7 @@ struct Rows {
     row_label: Option<RowLabel>,
     on_selected_row_changed: Option<RowHandler>,
     on_row_activated: Option<RowHandler>,
+    on_row_clicked: Option<RowHandler>,
 }
 
 impl Rows {
@@ -206,6 +218,7 @@ impl Rows {
         };
         let rows = self.clone();
         let is_selectable = self.can_select(index);
+        let on_clicked = self.on_row_clicked.clone().filter(|_| is_selectable);
         colored(
             div()
                 .id(("list-row", index))
@@ -227,6 +240,9 @@ impl Rows {
         .on_mouse_down(MouseButton::Left, move |_event, window, cx| {
             rows.handle.focus(window, cx);
             rows.select(index, window, cx);
+        })
+        .when_some(on_clicked, |row, handler| {
+            row.on_click(move |_event, window, cx| handler(index, window, cx))
         })
         .child((self.render_row)(context, window, cx))
     }
@@ -281,6 +297,7 @@ impl RenderOnce for List {
             row_label: self.row_label,
             on_selected_row_changed: self.on_selected_row_changed,
             on_row_activated: self.on_row_activated,
+            on_row_clicked: self.on_row_clicked,
         };
         let keyboard = rows.clone();
         let painter = rows;

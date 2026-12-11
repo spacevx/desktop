@@ -1,0 +1,284 @@
+use std::{cell::RefCell, collections::HashMap, rc::Rc, time::SystemTime};
+
+use desktop_kit::{
+    Availability, Button, FilterList, FilterListEvent, FilterListGroup, FilterListItem,
+    FilteredItem, RowContext, Theme, highlighted_text,
+    icons::{icon, octicons},
+    tokens::{Tokens, toolbar as metrics},
+};
+use desktop_models::{Branch, BranchKind, CommitSha};
+use desktop_state::{
+    AppState, BranchGroup, BranchTipDates, Foldout, RepositoryState, Services, group_branches,
+    load_branch_tip_dates, relative_time, unique_tips,
+};
+use gpui_kit::{
+    AnyElement, App, AppContext, Context, Entity, IntoElement, ParentElement, Render, SharedString,
+    Styled, Subscription, Task, Window, div, relative,
+};
+
+use super::row_colors::RowColors;
+
+const FILTER_PLACEHOLDER: &str = "Filter";
+const NEW_BRANCH_LABEL: &str = "New branch";
+const NO_RESULTS: &str = "Sorry, I can't find that branch";
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct Shown {
+    branches: Vec<Branch>,
+    default_branch: Option<Branch>,
+    current: Option<Branch>,
+}
+
+#[derive(Default)]
+struct RowData {
+    branches: HashMap<SharedString, Branch>,
+    current: Option<Branch>,
+    dates: BranchTipDates,
+}
+
+type Rows = Rc<RefCell<RowData>>;
+
+pub(crate) struct BranchList {
+    repository: Entity<RepositoryState>,
+    filter_list: Entity<FilterList>,
+    rows: Rows,
+    shown: Shown,
+    dated_tips: Vec<CommitSha>,
+    dates_task: Option<Task<()>>,
+    _subscriptions: [Subscription; 2],
+}
+
+fn is_current(branch: &Branch, current: Option<&Branch>) -> bool {
+    branch.kind == BranchKind::Local && current.is_some_and(|current| current.name == branch.name)
+}
+
+fn row(
+    rows: &RowData,
+    filtered: &FilteredItem,
+    context: RowContext,
+    tokens: &Tokens,
+) -> AnyElement {
+    let Some(branch) = rows.branches.get(&filtered.item.id) else {
+        return div().into_any_element();
+    };
+    let RowColors { text, secondary } = RowColors::of(context, tokens);
+    let symbol = if is_current(branch, rows.current.as_ref()) {
+        octicons::CHECK
+    } else {
+        octicons::GIT_BRANCH
+    };
+    let last_commit = rows
+        .dates
+        .get(&branch.tip)
+        .map(|date| relative_time(*date, SystemTime::now()).text);
+    let glyph = div()
+        .flex()
+        .flex_none()
+        .w(metrics::LIST_ICON_WIDTH)
+        .mr(tokens.spacing_half)
+        .child(icon(symbol, metrics::ICON_HEIGHT).text_color(text));
+    let name = div()
+        .min_w_0()
+        .max_w(relative(metrics::BRANCH_NAME_MAXIMUM_WIDTH))
+        .mr(tokens.spacing_half)
+        .truncate()
+        .child(highlighted_text(filtered));
+    let description = div()
+        .flex_1()
+        .mr(tokens.spacing_half)
+        .text_right()
+        .whitespace_nowrap()
+        .text_size(tokens.font_size_sm)
+        .text_color(secondary)
+        .children(last_commit);
+    div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .size_full()
+        .min_w_0()
+        .px(tokens.spacing)
+        .child(glyph)
+        .child(name)
+        .child(description)
+        .into_any_element()
+}
+
+fn no_results(tokens: &Tokens) -> AnyElement {
+    div()
+        .w_full()
+        .m(tokens.spacing)
+        .p(tokens.spacing)
+        .text_center()
+        .child(NO_RESULTS)
+        .into_any_element()
+}
+
+fn new_branch_button() -> AnyElement {
+    Button::new("new-branch-button", NEW_BRANCH_LABEL)
+        .availability(Availability::Disabled)
+        .into_any_element()
+}
+
+fn filter_groups(groups: &[BranchGroup]) -> Vec<FilterListGroup> {
+    groups
+        .iter()
+        .filter(|group| !group.branches.is_empty())
+        .map(|group| FilterListGroup {
+            header: Some(SharedString::new_static(group.kind.label())),
+            items: group
+                .branches
+                .iter()
+                .map(|branch| FilterListItem {
+                    id: SharedString::from(branch.reference.clone()),
+                    text: SharedString::from(branch.name.as_str().to_owned()),
+                })
+                .collect(),
+        })
+        .collect()
+}
+
+impl BranchList {
+    pub(crate) fn new(
+        repository: Entity<RepositoryState>,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) -> Self {
+        let rows = Rows::default();
+        let filter_list = cx
+            .new(|cx| FilterList::new(FILTER_PLACEHOLDER, metrics::BRANCH_ROW_HEIGHT, window, cx));
+        let shown_rows = Rc::clone(&rows);
+        filter_list.update(cx, |list, _| {
+            list.set_item_renderer(move |filtered, context, _, cx| {
+                row(&shown_rows.borrow(), filtered, context, Theme::tokens(cx))
+            });
+            list.set_no_results_renderer(|_, cx| no_results(Theme::tokens(cx)));
+            list.set_post_filter(|_, _| new_branch_button());
+        });
+        let mut list = Self {
+            _subscriptions: [
+                cx.observe(&repository, |this, _, cx| this.sync(cx)),
+                cx.subscribe(&filter_list, Self::on_list_event),
+            ],
+            repository,
+            filter_list,
+            rows,
+            shown: Shown::default(),
+            dated_tips: Vec::new(),
+            dates_task: None,
+        };
+        list.sync(cx);
+        list
+    }
+
+    pub(crate) fn focus_filter(&self, window: &mut Window, cx: &mut App) {
+        self.filter_list
+            .update(cx, |list, cx| list.focus_filter(window, cx));
+    }
+
+    pub(crate) fn clear_filter(&self, window: &mut Window, cx: &mut App) {
+        self.filter_list
+            .update(cx, |list, cx| list.clear_filter(window, cx));
+    }
+
+    pub(crate) fn select_current(&self, cx: &mut App) {
+        let Some(current) = &self.shown.current else {
+            return;
+        };
+        let reference = SharedString::from(current.reference.clone());
+        self.filter_list
+            .update(cx, |list, cx| list.select_item(&reference, cx));
+    }
+
+    fn sync(&mut self, cx: &mut Context<'_, Self>) {
+        let repository = self.repository.read(cx);
+        let shown = Shown {
+            branches: repository.branches().to_vec(),
+            default_branch: repository.default_branch().cloned(),
+            current: repository.tip().branch().cloned(),
+        };
+        if shown == self.shown {
+            return;
+        }
+        self.shown = shown;
+        let shown = &self.shown;
+        let groups = group_branches(shown.default_branch.as_ref(), &shown.branches, &[]);
+        {
+            let mut rows = self.rows.borrow_mut();
+            rows.current.clone_from(&shown.current);
+            rows.branches = groups
+                .iter()
+                .flat_map(|group| &group.branches)
+                .map(|branch| (SharedString::from(branch.reference.clone()), branch.clone()))
+                .collect();
+        }
+        let current = shown
+            .current
+            .as_ref()
+            .map(|current| SharedString::from(current.reference.clone()));
+        self.filter_list.update(cx, |list, cx| {
+            list.set_resting_item(current);
+            list.set_groups(filter_groups(&groups), cx);
+        });
+        self.load_dates(&groups, cx);
+        cx.notify();
+    }
+
+    fn load_dates(&mut self, groups: &[BranchGroup], cx: &mut Context<'_, Self>) {
+        let branches: Vec<Branch> = groups
+            .iter()
+            .flat_map(|group| group.branches.iter().cloned())
+            .collect();
+        let tips = unique_tips(&branches);
+        if tips == self.dated_tips {
+            return;
+        }
+        self.dated_tips.clone_from(&tips);
+        let git = Services::get(cx).git;
+        let repository = self.repository.read(cx).repository().clone();
+        let work = cx
+            .background_spawn(async move { load_branch_tip_dates(&git, &repository, &tips).await });
+        self.dates_task = Some(cx.spawn(async move |this, cx| {
+            let loaded = work.await;
+            this.update(cx, |this, cx| match loaded {
+                Ok(dates) => {
+                    this.rows.borrow_mut().dates = dates;
+                    this.filter_list.update(cx, |_, cx| cx.notify());
+                }
+                Err(error) => log::warn!("cannot date the branch tips: {error}"),
+            })
+            .ok();
+        }));
+    }
+
+    fn on_list_event(
+        &mut self,
+        _list: Entity<FilterList>,
+        event: &FilterListEvent,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let reference = match event {
+            FilterListEvent::ItemClicked(reference) => reference,
+            FilterListEvent::SelectionChanged(_) => return,
+        };
+        let Some(branch) = self.rows.borrow().branches.get(reference).cloned() else {
+            return;
+        };
+        AppState::global(cx).update(cx, |state, cx| state.close_foldout(Foldout::Branch, cx));
+        if !is_current(&branch, self.shown.current.as_ref()) {
+            self.repository
+                .update(cx, |repository, cx| repository.checkout_branch(branch, cx));
+        }
+    }
+}
+
+impl Render for BranchList {
+    fn render(&mut self, _window: &mut Window, _cx: &mut Context<'_, Self>) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .size_full()
+            .min_h_0()
+            .child(self.filter_list.clone())
+    }
+}

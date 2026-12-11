@@ -20,8 +20,11 @@ pub use self::rows::{FilterListGroup, FilterListItem, FilteredItem};
 use self::rows::{Row, filtered_rows, is_item, row_of};
 
 type ItemRenderer = Rc<dyn Fn(&FilteredItem, RowContext, &mut Window, &mut App) -> AnyElement>;
+type HeaderRenderer = Rc<dyn Fn(&SharedString, &mut Window, &mut App) -> AnyElement>;
+type SlotRenderer = Rc<dyn Fn(&mut Window, &mut App) -> AnyElement>;
 
 const NO_RESULTS_TEXT: &str = "Sorry, I can't find that";
+const CLEAR_KEY: &str = "escape";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum FilterListEvent {
@@ -36,8 +39,12 @@ pub struct FilterList {
     groups: Vec<FilterListGroup>,
     rows: Rc<Vec<Row>>,
     selected_row: Option<usize>,
+    resting_item: Option<SharedString>,
     row_height: Pixels,
     render_item: Option<ItemRenderer>,
+    render_group_header: Option<HeaderRenderer>,
+    render_post_filter: Option<SlotRenderer>,
+    render_no_results: Option<SlotRenderer>,
     _filter_subscription: Subscription,
 }
 
@@ -60,8 +67,12 @@ impl FilterList {
             groups: Vec::new(),
             rows: Rc::new(Vec::new()),
             selected_row: None,
+            resting_item: None,
             row_height,
             render_item: None,
+            render_group_header: None,
+            render_post_filter: None,
+            render_no_results: None,
             _filter_subscription: subscription,
         }
     }
@@ -76,6 +87,42 @@ impl FilterList {
         renderer: impl Fn(&FilteredItem, RowContext, &mut Window, &mut App) -> AnyElement + 'static,
     ) {
         self.render_item = Some(Rc::new(renderer));
+    }
+
+    pub fn set_group_header_renderer(
+        &mut self,
+        renderer: impl Fn(&SharedString, &mut Window, &mut App) -> AnyElement + 'static,
+    ) {
+        self.render_group_header = Some(Rc::new(renderer));
+    }
+
+    pub fn set_post_filter(
+        &mut self,
+        renderer: impl Fn(&mut Window, &mut App) -> AnyElement + 'static,
+    ) {
+        self.render_post_filter = Some(Rc::new(renderer));
+    }
+
+    pub fn set_no_results_renderer(
+        &mut self,
+        renderer: impl Fn(&mut Window, &mut App) -> AnyElement + 'static,
+    ) {
+        self.render_no_results = Some(Rc::new(renderer));
+    }
+
+    pub fn filter_text(&self, cx: &App) -> SharedString {
+        self.filter.read(cx).value()
+    }
+
+    pub fn clear_filter(&mut self, window: &mut Window, cx: &mut Context<'_, Self>) {
+        self.filter.update(cx, |filter, cx| {
+            filter.set_value(SharedString::default(), window, cx);
+        });
+        self.refilter(cx);
+    }
+
+    pub fn set_resting_item(&mut self, id: Option<SharedString>) {
+        self.resting_item = id;
     }
 
     pub fn select_item(&mut self, id: &SharedString, cx: &mut Context<'_, Self>) {
@@ -101,7 +148,8 @@ impl FilterList {
         let previous = self.selected_item().map(|item| item.id.clone());
         let rows = filtered_rows(&self.groups, &query);
         let selected_row = if query.is_empty() {
-            previous.as_ref().and_then(|id| row_of(&rows, id))
+            let resting = self.resting_item.as_ref().and_then(|id| row_of(&rows, id));
+            resting.or_else(|| previous.as_ref().and_then(|id| row_of(&rows, id)))
         } else {
             (0..rows.len()).find(|&index| is_item(&rows, index))
         };
@@ -163,6 +211,13 @@ impl FilterList {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
+        if event.keystroke.key == CLEAR_KEY {
+            if !self.filter.read(cx).value().is_empty() {
+                self.clear_filter(window, cx);
+                cx.stop_propagation();
+            }
+            return;
+        }
         let motion = match Motion::for_key(event.keystroke.key.as_str()) {
             Some(Motion::Next) => Motion::First,
             Some(Motion::Previous) => Motion::Last,
@@ -189,11 +244,16 @@ impl FilterList {
         let selectable = Rc::clone(&self.rows);
         let labels = Rc::clone(&self.rows);
         let renderer = self.render_item.clone();
+        let header_renderer = self.render_group_header.clone();
         let select = cx.entity().downgrade();
         let activate = select.clone();
+        let click = select.clone();
         List::new("filter-list-rows", &self.list, self.row_height, {
             move |context, window, cx| match rows.get(context.index) {
-                Some(Row::Header(header)) => group_header(header.clone(), tokens),
+                Some(Row::Header(header)) => match &header_renderer {
+                    Some(render) => render(header, window, cx),
+                    None => group_header(header.clone(), tokens),
+                },
                 Some(Row::Item(filtered)) => match &renderer {
                     Some(render) => render(filtered, context, window, cx),
                     None => default_item(filtered, tokens),
@@ -213,6 +273,9 @@ impl FilterList {
             activate
                 .update(cx, |this, cx| this.activate_row(row, cx))
                 .ok();
+        })
+        .on_row_clicked(move |row, _window, cx| {
+            click.update(cx, |this, cx| this.activate_row(row, cx)).ok();
         })
     }
 }
@@ -244,17 +307,23 @@ pub fn highlighted_text(filtered: &FilteredItem) -> StyledText {
 }
 
 impl Render for FilterList {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<'_, Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<'_, Self>) -> impl IntoElement {
         let tokens = Theme::tokens(cx);
-        let content = if self.rows.is_empty() {
-            div()
+        let content = match (self.rows.is_empty(), &self.render_no_results) {
+            (true, Some(render)) => render(window, cx),
+            (true, None) => div()
                 .w_full()
                 .text_center()
                 .child(NO_RESULTS_TEXT)
-                .into_any_element()
-        } else {
-            self.list(cx).into_any_element()
+                .into_any_element(),
+            (false, _) => self.list(cx).into_any_element(),
         };
+        let post_filter = self.render_post_filter.as_ref().map(|render| {
+            div()
+                .flex_none()
+                .ml(tokens.spacing)
+                .child(render(window, cx))
+        });
 
         div()
             .flex()
@@ -269,7 +338,8 @@ impl Render for FilterList {
                     .m(tokens.spacing)
                     .min_w_0()
                     .on_key_down(cx.listener(Self::on_filter_key))
-                    .child(TextBox::new("filter-field", &self.filter)),
+                    .child(TextBox::new("filter-field", &self.filter))
+                    .children(post_filter),
             )
             .child(div().flex().flex_1().min_h_0().child(content))
     }
