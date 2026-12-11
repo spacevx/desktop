@@ -4,9 +4,9 @@ use desktop_kit::{
 };
 use desktop_state::{AppState, RepositoryState};
 use gpui_kit::{
-    AnyElement, App, AppContext, Bounds, Context, Entity, EntityId, IntoElement, ParentElement,
-    Render, SharedString, Styled, Subscription, TitlebarOptions, Window, WindowBounds,
-    WindowOptions, div, relative, size,
+    AnyElement, App, AppContext, Bounds, Context, Entity, EntityId, InteractiveElement,
+    IntoElement, ModifiersChangedEvent, ParentElement, Render, SharedString, Styled, Subscription,
+    TitlebarOptions, Window, WindowBounds, WindowOptions, div, relative, size,
 };
 
 use crate::{
@@ -75,6 +75,17 @@ impl AppWindow {
         });
     }
 
+    fn modifiers_changed(
+        &mut self,
+        event: &ModifiersChangedEvent,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.menu_bar.update(cx, |menu_bar, cx| {
+            menu_bar.modifiers_changed(event, window, cx);
+        });
+    }
+
     fn content(&self, cx: &App) -> AnyElement {
         if self.app_state.read(cx).cloning().is_some() {
             return self.cloning.clone().into_any_element();
@@ -93,6 +104,7 @@ impl Render for AppWindow {
             .flex()
             .flex_col()
             .size_full()
+            .on_modifiers_changed(cx.listener(Self::modifiers_changed))
             .bg(tokens.background_color)
             .text_color(tokens.text_color)
             .font_family(typography::SANS_SERIF_FAMILY)

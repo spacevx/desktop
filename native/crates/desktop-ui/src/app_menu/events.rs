@@ -52,7 +52,7 @@ impl AppMenuBar {
         }
     }
 
-    pub(super) fn modifiers_changed(
+    pub(crate) fn modifiers_changed(
         &mut self,
         event: &ModifiersChangedEvent,
         window: &mut Window,
