@@ -30,6 +30,7 @@ mod refs;
 mod remote;
 mod remote_parsing;
 mod reset;
+mod rev_list;
 mod rev_parse;
 mod rm;
 mod shared_callback;
@@ -118,6 +119,11 @@ pub use remote_parsing::{
     sanitize_clone_name,
 };
 pub use reset::{GitResetMode, reset, reset_paths, unstage_all};
+pub use rev_list::{
+    do_merge_commits_exist_after_commit, get_ahead_behind, get_branch_ahead_behind,
+    get_commits_between_commits, get_commits_in_range, rev_range, rev_range_inclusive,
+    rev_symmetric_difference,
+};
 pub use rev_parse::{
     RepositoryType, get_repository_type, get_upstream_ref_for_ref, get_upstream_remote_name_for_ref,
 };
