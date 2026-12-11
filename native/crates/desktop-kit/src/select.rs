@@ -15,8 +15,6 @@ use crate::{
     tokens::{Tokens, form},
 };
 
-const POPUP_PRIORITY: usize = 1;
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SelectEvent {
     Changed(usize),
@@ -310,7 +308,7 @@ impl Render for Select {
         let popup = self.is_open.then(|| {
             div().absolute().top_full().left_0().child(
                 deferred(anchored().snap_to_window().child(self.popup(cx)))
-                    .with_priority(POPUP_PRIORITY),
+                    .with_priority(usize::from(tokens.foldout_z_index)),
             )
         });
 
