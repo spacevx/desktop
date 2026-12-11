@@ -1,4 +1,5 @@
 mod diff_samples;
+mod image;
 
 use std::{
     fs,
@@ -193,6 +194,7 @@ impl Fixture {
             diverged_repository(&git, &root)?,
         ];
         repositories.extend(diff_samples::repositories(&git, &root)?);
+        repositories.extend(image::repositories(&git, &root)?);
         Ok(Self {
             git,
             root,

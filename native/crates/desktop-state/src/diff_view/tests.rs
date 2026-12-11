@@ -142,7 +142,8 @@ fn picks_the_view_of_each_diff_kind() {
         | DiffPresentation::Binary
         | DiffPresentation::TooLarge
         | DiffPresentation::Unrenderable
-        | DiffPresentation::Unsupported) => format!("{other:?}"),
+        | DiffPresentation::Image(_)
+        | DiffPresentation::Submodule(_)) => format!("{other:?}"),
     };
     let collapsed = LargeDiffs::Collapsed;
     assert_eq!(of(&Diff::Text(with_hunks()), collapsed), "text with 1 hunk");
@@ -155,7 +156,7 @@ fn picks_the_view_of_each_diff_kind() {
     assert_eq!(of(&Diff::Unrenderable, LargeDiffs::Shown), "Unrenderable");
     assert_eq!(
         of(&Diff::Image(ImageDiff::default()), collapsed),
-        "Unsupported"
+        "Image(ImageDiff { previous: None, current: None })"
     );
 }
 

@@ -1267,6 +1267,7 @@ dependencies = [
  "dunce",
  "futures-lite",
  "gpui-kit",
+ "image",
  "log",
  "tempfile",
  "thiserror 2.0.21",
@@ -1309,6 +1310,7 @@ dependencies = [
  "desktop-win",
  "futures-lite",
  "gpui-kit",
+ "image",
  "log",
  "tempfile",
 ]

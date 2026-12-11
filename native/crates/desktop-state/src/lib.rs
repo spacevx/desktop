@@ -13,6 +13,7 @@ mod diff_view;
 mod error;
 mod file_selection;
 mod foldout;
+mod image_diff;
 mod operations;
 mod path_text;
 mod popup;
@@ -25,6 +26,7 @@ mod repository_paths;
 mod repository_state;
 mod services;
 mod snapshot;
+mod submodule_view;
 mod suggested_actions;
 #[cfg(test)]
 mod test_support;
@@ -53,6 +55,11 @@ pub use file_selection::{
     SelectionDirection, SelectionGesture, selection_after_click, selection_after_extension,
 };
 pub use foldout::Foldout;
+pub use image_diff::{
+    DiffImage, IMAGE_DIFF_TYPES, ImageDiffLayout, ImageDiffSettings, ImageSize, MAXIMUM_BLEND_SIDE,
+    SizeChange, SizeChangeKind, aspect_fit_size, byte_count, difference_image, format_bytes,
+    image_diff_type_at, image_diff_type_index, max_fit_size, size_change,
+};
 pub use operations::{
     NetworkOperation, NetworkRequest, ProgressSender, clone_repository, commit_changes,
     load_working_directory_diff, run_network_operation, switch_branch,
@@ -87,5 +94,8 @@ pub use repository_state::{
 };
 pub use services::{Services, Storage};
 pub use snapshot::{RepositorySnapshot, find_default_branch, find_default_remote, load_snapshot};
+pub use submodule_view::{
+    ShaRole, SubmoduleAccess, SubmoduleDiffModel, SubmoduleItem, SubmoduleItemIcon, SubmoduleSpan,
+};
 pub use suggested_actions::{RemoteSuggestion, format_count};
 pub use tip::Tip;

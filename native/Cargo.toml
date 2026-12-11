@@ -30,6 +30,7 @@ flate2 = "1"
 futures-lite = "2.7"
 gpui-kit = { version = "0.13.0", default-features = false, features = ["gpui-pre"] }
 grass = { version = "0.13.4", default-features = false }
+image = { version = "0.25", default-features = false, features = ["bmp", "gif", "ico", "jpeg", "png", "webp"] }
 log = "0.4"
 muda = { version = "0.22.2", default-features = false }
 ra-ap-rustc_lexer = "0.189.0"

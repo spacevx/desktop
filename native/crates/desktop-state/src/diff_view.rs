@@ -1,9 +1,14 @@
+use std::sync::Arc;
+
 use desktop_models::{
-    AppFileStatus, AppFileStatusDetail, ConflictedFileStatus, Diff, LineEndingsChange, TextDiff,
-    WorkingDirectoryFileChange,
+    AppFileStatus, AppFileStatusDetail, ConflictedFileStatus, Diff, ImageDiff, LineEndingsChange,
+    SubmoduleDiff, TextDiff, WorkingDirectoryFileChange,
 };
 
-use crate::{ChangesState, DiffRow, RepositoryState, build_diff_rows, line_number_digit_count};
+use crate::{
+    ChangesState, DiffRow, ImageDiffLayout, RepositoryState, SubmoduleAccess, SubmoduleDiffModel,
+    build_diff_rows, line_number_digit_count,
+};
 
 const DISPLAY_SEPARATOR: char = '\\';
 
@@ -96,7 +101,8 @@ pub enum DiffPresentation<'a> {
     Binary,
     TooLarge,
     Unrenderable,
-    Unsupported,
+    Image(&'a ImageDiff),
+    Submodule(&'a SubmoduleDiff),
 }
 
 impl<'a> DiffPresentation<'a> {
@@ -112,7 +118,8 @@ impl<'a> DiffPresentation<'a> {
             },
             Diff::Binary => Self::Binary,
             Diff::Unrenderable => Self::Unrenderable,
-            Diff::Image(_) | Diff::Submodule(_) => Self::Unsupported,
+            Diff::Image(images) => Self::Image(images),
+            Diff::Submodule(submodule) => Self::Submodule(submodule),
         }
     }
 }
@@ -132,7 +139,8 @@ pub enum DiffBody {
     Binary,
     TooLarge,
     Unrenderable,
-    Unsupported,
+    Image(Arc<ImageDiffLayout>),
+    Submodule(Arc<SubmoduleDiffModel>),
 }
 
 impl DiffBody {
@@ -152,7 +160,13 @@ impl DiffBody {
             DiffPresentation::Binary => Self::Binary,
             DiffPresentation::TooLarge => Self::TooLarge,
             DiffPresentation::Unrenderable => Self::Unrenderable,
-            DiffPresentation::Unsupported => Self::Unsupported,
+            DiffPresentation::Image(images) => Self::Image(Arc::new(ImageDiffLayout::prepare(
+                images,
+                file.status.kind(),
+            ))),
+            DiffPresentation::Submodule(submodule) => Self::Submodule(Arc::new(
+                SubmoduleDiffModel::of(submodule, SubmoduleAccess::Committable),
+            )),
         }
     }
 }

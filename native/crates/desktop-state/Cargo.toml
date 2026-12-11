@@ -13,6 +13,7 @@ desktop-git.workspace = true
 desktop-models.workspace = true
 desktop-storage.workspace = true
 gpui-kit.workspace = true
+image.workspace = true
 log.workspace = true
 thiserror.workspace = true
 

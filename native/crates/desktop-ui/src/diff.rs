@@ -1,9 +1,11 @@
 mod header;
+mod image_diff;
 mod inline;
 mod loading;
 mod no_changes;
 mod panels;
 mod rows;
+mod submodule;
 mod suggested_action;
 mod text_diff;
 mod warning;
@@ -14,7 +16,7 @@ use desktop_kit::{Theme, tokens::diff as metrics};
 use desktop_models::{Diff, WorkingDirectoryFileChange};
 use desktop_state::{ChangesContent, DiffBody, LargeDiffs, RepositoryState};
 use gpui_kit::{
-    AnyElement, App, AppContext, Context, Entity, FocusHandle, IntoElement, ListAlignment,
+    AnyElement, AnyView, App, AppContext, Context, Entity, FocusHandle, IntoElement, ListAlignment,
     ListState, ParentElement, Pixels, Render, SharedString, Size, Styled, Subscription, Task,
     Window, base::ElementExt, div, prelude::FluentBuilder,
 };
@@ -44,6 +46,19 @@ struct ShownDiff {
     diff: Arc<Diff>,
     body: DiffBody,
     warnings: Vec<WarningModel>,
+    view: Option<AnyView>,
+}
+
+fn body_view_of(body: &DiffBody, cx: &mut App) -> Option<AnyView> {
+    match body {
+        DiffBody::Image(layout) => Some(image_diff::view_of(layout, cx).into()),
+        DiffBody::Submodule(model) => Some(submodule::view_of(model, cx).into()),
+        DiffBody::Text(_)
+        | DiffBody::Empty(_)
+        | DiffBody::Binary
+        | DiffBody::TooLarge
+        | DiffBody::Unrenderable => None,
+    }
 }
 
 struct PreparedDiff {
@@ -205,6 +220,7 @@ impl ChangesPane {
                 self.reset_rows(text_diff::row_count(&body), is_same_file);
                 Some(ShownDiff {
                     warnings: WarningModel::all_of(&body),
+                    view: body_view_of(&body, cx),
                     file,
                     diff,
                     body,

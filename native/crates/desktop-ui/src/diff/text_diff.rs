@@ -65,7 +65,8 @@ pub(super) fn row_count(body: &DiffBody) -> usize {
         | DiffBody::Binary
         | DiffBody::TooLarge
         | DiffBody::Unrenderable
-        | DiffBody::Unsupported => 0,
+        | DiffBody::Image(_)
+        | DiffBody::Submodule(_) => 0,
     }
 }
 
@@ -141,7 +142,8 @@ impl ChangesPane {
             | DiffBody::Binary
             | DiffBody::TooLarge
             | DiffBody::Unrenderable
-            | DiffBody::Unsupported => None,
+            | DiffBody::Image(_)
+            | DiffBody::Submodule(_) => None,
         });
         let Some((shown, text, row)) = row else {
             return div().into_any_element();
@@ -231,7 +233,10 @@ impl ChangesPane {
                 tokens,
             ),
             DiffBody::Unrenderable => panels::unrenderable(tokens),
-            DiffBody::Unsupported => div().into_any_element(),
+            DiffBody::Image(_) | DiffBody::Submodule(_) => shown
+                .view
+                .clone()
+                .map_or_else(|| div().into_any_element(), IntoElement::into_any_element),
         }
     }
 

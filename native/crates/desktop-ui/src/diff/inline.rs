@@ -22,8 +22,8 @@ pub(super) enum Inline {
     Separator(&'static str),
     Alert,
     Link {
-        label: &'static str,
-        uri: &'static str,
+        label: SharedString,
+        uri: SharedString,
     },
 }
 
@@ -62,7 +62,10 @@ impl InlineBuilder {
     }
 
     pub(super) fn link(mut self, label: &'static str, uri: &'static str) -> Self {
-        self.items.push(Inline::Link { label, uri });
+        self.items.push(Inline::Link {
+            label: SharedString::new_static(label),
+            uri: SharedString::new_static(uri),
+        });
         self
     }
 
@@ -115,7 +118,7 @@ fn key(label: &'static str, tokens: &Tokens) -> AnyElement {
         .into_any_element()
 }
 
-fn item(index: usize, inline: &Inline, tokens: &Tokens) -> AnyElement {
+pub(super) fn item(index: usize, inline: &Inline, tokens: &Tokens) -> AnyElement {
     match inline {
         Inline::Word(word) => div().flex_none().child(word.clone()).into_any_element(),
         Inline::Reference(text) => reference(text.clone(), tokens),
@@ -125,8 +128,8 @@ fn item(index: usize, inline: &Inline, tokens: &Tokens) -> AnyElement {
             .mr(tokens.spacing)
             .text_color(tokens.file_warning_color)
             .into_any_element(),
-        Inline::Link { label, uri } => LinkButton::new(("inline-link", index), *label)
-            .uri(*uri)
+        Inline::Link { label, uri } => LinkButton::new(("inline-link", index), label.clone())
+            .uri(uri.clone())
             .into_any_element(),
     }
 }
