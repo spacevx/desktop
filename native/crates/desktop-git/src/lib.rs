@@ -1,6 +1,7 @@
 mod config;
 mod core;
 mod delimiter_parser;
+mod environment;
 mod paths;
 mod progress;
 mod refs;
@@ -29,6 +30,10 @@ pub use core::{
     output::GitOutput,
 };
 pub use delimiter_parser::{ForEachRefFormat, LogFormat};
+pub use environment::{
+    ProxyResolver, env_for_proxy, env_for_remote_operation, fallback_url_for_proxy_resolve,
+    html_url_for_endpoint,
+};
 pub use progress::{
     CHECKOUT_STEPS, CLONE_STEPS, FETCH_STEPS, GitProgressEvent, GitProgressInfo, GitProgressParser,
     PULL_STEPS, PUSH_STEPS, ProgressStepWeight, REVERT_STEPS, parse_progress_line,

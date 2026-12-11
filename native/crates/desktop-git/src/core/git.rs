@@ -3,6 +3,8 @@ use std::{
     sync::Arc,
 };
 
+use crate::environment::SharedProxyResolver;
+
 use super::{
     command::GitCommand,
     environment::EnvironmentMap,
@@ -26,6 +28,7 @@ pub struct Git {
     installation: Arc<GitInstallation>,
     variables: Arc<Vec<(OsString, OsString)>>,
     execution_environment: Option<Arc<dyn ExecutionEnvironment>>,
+    proxy_resolver: Option<SharedProxyResolver>,
 }
 
 impl Git {
@@ -34,6 +37,7 @@ impl Git {
             installation: Arc::new(installation),
             variables: Arc::new(Vec::new()),
             execution_environment: None,
+            proxy_resolver: None,
         }
     }
 
@@ -50,6 +54,16 @@ impl Git {
     ) -> Self {
         self.execution_environment = Some(environment);
         self
+    }
+
+    #[must_use]
+    pub fn with_proxy_resolver(mut self, resolver: SharedProxyResolver) -> Self {
+        self.proxy_resolver = Some(resolver);
+        self
+    }
+
+    pub fn proxy_resolver(&self) -> Option<&SharedProxyResolver> {
+        self.proxy_resolver.as_ref()
     }
 
     pub fn installation(&self) -> &GitInstallation {
