@@ -3,7 +3,7 @@ use desktop_models::{CommitContext, Diff, DiffSelection};
 use gpui_kit::{AppContext, Context};
 
 use super::{CommitMessage, RepositoryEvent, RepositoryState};
-use crate::{PartialSelections, commit_changes, load_working_directory_diff};
+use crate::{DiffOptions, PartialSelections, commit_changes, load_changes_diff};
 
 impl RepositoryState {
     pub fn select_files(&mut self, ids: Vec<String>, cx: &mut Context<'_, Self>) {
@@ -51,8 +51,9 @@ impl RepositoryState {
         };
         let git = self.services.git.clone();
         let repository = self.repository.clone();
+        let whitespace = DiffOptions::get(cx).whitespace;
         let load = cx.background_spawn(async move {
-            let diff = load_working_directory_diff(&git, &repository, &file).await;
+            let diff = load_changes_diff(&git, &repository, &file, whitespace).await;
             (file.id(), diff)
         });
         self.diff_task = Some(cx.spawn(async move |this, cx| {

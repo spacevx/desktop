@@ -1,4 +1,5 @@
 mod changes;
+mod diff_options;
 mod filter;
 mod network;
 mod syntax;

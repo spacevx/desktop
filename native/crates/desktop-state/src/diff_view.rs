@@ -6,8 +6,8 @@ use desktop_models::{
 };
 
 use crate::{
-    ChangesState, DiffRow, ImageDiffLayout, RepositoryState, SubmoduleAccess, SubmoduleDiffModel,
-    build_diff_rows, line_number_digit_count,
+    ChangesState, DiffRow, HunkExpansion, ImageDiffLayout, RepositoryState, SplitRow,
+    SubmoduleAccess, SubmoduleDiffModel, build_diff_rows, line_number_digit_count, split_diff_rows,
 };
 
 const DISPLAY_SEPARATOR: char = '\\';
@@ -127,9 +127,23 @@ impl<'a> DiffPresentation<'a> {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TextDiffRows {
     pub rows: Vec<DiffRow>,
+    pub split_rows: Vec<SplitRow>,
     pub line_number_digits: u8,
     pub line_endings_change: Option<LineEndingsChange>,
     pub has_hidden_bidi_characters: bool,
+}
+
+impl TextDiffRows {
+    pub fn build(text: &TextDiff, expansion: HunkExpansion) -> Self {
+        let rows = build_diff_rows(text, expansion);
+        Self {
+            split_rows: split_diff_rows(&rows),
+            rows,
+            line_number_digits: line_number_digit_count(text.max_line_number),
+            line_endings_change: text.line_endings_change,
+            has_hidden_bidi_characters: text.has_hidden_bidi_characters,
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -150,12 +164,9 @@ impl DiffBody {
         large_diffs: LargeDiffs,
     ) -> Self {
         match DiffPresentation::of(file, diff, large_diffs) {
-            DiffPresentation::Text(text) => Self::Text(TextDiffRows {
-                rows: build_diff_rows(text),
-                line_number_digits: line_number_digit_count(text.max_line_number),
-                line_endings_change: text.line_endings_change,
-                has_hidden_bidi_characters: text.has_hidden_bidi_characters,
-            }),
+            DiffPresentation::Text(text) => {
+                Self::Text(TextDiffRows::build(text, HunkExpansion::Disabled))
+            }
             DiffPresentation::Empty(message) => Self::Empty(message),
             DiffPresentation::Binary => Self::Binary,
             DiffPresentation::TooLarge => Self::TooLarge,

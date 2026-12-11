@@ -8,8 +8,8 @@ use desktop_models::{
 };
 use desktop_state::{DisplayPath, status_label};
 use gpui_kit::{
-    App, Div, InteractiveElement, IntoElement, ParentElement, RenderOnce, Rgba, Role, SharedString,
-    StatefulInteractiveElement, Styled, Window, div, prelude::FluentBuilder,
+    AnyElement, App, Div, InteractiveElement, IntoElement, ParentElement, RenderOnce, Rgba, Role,
+    SharedString, StatefulInteractiveElement, Styled, Window, div, prelude::FluentBuilder,
 };
 
 const SEPARATOR: &str = "\\";
@@ -147,11 +147,20 @@ fn path_text(path: PathText, tokens: &Tokens) -> Div {
 #[derive(IntoElement)]
 pub(super) struct DiffHeader {
     model: HeaderModel,
+    options: Option<AnyElement>,
 }
 
 impl DiffHeader {
     pub(super) const fn new(model: HeaderModel) -> Self {
-        Self { model }
+        Self {
+            model,
+            options: None,
+        }
+    }
+
+    pub(super) fn options(mut self, options: AnyElement) -> Self {
+        self.options = Some(options);
+        self
     }
 }
 
@@ -197,6 +206,7 @@ impl RenderOnce for DiffHeader {
             .border_b_1()
             .border_color(tokens.diff_border_color)
             .child(label)
+            .children(self.options)
             .child(status)
     }
 }

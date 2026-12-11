@@ -97,6 +97,7 @@ mod tests {
     fn body(has_hidden_bidi_characters: bool, change: Option<LineEndingsChange>) -> DiffBody {
         DiffBody::Text(TextDiffRows {
             rows: Vec::new(),
+            split_rows: Vec::new(),
             line_number_digits: 3,
             line_endings_change: change,
             has_hidden_bidi_characters,

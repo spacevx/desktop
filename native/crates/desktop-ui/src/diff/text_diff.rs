@@ -5,11 +5,11 @@ use desktop_kit::{
     scroll::{ScrollbarVisibility, scrollbar},
     tokens::{Tokens, diff as metrics, form},
 };
-use desktop_state::DiffBody;
+use desktop_state::{DiffBody, DiffLayout};
 use gpui_kit::{
     AnyElement, App, Bounds, Context, Div, InteractiveElement, IntoElement, KeyDownEvent,
-    ListOffset, ParentElement, Pixels, Role, SharedString, StatefulInteractiveElement, Styled,
-    Window, base::ElementExt, div, list, prelude::FluentBuilder,
+    ListOffset, MouseButton, ParentElement, Pixels, Role, SharedString, StatefulInteractiveElement,
+    Styled, Window, base::ElementExt, div, list, prelude::FluentBuilder,
 };
 
 use super::{
@@ -17,7 +17,9 @@ use super::{
     header::HeaderModel,
     loading::{self, LoadingState},
     panels,
-    rows::{RowPosition, RowSelection, ShownRow, diff_row},
+    row_events::{RowContext, RowPosition},
+    rows::unified_row,
+    split_rows::split_row,
     warning,
 };
 
@@ -58,9 +60,12 @@ fn focus_outline(tokens: &Tokens) -> Div {
         .border_color(tokens.focus_color)
 }
 
-pub(super) fn row_count(body: &DiffBody) -> usize {
+pub(super) fn row_count(body: &DiffBody, layout: DiffLayout) -> usize {
     match body {
-        DiffBody::Text(text) => text.rows.len(),
+        DiffBody::Text(text) => match layout {
+            DiffLayout::Unified => text.rows.len(),
+            DiffLayout::SideBySide => text.split_rows.len(),
+        },
         DiffBody::Empty(_)
         | DiffBody::Binary
         | DiffBody::TooLarge
@@ -136,34 +141,36 @@ impl ChangesPane {
     }
 
     fn row(&self, index: usize, cx: &Context<'_, Self>) -> AnyElement {
-        let row = self.shown.as_ref().and_then(|shown| match &shown.body {
-            DiffBody::Text(text) => text.rows.get(index).map(|row| (shown, text, row)),
-            DiffBody::Empty(_)
-            | DiffBody::Binary
-            | DiffBody::TooLarge
-            | DiffBody::Unrenderable
-            | DiffBody::Image(_)
-            | DiffBody::Submodule(_) => None,
-        });
-        let Some((shown, text, row)) = row else {
+        let (Some(shown), Some(text)) = (self.shown.as_ref(), self.text_rows()) else {
             return div().into_any_element();
         };
-        let position = if index.saturating_add(1) == text.rows.len() {
+        let layout = self.interaction.options.layout;
+        let position = if index.saturating_add(1) == row_count(&shown.body, layout) {
             RowPosition::Last
         } else {
             RowPosition::Inner
         };
-        let shown_row = ShownRow {
-            row,
-            syntax: self.row_syntax(row),
-        };
-        diff_row(
-            shown_row,
-            RowSelection::of(row, &shown.file.selection),
+        let ctx = RowContext {
+            tokens: Theme::tokens(cx),
+            digits: text.line_number_digits,
+            interactivity: self.interaction.interactivity(),
+            selection: &shown.file.selection,
+            drag: self.interaction.drag.as_ref(),
+            hovered_group: self.interaction.hovered_group,
+            hint: self.interaction.hint,
+            handler: Self::row_handler(cx),
+            index,
             position,
-            text.line_number_digits,
-            Theme::tokens(cx),
-        )
+            syntax: self.syntax.as_deref(),
+        };
+        let row = match layout {
+            DiffLayout::Unified => text.rows.get(index).map(|row| unified_row(&ctx, row)),
+            DiffLayout::SideBySide => text
+                .split_rows
+                .get(index)
+                .map(|split| split_row(&ctx, *split, &text.rows)),
+        };
+        row.unwrap_or_else(|| div().into_any_element())
     }
 
     fn row_list(&self, is_scrollable: bool, cx: &mut Context<'_, Self>) -> Div {
@@ -199,6 +206,19 @@ impl ChangesPane {
             .aria_label(label)
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::on_key_down))
+            .on_mouse_up(
+                MouseButton::Left,
+                cx.listener(|this, _, _, cx| this.finish_drag(cx)),
+            )
+            .on_mouse_up_out(
+                MouseButton::Left,
+                cx.listener(|this, _, _, cx| this.finish_drag(cx)),
+            )
+            .on_hover(cx.listener(|this, is_hovered: &bool, _, cx| {
+                if !*is_hovered {
+                    this.clear_hover(cx);
+                }
+            }))
             .relative()
             .flex_1()
             .min_h_0()
@@ -277,7 +297,7 @@ impl ChangesPane {
 #[cfg(test)]
 mod tests {
     use desktop_kit::tokens::diff as metrics;
-    use desktop_state::{DiffBody, EmptyDiffMessage};
+    use desktop_state::{DiffBody, DiffLayout, EmptyDiffMessage};
     use gpui_kit::px;
 
     use super::{ScrollMotion, page_distance, row_count};
@@ -302,7 +322,11 @@ mod tests {
 
     #[test]
     fn only_text_diffs_have_rows() {
-        assert_eq!(row_count(&DiffBody::Binary), 0);
-        assert_eq!(row_count(&DiffBody::Empty(EmptyDiffMessage::EmptyFile)), 0);
+        let layout = DiffLayout::Unified;
+        assert_eq!(row_count(&DiffBody::Binary, layout), 0);
+        assert_eq!(
+            row_count(&DiffBody::Empty(EmptyDiffMessage::EmptyFile), layout),
+            0
+        );
     }
 }

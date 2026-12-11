@@ -2,7 +2,7 @@ use std::{ops::Range, sync::Arc};
 
 use desktop_kit::tokens::{Tokens, diff as metrics};
 use desktop_models::Diff;
-use desktop_state::{DiffRow, DiffSyntax, LineStyle, SyntaxSpan, TokenClass, styled_ranges};
+use desktop_state::{DiffSyntax, LineStyle, SyntaxSpan, TokenClass, styled_ranges};
 use gpui_kit::{App, HighlightStyle, Rgba, SharedString, StyledText, UnderlineStyle};
 
 use super::ChangesPane;
@@ -136,9 +136,5 @@ impl ChangesPane {
         if let Some((_, syntax)) = pending {
             self.syntax = Some(syntax);
         }
-    }
-
-    pub(super) fn row_syntax(&self, row: &DiffRow) -> Option<&[SyntaxSpan]> {
-        self.syntax.as_deref().and_then(|syntax| syntax.row(row))
     }
 }

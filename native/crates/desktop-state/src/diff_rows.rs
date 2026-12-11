@@ -1,7 +1,11 @@
 use std::ops::Range;
 
-use desktop_models::{DiffHunk, DiffLine, DiffLineType, TextDiff};
+mod split;
+
+use desktop_models::{DiffHunk, DiffHunkExpansionType, DiffLine, DiffLineType, TextDiff};
 use gpui_kit::SharedString;
+
+pub use self::split::{SplitRow, split_diff_rows};
 
 pub(crate) const TAB_STOP: usize = 8;
 const MAXIMUM_INTRA_LINE_DIFF_LENGTH: usize = 1024;
@@ -22,6 +26,19 @@ pub struct ChangeGroup {
     pub is_first_row: bool,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum HunkExpansion {
+    Enabled,
+    #[default]
+    Disabled,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct HunkHeaderRow {
+    pub hunk_index: usize,
+    pub expansion: DiffHunkExpansionType,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DiffRow {
     pub kind: DiffRowKind,
@@ -34,6 +51,7 @@ pub struct DiffRow {
     pub group: Option<ChangeGroup>,
     pub changed_range: Option<Range<usize>>,
     pub has_no_trailing_newline: bool,
+    pub hunk: Option<HunkHeaderRow>,
 }
 
 struct ChangedLine<'a> {
@@ -145,6 +163,7 @@ fn plain_row(kind: DiffRowKind, text: &str, line: &DiffLine) -> DiffRow {
         group: None,
         changed_range: None,
         has_no_trailing_newline: false,
+        hunk: None,
     }
 }
 
@@ -166,6 +185,7 @@ fn changed_row(
         group: Some(group),
         changed_range,
         has_no_trailing_newline: changed.line.has_no_trailing_newline,
+        hunk: None,
     }
 }
 
@@ -203,17 +223,43 @@ fn flush_changes(pending: &mut Vec<ChangedLine<'_>>, rows: &mut Vec<DiffRow>) {
     pending.clear();
 }
 
-fn push_hunk_rows(hunk: &DiffHunk, rows: &mut Vec<DiffRow>) {
+fn hunk_row(
+    hunk_index: usize,
+    hunk: &DiffHunk,
+    line: &DiffLine,
+    expansion: HunkExpansion,
+) -> DiffRow {
+    let expansion = match expansion {
+        HunkExpansion::Enabled => hunk.expansion_type,
+        HunkExpansion::Disabled => DiffHunkExpansionType::None,
+    };
+    DiffRow {
+        hunk: Some(HunkHeaderRow {
+            hunk_index,
+            expansion,
+        }),
+        ..plain_row(DiffRowKind::Hunk, &line.text, line)
+    }
+}
+
+fn push_hunk_rows(
+    hunk_index: usize,
+    hunk: &DiffHunk,
+    expansion: HunkExpansion,
+    rows: &mut Vec<DiffRow>,
+) {
     let mut pending = Vec::new();
     for (index, line) in hunk.lines.iter().enumerate() {
         match line.line_type {
             DiffLineType::Add | DiffLineType::Delete => pending.push(ChangedLine {
-                diff_line: hunk.unified_diff_start + index,
+                diff_line: line
+                    .original_line_number
+                    .unwrap_or(hunk.unified_diff_start + index),
                 line,
             }),
             DiffLineType::Hunk => {
                 flush_changes(&mut pending, rows);
-                rows.push(plain_row(DiffRowKind::Hunk, &line.text, line));
+                rows.push(hunk_row(hunk_index, hunk, line, expansion));
             }
             DiffLineType::Context => {
                 flush_changes(&mut pending, rows);
@@ -224,10 +270,10 @@ fn push_hunk_rows(hunk: &DiffHunk, rows: &mut Vec<DiffRow>) {
     flush_changes(&mut pending, rows);
 }
 
-pub fn build_diff_rows(diff: &TextDiff) -> Vec<DiffRow> {
+pub fn build_diff_rows(diff: &TextDiff, expansion: HunkExpansion) -> Vec<DiffRow> {
     let mut rows = Vec::new();
-    for hunk in &diff.hunks {
-        push_hunk_rows(hunk, &mut rows);
+    for (hunk_index, hunk) in diff.hunks.iter().enumerate() {
+        push_hunk_rows(hunk_index, hunk, expansion, &mut rows);
     }
     rows
 }

@@ -39,3 +39,14 @@ pub const KEY_MINIMUM_HEIGHT: Pixels = px(16.0);
 pub const KEY_PADDING_X: Pixels = px(2.0);
 pub const KEY_PADDING_Y: Pixels = px(1.0);
 pub const KEY_LINE_HEIGHT: f32 = 1.0;
+
+pub const HUNK_EXPANSION_PADDING_TOP: Pixels = px(4.0);
+pub const HUNK_EXPANSION_PADDING_BOTTOM: Pixels = px(1.0);
+pub const HUNK_EXPANSION_MARGIN: Pixels = px(1.0);
+pub const HUNK_EXPANSION_ICON_HEIGHT: u16 = 16;
+
+pub const OPTIONS_POPOVER_WIDTH: Pixels = px(250.0);
+pub const OPTIONS_ICON_HEIGHT: u16 = 16;
+pub const OPTIONS_SECTION_SPACING: Pixels = px(6.0);
+pub const WHITESPACE_HINT_WIDTH: Pixels = px(275.0);
+pub const POPOVER_PARAGRAPH_MARGIN: Pixels = px(12.0);

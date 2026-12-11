@@ -3,9 +3,13 @@ use desktop_models::{
 };
 
 use super::{
-    ChangeGroup, DiffRowKind, build_diff_rows, expand_tabs, line_number_digit_count,
-    relative_changes,
+    ChangeGroup, DiffRow, DiffRowKind, HunkExpansion, HunkHeaderRow, SplitRow, expand_tabs,
+    line_number_digit_count, relative_changes, split_diff_rows,
 };
+
+fn build_diff_rows(diff: &TextDiff) -> Vec<DiffRow> {
+    super::build_diff_rows(diff, HunkExpansion::Disabled)
+}
 
 fn line(text: &str, old: Option<usize>, new: Option<usize>) -> DiffLine {
     let line_type = match text.chars().next() {
@@ -18,6 +22,14 @@ fn line(text: &str, old: Option<usize>, new: Option<usize>) -> DiffLine {
 }
 
 fn hunk(start: usize, lines: Vec<DiffLine>) -> DiffHunk {
+    let lines = lines
+        .into_iter()
+        .enumerate()
+        .map(|(index, line)| DiffLine {
+            original_line_number: Some(start + index),
+            ..line
+        })
+        .collect::<Vec<_>>();
     DiffHunk {
         header: DiffHunkHeader::new(1, 1, 1, 1),
         unified_diff_end: start + lines.len() - 1,
@@ -260,4 +272,63 @@ fn counts_at_least_three_line_number_digits() {
     assert_eq!(line_number_digit_count(999), 3);
     assert_eq!(line_number_digit_count(1000), 4);
     assert_eq!(line_number_digit_count(123_456), 6);
+}
+
+#[test]
+fn describes_the_expansion_of_hunk_headers_only_when_enabled() {
+    let mut text = modified();
+    text.hunks[1].expansion_type = DiffHunkExpansionType::Both;
+    let enabled = super::build_diff_rows(&text, HunkExpansion::Enabled);
+    assert_eq!(
+        enabled[5].hunk,
+        Some(HunkHeaderRow {
+            hunk_index: 1,
+            expansion: DiffHunkExpansionType::Both,
+        })
+    );
+    assert_eq!(enabled[1].hunk, None);
+    let disabled = build_diff_rows(&text);
+    assert_eq!(
+        disabled[5].hunk.map(|hunk| hunk.expansion),
+        Some(DiffHunkExpansionType::None)
+    );
+}
+
+#[test]
+fn numbers_changed_lines_of_an_expanded_diff_in_the_original_diff() {
+    let mut text = modified();
+    text.hunks[1].lines[2].original_line_number = Some(42);
+    let rows = build_diff_rows(&text);
+    assert_eq!(rows[7].diff_line, Some(42));
+}
+
+#[test]
+fn pairs_deleted_and_added_lines_side_by_side() {
+    let rows = build_diff_rows(&diff(vec![hunk(
+        0,
+        vec![
+            line("@@ -1,3 +1,4 @@", None, None),
+            line(" same", Some(1), Some(1)),
+            line("-old one", Some(2), None),
+            line("-old two", Some(3), None),
+            line("+new one", None, Some(2)),
+            line("+new two", None, Some(3)),
+            line("+new three", None, Some(4)),
+            line(" tail", Some(4), Some(5)),
+            line("-gone", Some(5), None),
+        ],
+    )]));
+    let pair = |before, after| SplitRow { before, after };
+    assert_eq!(
+        split_diff_rows(&rows),
+        [
+            pair(Some(0), None),
+            pair(Some(1), Some(1)),
+            pair(Some(2), Some(4)),
+            pair(Some(3), Some(5)),
+            pair(None, Some(6)),
+            pair(Some(7), Some(7)),
+            pair(Some(8), None),
+        ]
+    );
 }

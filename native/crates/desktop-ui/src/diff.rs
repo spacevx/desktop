@@ -1,21 +1,34 @@
+mod diff_menu;
+mod expansion;
+mod gutter;
 mod header;
+mod hunk_row;
 mod image_diff;
 mod inline;
+mod interaction;
+mod line_text;
 mod loading;
 mod no_changes;
+mod options;
 mod panels;
+mod row_events;
+mod row_style;
 mod rows;
+mod split_rows;
 mod submodule;
 mod suggested_action;
 mod syntax;
 mod text_diff;
 mod warning;
+mod whitespace_hint;
 
 use std::{cell::Cell, rc::Rc, sync::Arc};
 
 use desktop_kit::{Theme, tokens::diff as metrics};
 use desktop_models::{Diff, WorkingDirectoryFileChange};
-use desktop_state::{ChangesContent, DiffBody, DiffSyntax, LargeDiffs, RepositoryState};
+use desktop_state::{
+    ChangesContent, DiffBody, DiffExpansion, DiffOptions, DiffSyntax, LargeDiffs, RepositoryState,
+};
 use gpui_kit::{
     AnyElement, AnyView, App, AppContext, Context, Entity, FocusHandle, IntoElement, ListAlignment,
     ListState, ParentElement, Pixels, Render, SharedString, Size, Styled, Subscription, Task,
@@ -24,6 +37,7 @@ use gpui_kit::{
 
 use self::{
     header::{DiffHeader, HeaderModel},
+    interaction::Interaction,
     loading::LoadingState,
     no_changes::NoChangesModel,
     syntax::PendingSyntax,
@@ -49,6 +63,7 @@ struct ShownDiff {
     body: DiffBody,
     warnings: Vec<WarningModel>,
     view: Option<AnyView>,
+    expansion: Option<DiffExpansion>,
 }
 
 fn body_view_of(body: &DiffBody, cx: &mut App) -> Option<AnyView> {
@@ -86,7 +101,10 @@ pub(crate) struct ChangesPane {
     row_layout: Rc<Cell<RowLayout>>,
     prepare_task: Option<Task<()>>,
     slow_loading_task: Option<Task<()>>,
+    interaction: Interaction,
+    expansion_task: Option<Task<()>>,
     _subscription: Subscription,
+    _options_subscription: Subscription,
 }
 
 impl ChangesPane {
@@ -97,6 +115,12 @@ impl ChangesPane {
     ) -> Self {
         let mut this = Self {
             _subscription: cx.observe(&repository, |this, _, cx| this.synchronize(cx)),
+            _options_subscription: cx.observe_global::<DiffOptions>(Self::apply_options),
+            interaction: Interaction {
+                options: DiffOptions::get(cx),
+                ..Interaction::default()
+            },
+            expansion_task: None,
             repository,
             content: ChangesContent::Nothing,
             header: None,
@@ -159,6 +183,7 @@ impl ChangesPane {
         self.shown = None;
         self.large_diffs = LargeDiffs::default();
         self.prepare_task = None;
+        self.expansion_task = None;
         self.stop_loading();
     }
 
@@ -224,13 +249,17 @@ impl ChangesPane {
         self.shown = match (body, previous) {
             (Some(body), previous) => {
                 let is_same_file = previous.is_some_and(|shown| shown.file.id() == file.id());
-                self.reset_rows(text_diff::row_count(&body), is_same_file);
+                let layout = self.interaction.options.layout;
+                self.reset_rows(text_diff::row_count(&body, layout), is_same_file);
+                self.interaction.drag = None;
+                self.interaction.hint = None;
                 Some(ShownDiff {
                     warnings: WarningModel::all_of(&body),
                     view: body_view_of(&body, cx),
                     file,
                     diff,
                     body,
+                    expansion: None,
                 })
             }
             (None, Some(previous)) => Some(ShownDiff {
@@ -243,6 +272,13 @@ impl ChangesPane {
         self.prepare_task = None;
         self.adopt_pending_syntax();
         self.stop_loading();
+        if self
+            .shown
+            .as_ref()
+            .is_some_and(|shown| shown.expansion.is_none())
+        {
+            self.load_file_contents(cx);
+        }
         cx.notify();
     }
 
@@ -317,7 +353,7 @@ impl ChangesPane {
             .min_h_0()
             .bg(tokens.background_color)
             .when_some(self.header.clone(), |view, header| {
-                view.child(DiffHeader::new(header))
+                view.child(DiffHeader::new(header).options(self.options_button(window, cx)))
             })
             .child(self.diff_view(window, cx))
             .into_any_element()

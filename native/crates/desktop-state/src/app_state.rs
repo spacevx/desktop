@@ -12,7 +12,7 @@ pub use self::changes_filter::FilteredCommitConfirmation;
 pub use self::dialogs::CreationStatus;
 
 use crate::{
-    Foldout, Popup, RepositoryEvent, RepositoryState, Services, StateError, Storage,
+    DiffOptions, Foldout, Popup, RepositoryEvent, RepositoryState, Services, StateError, Storage,
     last_selected_repository_id, load_repositories, remember_selected_repository,
 };
 
@@ -55,6 +55,7 @@ fn logged<T: Default>(result: Result<T, StateError>, action: &str) -> T {
 
 impl AppState {
     pub fn install(cx: &mut App) -> Entity<Self> {
+        DiffOptions::install(cx);
         let services = Services::get(cx);
         let state = cx.new(|cx| {
             let mut state = Self::load(services);

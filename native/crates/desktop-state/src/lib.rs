@@ -9,12 +9,15 @@ mod clone_destination;
 mod commit_form;
 mod compact_number;
 mod default_directory;
+mod diff_expansion;
+mod diff_options;
 mod diff_rows;
 mod diff_view;
 mod error;
 mod file_selection;
 mod foldout;
 mod image_diff;
+mod line_selection;
 mod operations;
 mod path_highlights;
 mod path_text;
@@ -55,7 +58,16 @@ pub use clone_destination::{
 pub use commit_form::{CommitBlocker, CommitButtonLabel, CommitForm, commit_branch_name};
 pub use compact_number::format_compact_number;
 pub use default_directory::{default_directory, remember_default_directory};
-pub use diff_rows::{ChangeGroup, DiffRow, DiffRowKind, build_diff_rows, line_number_digit_count};
+pub use diff_expansion::{
+    DiffExpansion, DiffFileContents, ExpansionDirection, expand_text_diff_hunk,
+    expand_whole_text_diff, expansion_request, load_diff_file_contents,
+    text_diff_with_bottom_dummy_hunk,
+};
+pub use diff_options::{DiffLayout, DiffOptions, WhitespaceVisibility, load_changes_diff};
+pub use diff_rows::{
+    ChangeGroup, DiffRow, DiffRowKind, HunkExpansion, HunkHeaderRow, SplitRow, build_diff_rows,
+    line_number_digit_count, split_diff_rows,
+};
 pub use diff_view::{
     ChangesContent, DiffBody, DiffPresentation, DisplayPath, EmptyDiffMessage, LargeDiffs,
     TextDiffRows, status_label,
@@ -69,6 +81,9 @@ pub use image_diff::{
     DiffImage, IMAGE_DIFF_TYPES, ImageDiffLayout, ImageDiffSettings, ImageSize, MAXIMUM_BLEND_SIDE,
     SizeChange, SizeChangeKind, aspect_fit_size, byte_count, difference_image, format_bytes,
     image_diff_type_at, image_diff_type_index, max_fit_size, size_change,
+};
+pub use line_selection::{
+    DiffRangeType, LineDrag, discard_label, group_range_type, is_line_shown_selected,
 };
 pub use operations::{
     NetworkOperation, NetworkRequest, ProgressSender, clone_repository, commit_changes,

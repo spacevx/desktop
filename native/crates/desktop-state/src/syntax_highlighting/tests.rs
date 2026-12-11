@@ -11,7 +11,7 @@ use super::{
     DiffSyntax, FileVersion, LineStyle, SyntaxSpan, TokenClass, VersionSyntax, highlight_version,
     line_filters, styled_ranges,
 };
-use crate::{DiffRowKind, build_diff_rows};
+use crate::{DiffRowKind, HunkExpansion, build_diff_rows};
 
 fn line(text: &str, old: Option<usize>, new: Option<usize>) -> DiffLine {
     let line_type = match text.chars().next() {
@@ -85,7 +85,7 @@ fn finds_the_spans_of_each_row_in_the_version_it_shows() {
         version(&[(1, keyword.clone()), (2, string.clone())]),
         version(&[(2, keyword.clone()), (3, string.clone())]),
     );
-    let rows = build_diff_rows(&mixed());
+    let rows = build_diff_rows(&mixed(), HunkExpansion::Disabled);
     let found: Vec<_> = rows.iter().map(|row| (row.kind, syntax.row(row))).collect();
     assert_eq!(found[0], (DiffRowKind::Hunk, None));
     assert_eq!(found[1], (DiffRowKind::Context, Some(keyword.as_slice())));

@@ -1,4 +1,5 @@
 mod diff_samples;
+mod diffopts;
 mod highlight;
 mod image;
 
@@ -197,6 +198,7 @@ impl Fixture {
         repositories.extend(diff_samples::repositories(&git, &root)?);
         repositories.extend(image::repositories(&git, &root)?);
         repositories.extend(highlight::repositories(&git, &root)?);
+        repositories.extend(diffopts::repositories(&git, &root)?);
         Ok(Self {
             git,
             root,
