@@ -226,11 +226,14 @@ cargo xtask unsafe-scope                               # fails on unsafe outside
 cargo deny check
 ```
 
+- Architecture notes are in `native/docs/`: `git.md` (running Git),
+  `credentials.md` (the credential trampoline) and `storage.md` (SQLite).
 - The crates mirror the TypeScript layout: `desktop-ui` follows
   `app/src/ui/`, `desktop-kit` is the design system (`app/styles/`,
   `app/src/ui/lib/`), `desktop-state` replaces the stores, `desktop-git`
-  replaces `app/src/lib/git/`, `desktop-win` wraps Win32 APIs. They are filled
-  phase by phase, so several are still empty.
+  replaces `app/src/lib/git/` and `app/src/lib/trampoline/`,
+  `desktop-storage` replaces `app/src/lib/databases/`, `desktop-win` wraps
+  Win32 APIs. They are filled phase by phase, so several are still empty.
 - Only `desktop-state`, `desktop-kit`, `desktop-ui` and `desktop-app` depend
   on GPUI, always through `gpui-kit` with default features off. Behaviour
   comes from `gpui_kit::base`; every visual is ours.

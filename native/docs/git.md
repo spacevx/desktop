@@ -35,8 +35,13 @@ a `git` folder next to the executable. Inside that folder the binary is
   is cancelled.
 
 `ExecutionEnvironment` is the hook for the credential trampoline: a session is
-opened before the process starts, contributes environment variables, and is
-closed with the outcome.
+opened before the process starts, contributes environment variables, can
+replace the description of a failure, and is closed with the outcome. See
+[credentials.md](credentials.md).
+
+An operation that refuses a request before starting Git, such as a clone into
+a system folder, returns `GitError::Refused` with a message written for the
+user.
 
 ## Operations
 
