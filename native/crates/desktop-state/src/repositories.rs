@@ -51,6 +51,10 @@ fn normalized(path: &Path) -> String {
     components.to_string_lossy().to_lowercase()
 }
 
+pub(crate) fn is_same_path(left: &Path, right: &Path) -> bool {
+    normalized(left) == normalized(right)
+}
+
 pub fn match_existing_repository<'a>(
     repositories: &'a [Repository],
     path: &Path,

@@ -4,21 +4,21 @@ mod ok_cancel_button_group;
 use std::rc::Rc;
 
 use gpui_kit::{
-    AnyElement, App, Div, ElementId, FocusHandle, IntoElement, ParentElement, RenderOnce, Rgba,
-    SharedString, Styled, Window,
+    AnyElement, App, Div, ElementId, FocusHandle, IntoElement, ParentElement, Pixels, RenderOnce,
+    Rgba, SharedString, Styled, Window,
     base::{self, DialogBackdrop, DialogPopup, Easing, Presence, Transition},
     div,
     prelude::FluentBuilder,
-    px,
+    px, relative,
 };
 
 use self::header::{DialogAction, header};
-pub use self::ok_cancel_button_group::{OkAction, OkCancelButtonGroup};
+pub use self::ok_cancel_button_group::{CancelButton, OkAction, OkCancelButtonGroup};
 use crate::{
     Theme,
     icons::{IconSymbol, icon, octicons},
     style::KitStyled,
-    tokens::{Tokens, layout, motion},
+    tokens::{Tokens, form, layout, motion},
 };
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -40,6 +40,7 @@ pub enum DialogPresence {
 pub enum DialogDismissal {
     #[default]
     Allowed,
+    NotFromBackdrop,
     Disabled,
 }
 
@@ -76,6 +77,7 @@ pub struct Dialog {
     presence: DialogPresence,
     dismissal: DialogDismissal,
     default_action: DefaultAction,
+    width: Option<Pixels>,
     on_submit: Option<DialogAction>,
     on_dismissed: Option<DialogAction>,
     banner: Option<AnyElement>,
@@ -97,6 +99,7 @@ impl Dialog {
             presence: DialogPresence::default(),
             dismissal: DialogDismissal::default(),
             default_action: DefaultAction::default(),
+            width: None,
             on_submit: None,
             on_dismissed: None,
             banner: None,
@@ -126,6 +129,12 @@ impl Dialog {
     #[must_use]
     pub const fn default_action(mut self, action: DefaultAction) -> Self {
         self.default_action = action;
+        self
+    }
+
+    #[must_use]
+    pub const fn width(mut self, width: Pixels) -> Self {
+        self.width = Some(width);
         self
     }
 
@@ -206,6 +215,7 @@ fn footer(footer: AnyElement, tokens: &Tokens) -> Div {
 struct Surface {
     title: SharedString,
     kind: DialogKind,
+    width: Option<Pixels>,
     banner: Option<AnyElement>,
     footer: Option<AnyElement>,
     children: Vec<AnyElement>,
@@ -223,10 +233,13 @@ impl Surface {
             .flex_col()
             .min_w(layout::DIALOG_MINIMUM_WIDTH)
             .max_w(layout::DIALOG_MAXIMUM_WIDTH)
+            .when_some(self.width, Styled::w)
             .bordered(tokens.base_border)
             .rounded(tokens.border_radius)
             .bg(tokens.background_color)
             .text_color(tokens.text_color)
+            .text_size(tokens.font_size)
+            .line_height(relative(form::LINE_HEIGHT))
             .shadow(vec![tokens.base_box_shadow.to_box_shadow()])
             .opacity(opacity)
             .child(header(self.title, on_close, tokens))
@@ -268,7 +281,8 @@ impl RenderOnce for Dialog {
         let Some(opacity) = opacity(self.id, self.presence, window, cx) else {
             return div().into_any_element();
         };
-        let is_dismissable = self.dismissal == DialogDismissal::Allowed;
+        let is_dismissable = self.dismissal != DialogDismissal::Disabled;
+        let is_backdrop_dismissable = self.dismissal == DialogDismissal::Allowed;
         let dismiss = self.on_dismissed.filter(|_| is_dismissable);
         let confirm = match self.default_action {
             DefaultAction::Submit => self.on_submit,
@@ -279,6 +293,7 @@ impl RenderOnce for Dialog {
         let surface = Surface {
             title: self.title.clone(),
             kind: self.kind,
+            width: self.width,
             banner: self.banner,
             footer: self.footer,
             children: self.children,
@@ -290,7 +305,7 @@ impl RenderOnce for Dialog {
             .focus_handle(self.handle.focus)
             .accessibility_label(self.title)
             .close_on_escape(true)
-            .close_on_backdrop_press(is_dismissable)
+            .close_on_backdrop_press(is_backdrop_dismissable)
             .on_cancel(move |_event, window, cx| {
                 run(cancel.as_ref(), window, cx);
                 false

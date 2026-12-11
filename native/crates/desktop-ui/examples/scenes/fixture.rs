@@ -31,8 +31,11 @@ const LOGO_CHANGED: [u8; 12] = [
 const DEEP_PATH: &str =
     "crates/desktop-ui/src/changes/a_rather_long_module_name/another_long_directory/file.rs";
 
+const SLOW_PACK_SCRIPT: &str = "#!/bin/sh\nsleep 6\n\"$@\" | { head -c 1024; sleep 14; cat; }\n";
+
 pub(crate) struct Fixture {
     pub(crate) git: Git,
+    pub(crate) root: PathBuf,
     pub(crate) repositories: Vec<PathBuf>,
     _directory: TempDir,
 }
@@ -192,8 +195,21 @@ impl Fixture {
         repositories.extend(diff_samples::repositories(&git, &root)?);
         Ok(Self {
             git,
+            root,
             repositories,
             _directory: directory,
         })
+    }
+
+    pub(crate) fn slow_origin_url(&self) -> Result<String> {
+        let forward = |path: PathBuf| path.to_string_lossy().replace('\\', "/");
+        let script = self.root.join("slow-pack.sh");
+        fs::write(&script, SLOW_PACK_SCRIPT)?;
+        let config = format!(
+            "[uploadpack]\n\tpackObjectsHook = sh '{}'\n",
+            forward(script)
+        );
+        fs::write(self.root.join("gitconfig"), config)?;
+        Ok(format!("file:///{}", forward(self.root.join("origin.git"))))
     }
 }

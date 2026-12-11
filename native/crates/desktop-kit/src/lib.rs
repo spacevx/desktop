@@ -34,8 +34,8 @@ pub use banner::{Banner, BannerPresence};
 pub use button::{Button, ButtonKind, ButtonSize};
 pub use checkbox::{Checkbox, CheckboxValue};
 pub use dialog::{
-    DefaultAction, Dialog, DialogDismissal, DialogHandle, DialogKind, DialogPresence, OkAction,
-    OkCancelButtonGroup,
+    CancelButton, DefaultAction, Dialog, DialogDismissal, DialogHandle, DialogKind, DialogPresence,
+    OkAction, OkCancelButtonGroup,
 };
 pub use drag_and_drop::{DraggableExt, DropTargetExt, InsertionEdge, insertion_indicator};
 pub use filter_list::{

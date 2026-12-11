@@ -6,8 +6,10 @@ use std::{env, path::PathBuf, time::Duration};
 
 use anyhow::Result;
 use desktop_kit::{Appearance, Assets, Theme};
+use desktop_models::CloneOptions;
 use desktop_state::{
     AppState, Foldout, Popup, RepositorySection, Services, StateError, Storage, add_repositories,
+    remember_default_directory,
 };
 use desktop_storage::Database;
 use fixture::Fixture;
@@ -25,7 +27,23 @@ const ALT_TAP: &str = "alt";
 const BLANK_SCENE: &str = "blank";
 const CLEAN_REPOSITORY: &str = "clean-notes";
 const DIVERGED_REPOSITORY: &str = "sync-notes";
+const CLONING_SCENE: &str = "cloning";
+const ADD_PREFILLED_SCENE: &str = "add-prefilled";
+const ADD_BARE_SCENE: &str = "add-bare";
+const BARE_REPOSITORY: &str = "origin.git";
+const CLONED_DIRECTORY: &str = "cloned-origin";
 const SAMPLE_ERROR: &str = "fatal: unable to access 'https://example.com/desktop.git/': Could not resolve host: example.com";
+const LONG_ERROR: &str = "error: Your local changes to the following files would be overwritten by merge:\n\tREADME.md\n\tsrc/main.rs\n\tcrates/desktop-ui/src/changes/a_rather_long_module_name/another_long_directory/yet_another_directory_that_keeps_going/file.rs\nPlease commit your changes or stash them before you merge.\n\nhint: Updates were rejected because the tip of your current branch is behind its remote counterpart. Integrate the remote changes (e.g. 'git pull ...') before pushing again. See the 'Note about fast-forwards' in 'git push --help' for details.\n\nAborting\n  indented line one\n    indented line two\nAn_unbroken_token_that_is_far_too_long_to_fit_on_one_line_of_the_dialog_and_therefore_has_to_wrap_somewhere_in_the_middle_of_itself_0123456789";
+
+struct CloneRequest {
+    url: String,
+    path: PathBuf,
+}
+
+struct Requests {
+    clone: Option<CloneRequest>,
+    add: Option<PathBuf>,
+}
 
 fn appearance() -> Appearance {
     match env::var(THEME_VARIABLE).as_deref() {
@@ -36,7 +54,8 @@ fn appearance() -> Appearance {
 
 fn services(fixture: &Fixture, scene: &str) -> Result<Services> {
     let storage = Storage::new(Database::open_in_memory()?);
-    if scene != BLANK_SCENE {
+    remember_default_directory(&storage, &fixture.root)?;
+    if scene != BLANK_SCENE && scene != ADD_PREFILLED_SCENE {
         block_on(add_repositories(
             &fixture.git,
             &storage,
@@ -63,9 +82,33 @@ fn select_repository_named(
     }
 }
 
-fn apply_scene(scene: &str, cx: &mut App) {
+fn clone_request(fixture: &Fixture, scene: &str) -> Result<Option<CloneRequest>> {
+    if scene != CLONING_SCENE {
+        return Ok(None);
+    }
+    Ok(Some(CloneRequest {
+        url: fixture.slow_origin_url()?,
+        path: fixture.root.join(CLONED_DIRECTORY),
+    }))
+}
+
+fn add_request(fixture: &Fixture, scene: &str) -> Option<PathBuf> {
+    match scene {
+        ADD_PREFILLED_SCENE => fixture.repositories.last().cloned(),
+        ADD_BARE_SCENE => Some(fixture.root.join(BARE_REPOSITORY)),
+        _ => None,
+    }
+}
+
+fn apply_scene(scene: &str, requests: Requests, cx: &mut App) {
     AppState::global(cx).update(cx, |state, cx| {
         select_repository_named(state, "desktop-fixture", cx);
+        if let Some(clone) = requests.clone {
+            state.clone_repository(clone.url, clone.path, CloneOptions::default(), cx);
+        }
+        if let Some(path) = requests.add {
+            state.show_popup(Popup::AddExistingRepository { path: Some(path) }, cx);
+        }
         match scene {
             "clean" => select_repository_named(state, CLEAN_REPOSITORY, cx),
             "sync" => select_repository_named(state, DIVERGED_REPOSITORY, cx),
@@ -76,6 +119,7 @@ fn apply_scene(scene: &str, cx: &mut App) {
             "create" => state.show_popup(Popup::CreateRepository { path: None }, cx),
             "clone" => state.show_popup(Popup::CloneRepository { url: None }, cx),
             "error" => state.report_error(StateError::Message(SAMPLE_ERROR.to_owned()), cx),
+            "error-long" => state.report_error(StateError::Message(LONG_ERROR.to_owned()), cx),
             "remove" => {
                 if let Some(repository) = state.repositories().first().cloned() {
                     let repository = Box::new(repository);
@@ -140,6 +184,10 @@ fn main() -> Result<()> {
     let scene = env::var(SCENE_VARIABLE).unwrap_or_default();
     let fixture = Fixture::create()?;
     let services = services(&fixture, &scene)?;
+    let requests = Requests {
+        clone: clone_request(&fixture, &scene)?,
+        add: add_request(&fixture, &scene),
+    };
     let _kept_paths: Vec<PathBuf> = fixture.repositories.clone();
     gpui_kit::application().with_assets(Assets).run(move |cx| {
         gpui_kit::init(cx);
@@ -148,7 +196,7 @@ fn main() -> Result<()> {
         services.install(cx);
         AppState::install(cx);
         desktop_ui::init(cx);
-        apply_scene(&scene, cx);
+        apply_scene(&scene, requests, cx);
         cx.on_window_closed(|cx, _| {
             if cx.windows().is_empty() {
                 cx.quit();

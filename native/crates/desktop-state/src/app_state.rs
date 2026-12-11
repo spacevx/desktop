@@ -1,3 +1,4 @@
+mod dialogs;
 mod interface;
 mod repositories;
 
@@ -5,6 +6,8 @@ use std::{collections::HashMap, path::PathBuf};
 
 use desktop_models::{ProgressStep, Repository};
 use gpui_kit::{App, AppContext, Context, Entity, Global, Subscription};
+
+pub use self::dialogs::CreationStatus;
 
 use crate::{
     Foldout, Popup, RepositoryEvent, RepositoryState, Services, StateError, Storage,

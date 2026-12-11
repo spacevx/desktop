@@ -1,6 +1,7 @@
 use gpui_kit::{
-    AnyElement, App, ClickEvent, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels,
-    RenderOnce, Rgba, SharedString, Styled, Window, base, prelude::FluentBuilder,
+    AnyElement, App, ClickEvent, ElementId, FocusHandle, InteractiveElement, IntoElement,
+    ParentElement, Pixels, RenderOnce, Rgba, SharedString, Styled, Window, base,
+    prelude::FluentBuilder,
 };
 
 use crate::{
@@ -87,6 +88,7 @@ pub struct Button {
     availability: Availability,
     minimum_width: Option<Pixels>,
     accessibility_label: Option<SharedString>,
+    focus: Option<FocusHandle>,
     on_click: Option<ClickHandler>,
     children: Vec<AnyElement>,
 }
@@ -102,6 +104,7 @@ impl Button {
             availability: Availability::default(),
             minimum_width: None,
             accessibility_label: None,
+            focus: None,
             on_click: None,
             children: Vec::new(),
         }
@@ -140,6 +143,12 @@ impl Button {
     #[must_use]
     pub fn accessibility_label(mut self, label: impl Into<SharedString>) -> Self {
         self.accessibility_label = Some(label.into());
+        self
+    }
+
+    #[must_use]
+    pub fn track_focus(mut self, focus: &FocusHandle) -> Self {
+        self.focus = Some(focus.clone());
         self
     }
 
@@ -207,6 +216,7 @@ impl RenderOnce for Button {
                 self.accessibility_label
                     .unwrap_or_else(|| self.label.clone()),
             )
+            .when_some(self.focus.as_ref(), base::Button::track_focus)
             .when_some(self.on_click, base::Button::on_click)
             .when(self.is_label_visible, |button| button.child(self.label))
             .children(self.children)

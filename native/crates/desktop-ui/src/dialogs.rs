@@ -1,0 +1,78 @@
+mod add_existing_repository;
+mod app_error;
+mod clone_repository;
+mod create_repository;
+mod parts;
+mod remove_repository;
+
+use std::rc::Rc;
+
+use desktop_kit::{Dialog, DialogHandle, DialogPresence};
+use desktop_state::{AppState, Popup};
+use gpui_kit::{App, ClickEvent, Context, Window};
+
+pub(crate) use self::{
+    add_existing_repository::AddExistingRepositoryDialog, app_error::AppErrorDialog,
+    clone_repository::CloneRepositoryDialog, create_repository::CreateRepositoryDialog,
+    remove_repository::RemoveRepositoryDialog,
+};
+
+pub(crate) struct DialogShell {
+    popup: Rc<Popup>,
+    handle: DialogHandle,
+    presence: DialogPresence,
+}
+
+impl DialogShell {
+    pub(crate) fn new(popup: Popup, cx: &mut App) -> Self {
+        Self {
+            popup: Rc::new(popup),
+            handle: DialogHandle::new(cx),
+            presence: DialogPresence::Open,
+        }
+    }
+
+    pub(crate) fn dismiss(&self, cx: &mut App) {
+        dismiss_popup(&self.popup, cx);
+    }
+
+    pub(crate) fn dismissal(&self) -> impl Fn(&mut Window, &mut App) + Clone + 'static {
+        let popup = Rc::clone(&self.popup);
+        move |_window, cx| dismiss_popup(&popup, cx)
+    }
+
+    pub(crate) fn cancellation(&self) -> impl Fn(&ClickEvent, &mut Window, &mut App) + 'static {
+        let popup = Rc::clone(&self.popup);
+        move |_event, _window, cx| dismiss_popup(&popup, cx)
+    }
+
+    pub(crate) fn dialog(&self, id: &'static str, title: &'static str) -> Dialog {
+        Dialog::new(id, &self.handle, title)
+            .presence(self.presence)
+            .on_dismissed(self.dismissal())
+    }
+
+    pub(crate) const fn mark_closed(&mut self) {
+        self.presence = DialogPresence::Closed;
+    }
+}
+
+fn dismiss_popup(popup: &Popup, cx: &mut App) {
+    AppState::global(cx).update(cx, |state, cx| state.dismiss_popup(popup, cx));
+}
+
+pub(crate) trait PopupDialog: Sized + 'static {
+    fn shell_mut(&mut self) -> &mut DialogShell;
+
+    fn focus_default(&mut self, window: &mut Window, cx: &mut Context<'_, Self>);
+}
+
+pub(crate) fn action<T: 'static>(
+    cx: &Context<'_, T>,
+    handler: fn(&mut T, &mut Window, &mut Context<'_, T>),
+) -> impl Fn(&mut Window, &mut App) + Clone + 'static {
+    let entity = cx.weak_entity();
+    move |window, cx| {
+        entity.update(cx, |this, cx| handler(this, window, cx)).ok();
+    }
+}

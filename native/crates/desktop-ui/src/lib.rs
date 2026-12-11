@@ -4,6 +4,7 @@ mod app_window;
 mod blank_slate;
 mod changes;
 mod cloning;
+mod dialogs;
 mod diff;
 mod popups;
 mod repository;

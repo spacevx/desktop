@@ -1,22 +1,39 @@
-use gpui_kit::{Img, Pixels, SharedString, Styled, img, px};
+use std::{
+    future::Future,
+    hash::{Hash, Hasher},
+    sync::Arc,
+};
+
+use gpui_kit::{App, Asset, ImageCacheError, Img, Pixels, RenderImage, Styled, Window, img, px};
+
+const RASTER_SCALE: f32 = 3.0;
 
 #[derive(Clone, Copy, Debug)]
 pub struct Illustration {
-    asset_path: &'static str,
-    width: u16,
-    height: u16,
+    name: &'static str,
+    width: f32,
+    height: f32,
     document: &'static [u8],
 }
 
+impl PartialEq for Illustration {
+    fn eq(&self, other: &Self) -> bool {
+        self.name == other.name
+    }
+}
+
+impl Eq for Illustration {}
+
+impl Hash for Illustration {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.name.hash(state);
+    }
+}
+
 impl Illustration {
-    const fn new(
-        asset_path: &'static str,
-        width: u16,
-        height: u16,
-        document: &'static [u8],
-    ) -> Self {
+    const fn new(name: &'static str, width: f32, height: f32, document: &'static [u8]) -> Self {
         Self {
-            asset_path,
+            name,
             width,
             height,
             document,
@@ -24,71 +41,105 @@ impl Illustration {
     }
 
     pub fn width(self) -> Pixels {
-        px(f32::from(self.width))
+        px(self.width)
     }
 
     pub fn height(self) -> Pixels {
-        px(f32::from(self.height))
+        px(self.height)
     }
 
     pub fn height_for_width(self, width: Pixels) -> Pixels {
-        width * (f32::from(self.height) / f32::from(self.width))
+        width * (self.height / self.width)
     }
 
     pub fn width_for_height(self, height: Pixels) -> Pixels {
-        height * (f32::from(self.width) / f32::from(self.height))
+        height * (self.width / self.height)
     }
 }
 
 pub const MULTIPLE_FILES_SELECTED: Illustration = Illustration::new(
-    "illustrations/multiple-files-selected.svg",
-    379,
-    177,
+    "multiple-files-selected",
+    379.0,
+    177.0,
     include_bytes!("../assets/illustrations/multiple-files-selected.svg"),
 );
 
 pub const PAPER_STACK: Illustration = Illustration::new(
-    "illustrations/paper-stack.svg",
-    70,
-    73,
+    "paper-stack",
+    70.0,
+    73.0,
     include_bytes!("../assets/illustrations/paper-stack.svg"),
 );
 
 pub const UFO_ALERT: Illustration = Illustration::new(
-    "illustrations/ufo-alert.svg",
-    56,
-    61,
+    "ufo-alert",
+    56.0,
+    61.0,
     include_bytes!("../assets/illustrations/ufo-alert.svg"),
 );
 
-const ALL: &[Illustration] = &[MULTIPLE_FILES_SELECTED, PAPER_STACK, UFO_ALERT];
+pub const WELCOME_LEFT_TOP: Illustration = Illustration::new(
+    "welcome-illustration-left-top",
+    42.2971,
+    43.835_956,
+    include_bytes!("../assets/illustrations/welcome-illustration-left-top.svg"),
+);
 
-pub fn illustration(illustration: Illustration) -> Img {
-    img(SharedString::new_static(illustration.asset_path))
-        .w(illustration.width())
-        .h(illustration.height())
-        .flex_none()
+pub const WELCOME_LEFT_BOTTOM: Illustration = Illustration::new(
+    "welcome-illustration-left-bottom",
+    113.997_02,
+    172.302_63,
+    include_bytes!("../assets/illustrations/welcome-illustration-left-bottom.svg"),
+);
+
+enum IllustrationLoader {}
+
+impl Asset for IllustrationLoader {
+    type Source = Illustration;
+    type Output = Result<Arc<RenderImage>, ImageCacheError>;
+
+    fn load(
+        source: Self::Source,
+        cx: &mut App,
+    ) -> impl Future<Output = Self::Output> + Send + 'static {
+        let renderer = cx.svg_renderer();
+        async move {
+            renderer
+                .render_single_frame(source.document, RASTER_SCALE)
+                .map_err(Into::into)
+        }
+    }
 }
 
-pub(crate) fn document(asset_path: &str) -> Option<&'static [u8]> {
-    ALL.iter()
-        .find(|illustration| illustration.asset_path == asset_path)
-        .map(|illustration| illustration.document)
+pub fn illustration(illustration: Illustration) -> Img {
+    img(move |window: &mut Window, cx: &mut App| {
+        window.use_asset::<IllustrationLoader>(&illustration, cx)
+    })
+    .w(illustration.width())
+    .h(illustration.height())
+    .flex_none()
 }
 
 #[cfg(test)]
 mod tests {
     use gpui_kit::px;
 
-    use super::{ALL, PAPER_STACK, document};
+    use super::{
+        MULTIPLE_FILES_SELECTED, PAPER_STACK, UFO_ALERT, WELCOME_LEFT_BOTTOM, WELCOME_LEFT_TOP,
+    };
 
     #[test]
-    fn every_illustration_resolves_to_a_vector_document() {
-        for illustration in ALL {
-            let bytes = document(illustration.asset_path).unwrap();
-            assert!(std::str::from_utf8(bytes).unwrap().contains("<svg"));
+    fn embeds_every_illustration_as_a_vector_document() {
+        for illustration in [
+            MULTIPLE_FILES_SELECTED,
+            PAPER_STACK,
+            UFO_ALERT,
+            WELCOME_LEFT_TOP,
+            WELCOME_LEFT_BOTTOM,
+        ] {
+            let document = std::str::from_utf8(illustration.document).unwrap();
+            assert!(document.contains("<svg"));
         }
-        assert_eq!(document("illustrations/unknown.svg"), None);
     }
 
     #[test]
