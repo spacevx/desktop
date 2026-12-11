@@ -134,7 +134,12 @@ const VIEW: &[EntryDefinition] = &[
         "CmdOrCtrl+Alt+W",
     ),
     SEPARATOR,
-    unported("Go to &Summary", Command::GoToCommitMessage, "CmdOrCtrl+G"),
+    item(
+        "Go to &Summary",
+        Command::GoToCommitMessage,
+        "CmdOrCtrl+G",
+        Rule::Repository,
+    ),
     unported(
         "Sho&w stashed changes",
         Command::ToggleStashedChanges,
@@ -184,10 +189,11 @@ const REPOSITORY: &[EntryDefinition] = &[
         "CmdOrCtrl+Shift+G",
     ),
     unported("O&pen in shell", Command::OpenInShell, "Ctrl+`"),
-    unported(
+    item(
         "Show in E&xplorer",
         Command::ShowInExplorer,
         "CmdOrCtrl+Shift+F",
+        Rule::Repository,
     ),
     unported(
         "&Open in external editor",

@@ -3,9 +3,10 @@ use gpui_kit::{App, Context, KeyBinding};
 
 use super::{availability::MenuContext, definition};
 use crate::actions::{
-    AddLocalRepository, CloneRepository, Command, ContactSupport, Fetch, MenuAction, NewRepository,
-    Pull, Push, Quit, RemoveRepository, ReportIssue, ShowBranchesList, ShowChanges, ShowHistory,
-    ShowKeyboardShortcuts, ShowRepositoryList, ShowUserGuides, ToggleFullScreen,
+    AddLocalRepository, CloneRepository, Command, ContactSupport, Fetch, GoToCommitMessage,
+    MenuAction, NewRepository, Pull, Push, Quit, RemoveRepository, ReportIssue, ShowBranchesList,
+    ShowChanges, ShowHistory, ShowInExplorer, ShowKeyboardShortcuts, ShowRepositoryList,
+    ShowUserGuides, ToggleFullScreen,
 };
 
 const REPORT_ISSUE_URL: &str = "https://github.com/desktop/desktop/issues/new/choose";
@@ -49,6 +50,36 @@ fn select_section(section: RepositorySection, cx: &mut App) {
     });
     if let Some(repository) = repository {
         repository.update(cx, |repository, cx| repository.select_section(section, cx));
+    }
+}
+
+fn go_to_commit_message(cx: &mut App) {
+    let app_state = AppState::global(cx);
+    let repository = app_state.update(cx, |state, cx| {
+        if let Some(foldout) = state.foldout() {
+            state.close_foldout(foldout, cx);
+        }
+        state.selected_repository().cloned()
+    });
+    if let Some(repository) = repository {
+        repository.update(cx, RepositoryState::focus_commit_message);
+    }
+}
+
+fn show_in_explorer(cx: &mut App) {
+    let path = AppState::global(cx)
+        .read(cx)
+        .selected_repository()
+        .map(|repository| {
+            repository
+                .read(cx)
+                .repository()
+                .path
+                .as_path()
+                .to_path_buf()
+        });
+    if let Some(path) = path {
+        cx.open_with_system(&path);
     }
 }
 
@@ -118,6 +149,8 @@ fn register_repository_commands(cx: &mut App) {
     on::<Pull>(cx, |cx| run_network_operation(RepositoryState::pull, cx));
     on::<Fetch>(cx, |cx| run_network_operation(RepositoryState::fetch, cx));
     on::<RemoveRepository>(cx, confirm_repository_removal);
+    on::<GoToCommitMessage>(cx, go_to_commit_message);
+    on::<ShowInExplorer>(cx, show_in_explorer);
 }
 
 pub(crate) fn init(cx: &mut App) {

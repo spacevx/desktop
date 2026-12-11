@@ -233,7 +233,7 @@ fn reveal_row(model: &NoChangesModel, repository: &Entity<RepositoryState>) -> S
     SuggestedAction::new("suggested-reveal-action", model.reveal.clone())
         .position(GroupPosition::of(0, 1))
         .on_click(move |_, _, cx| {
-            cx.reveal_path(repository.read(cx).repository().path.as_path());
+            cx.open_with_system(repository.read(cx).repository().path.as_path());
         })
 }
 

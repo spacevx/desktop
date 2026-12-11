@@ -20,6 +20,11 @@ pub enum RepositoryEvent {
     Committed,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum PendingFocus {
+    CommitMessage,
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum RepositorySection {
     #[default]
@@ -56,6 +61,7 @@ pub struct RepositoryState {
     changes: ChangesState,
     commit_message: CommitMessage,
     selected_section: RepositorySection,
+    pending_focus: Option<PendingFocus>,
     is_committing: bool,
     network_activity: Option<NetworkActivity>,
     checkout_progress: Option<CheckoutProgress>,
@@ -83,6 +89,7 @@ impl RepositoryState {
             changes: ChangesState::default(),
             commit_message: CommitMessage::default(),
             selected_section: RepositorySection::default(),
+            pending_focus: None,
             is_committing: false,
             network_activity: None,
             checkout_progress: None,
@@ -164,6 +171,16 @@ impl RepositoryState {
             self.selected_section = section;
             cx.notify();
         }
+    }
+
+    pub fn focus_commit_message(&mut self, cx: &mut Context<'_, Self>) {
+        self.selected_section = RepositorySection::Changes;
+        self.pending_focus = Some(PendingFocus::CommitMessage);
+        cx.notify();
+    }
+
+    pub const fn take_commit_message_focus_request(&mut self) -> bool {
+        matches!(self.pending_focus.take(), Some(PendingFocus::CommitMessage))
     }
 
     pub fn refresh(&mut self, cx: &mut Context<'_, Self>) {

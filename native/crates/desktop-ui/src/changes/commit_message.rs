@@ -57,12 +57,24 @@ impl CommitMessageView {
                 this.on_repository_changed(window, cx);
             }),
         ];
-        Self {
+        let this = Self {
             repository,
             summary,
             description,
             blocker: form.blocker(),
             _subscriptions: subscriptions,
+        };
+        this.focus_summary_if_requested(window, cx);
+        this
+    }
+
+    fn focus_summary_if_requested(&self, window: &mut Window, cx: &mut Context<'_, Self>) {
+        let is_requested = self.repository.update(cx, |repository, _| {
+            repository.take_commit_message_focus_request()
+        });
+        if is_requested {
+            self.summary
+                .update(cx, |summary, cx| summary.focus(window, cx));
         }
     }
 
@@ -136,6 +148,7 @@ impl CommitMessageView {
             self.blocker = form.blocker();
             hide_tooltip(window, cx);
         }
+        self.focus_summary_if_requested(window, cx);
         cx.notify();
     }
 
