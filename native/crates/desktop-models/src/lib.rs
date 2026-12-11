@@ -1,12 +1,15 @@
 mod branch;
 mod commit;
 mod commit_identity;
+mod diff_selection;
 mod error;
+mod file_change;
 mod github_repository;
 mod identifiers;
 mod progress;
 mod remote;
 mod repository;
+mod status;
 
 pub use branch::{
     AheadBehind, Branch, BranchKind, CompareResult, StartPoint, TrackingBranch,
@@ -14,7 +17,11 @@ pub use branch::{
 };
 pub use commit::{Commit, CommitContext, CommitData, CommitOneLine, Trailer};
 pub use commit_identity::{CommitIdentity, GitAuthor};
+pub use diff_selection::{DiffSelection, DiffSelectionType, InitialSelection};
 pub use error::ModelError;
+pub use file_change::{
+    CommittedFileChange, IncludeAllState, WorkingDirectoryFileChange, WorkingDirectoryStatus,
+};
 pub use github_repository::{AccountKind, GitHubRepository, Owner, RepositoryPermission};
 pub use identifiers::{BranchName, CommitSha, RemoteName, RepositoryPath};
 pub use progress::{
@@ -24,4 +31,9 @@ pub use progress::{
 pub use remote::{FORKED_REMOTE_PREFIX, Remote, fork_pull_request_remote_name};
 pub use repository::{
     AccountIdentity, ForkContributionTarget, LocalRepositoryState, Repository, WorkflowPreferences,
+};
+pub use status::{
+    AppFileStatus, AppFileStatusDetail, AppFileStatusKind, ConflictedFileStatus, FileEntry,
+    GitStatusEntry, IndexState, OrdinaryChange, SubmoduleStatus, UnmergedEntry,
+    UnmergedEntrySummary,
 };
