@@ -1,8 +1,7 @@
 use desktop_models::{AppFileStatus, AppFileStatusDetail, AppFileStatusKind, TextDiff};
 
 use super::support::{
-    History, expect_text, head_sha, make_commit, renamed_from, setup_history, status,
-    update_remote_ref,
+    History, expect_text, head_sha, renamed_from, setup_history, status, update_remote_ref,
 };
 use crate::{
     ChangedFile, ChangesetData, MergeBaseDiffRequest, WhitespaceChanges,
@@ -114,7 +113,7 @@ fn merge_base_diff_reads_leading_dash_refs_and_limits_output_to_the_requested_fi
         assert!(!diff.text.contains("other.txt"));
     }
 
-    make_commit(&repository, &[("file.txt", Some("  updated \n"))], "commit");
+    repository.make_commit(&[("file.txt", Some("  updated \n"))], "commit");
     let spaced = head_sha(&repository);
     update_remote_ref(&repository, "spaced", &spaced);
     let request = MergeBaseDiffRequest {

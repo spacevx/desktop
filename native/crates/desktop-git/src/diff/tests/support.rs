@@ -11,7 +11,6 @@ use crate::{
 };
 
 const TOLERATED_EXIT_CODES: [i32; 3] = [0, 1, 128];
-const MISSING_REF_EXIT_CODE: i32 = 128;
 const BASE64_ALPHABET: &[u8; 64] =
     b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
@@ -36,31 +35,6 @@ pub(crate) fn head_sha(repository: &TestRepository) -> String {
     run_git(repository, &["rev-parse", "HEAD"])
 }
 
-pub(crate) fn make_commit(
-    repository: &TestRepository,
-    entries: &[(&str, Option<&str>)],
-    message: &str,
-) {
-    for (path, contents) in entries {
-        if let Some(contents) = contents {
-            repository.write(path, contents);
-            repository.git(&["add", path]);
-        } else {
-            repository.git(&["rm", path]);
-        }
-    }
-    repository.git(&["commit", "-m", message]);
-}
-
-pub(crate) fn switch_to(repository: &TestRepository, branch: &str) {
-    let lookup = run_git_in(repository.path(), &["rev-parse", "--verify", branch]);
-    if lookup.exit_code == MISSING_REF_EXIT_CODE {
-        repository.git(&["checkout", "-b", branch]);
-    } else {
-        repository.git(&["checkout", branch]);
-    }
-}
-
 pub(crate) fn update_remote_ref(repository: &TestRepository, name: &str, target: &str) {
     let reference = format!("refs/remotes/--remote/{name}");
     repository.git(&["update-ref", &reference, target]);
@@ -68,19 +42,11 @@ pub(crate) fn update_remote_ref(repository: &TestRepository, name: &str, target:
 
 pub(crate) fn setup_history() -> History {
     let repository = empty_repository();
-    make_commit(&repository, &[("file.txt", Some("base\n"))], "base");
+    repository.make_commit(&[("file.txt", Some("base\n"))], "base");
     let base = head_sha(&repository);
     update_remote_ref(&repository, "base", &base);
-    make_commit(
-        &repository,
-        &[("file.txt", Some("updated\n"))],
-        "matching first",
-    );
-    make_commit(
-        &repository,
-        &[("other.txt", Some("other\n"))],
-        "matching second",
-    );
+    repository.make_commit(&[("file.txt", Some("updated\n"))], "matching first");
+    repository.make_commit(&[("other.txt", Some("other\n"))], "matching second");
     let tip = head_sha(&repository);
     update_remote_ref(&repository, "main", &tip);
     History {

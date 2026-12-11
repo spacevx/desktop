@@ -2,12 +2,14 @@ use std::fs;
 
 use desktop_models::{AppFileStatusDetail, Diff, TextDiff};
 
-use super::support::{expect_text, head_sha, make_commit, run_git_in, status, switch_to};
+use super::support::{expect_text, head_sha, run_git_in, status};
 use crate::{
     ChangedFile, GitError, MergeBaseDiffRequest, WhitespaceChanges,
     get_branch_merge_base_changed_files, get_branch_merge_base_diff, get_commit_diff,
     get_commit_range_changed_files, get_commit_range_diff,
-    test_support::{TestRepository, block_on, empty_repository, fixture_repository, git},
+    test_support::{
+        TestRepository, block_on, empty_repository, fixture_repository, git, switch_to,
+    },
 };
 
 const IRRELEVANT_COMMIT: &str = "irrelevantToTest";
@@ -40,9 +42,9 @@ fn append(repository: &TestRepository, path: &str, contents: &str) {
 fn loads_the_files_changed_between_two_branches_if_merged() {
     let repository = fixture_repository("submodule-basic-setup");
     repository.git(&["branch", "feature-branch"]);
-    make_commit(&repository, &[("A.md", Some("A"))], "commit");
+    repository.make_commit(&[("A.md", Some("A"))], "commit");
     switch_to(&repository, "feature-branch");
-    make_commit(&repository, &[("feature.md", Some("feature"))], "commit");
+    repository.make_commit(&[("feature.md", Some("feature"))], "commit");
 
     let changeset = block_on(get_branch_merge_base_changed_files(
         &git(),
@@ -99,15 +101,11 @@ fn loads_the_diff_of_a_file_between_two_branches_if_merged() {
 #[test]
 fn ignores_diff_external_when_computing_merge_base_diff() {
     let repository = empty_repository();
-    make_commit(&repository, &[("foo.md", Some("base\n"))], "commit");
+    repository.make_commit(&[("foo.md", Some("base\n"))], "commit");
     repository.git(&["branch", "feature-branch"]);
-    make_commit(&repository, &[("foo.md", Some("base\nmaster\n"))], "commit");
+    repository.make_commit(&[("foo.md", Some("base\nmaster\n"))], "commit");
     switch_to(&repository, "feature-branch");
-    make_commit(
-        &repository,
-        &[("foo.md", Some("base\nfeature\n"))],
-        "commit",
-    );
+    repository.make_commit(&[("foo.md", Some("base\nfeature\n"))], "commit");
     repository.git(&["config", "--local", "diff.external", EXTERNAL_DIFF]);
 
     let diff = merge_base_diff(&repository, AppFileStatusDetail::Modified);
@@ -118,13 +116,9 @@ fn ignores_diff_external_when_computing_merge_base_diff() {
 #[test]
 fn ignores_diff_external_when_computing_commit_range_diff() {
     let repository = empty_repository();
-    make_commit(&repository, &[("foo.md", Some("first\n"))], "commit");
+    repository.make_commit(&[("foo.md", Some("first\n"))], "commit");
     let first_sha = head_sha(&repository);
-    make_commit(
-        &repository,
-        &[("foo.md", Some("first\nsecond\n"))],
-        "commit",
-    );
+    repository.make_commit(&[("foo.md", Some("first\nsecond\n"))], "commit");
     let second_sha = head_sha(&repository);
     repository.git(&["config", "--local", "diff.external", EXTERNAL_DIFF]);
 
@@ -144,9 +138,9 @@ fn ignores_diff_external_when_computing_commit_range_diff() {
 #[test]
 fn falls_back_to_the_null_tree_when_the_range_starts_at_a_root_commit() {
     let repository = empty_repository();
-    make_commit(&repository, &[("foo.md", Some("first\n"))], "commit");
+    repository.make_commit(&[("foo.md", Some("first\n"))], "commit");
     let first_sha = head_sha(&repository);
-    make_commit(&repository, &[("bar.md", Some("second\n"))], "commit");
+    repository.make_commit(&[("bar.md", Some("second\n"))], "commit");
     let shas = [first_sha, head_sha(&repository)];
 
     let status = status(AppFileStatusDetail::New);
@@ -179,14 +173,10 @@ fn falls_back_to_the_null_tree_when_the_range_starts_at_a_root_commit() {
 #[test]
 fn lists_the_files_changed_in_a_commit_range() {
     let repository = empty_repository();
-    make_commit(&repository, &[("keep.md", Some("keep\n"))], "commit");
-    make_commit(&repository, &[("foo.md", Some("first\n"))], "commit");
+    repository.make_commit(&[("keep.md", Some("keep\n"))], "commit");
+    repository.make_commit(&[("foo.md", Some("first\n"))], "commit");
     let first_sha = head_sha(&repository);
-    make_commit(
-        &repository,
-        &[("foo.md", Some("first\nsecond\n"))],
-        "commit",
-    );
+    repository.make_commit(&[("foo.md", Some("first\nsecond\n"))], "commit");
     let shas = [first_sha, head_sha(&repository)];
 
     let changeset = block_on(get_commit_range_changed_files(
@@ -226,8 +216,8 @@ fn refuses_an_empty_commit_range() {
 #[test]
 fn loads_the_diff_of_a_commit_with_and_without_whitespace_changes() {
     let repository = empty_repository();
-    make_commit(&repository, &[("foo.md", Some("first\n"))], "commit");
-    make_commit(&repository, &[("foo.md", Some("  first \n"))], "commit");
+    repository.make_commit(&[("foo.md", Some("first\n"))], "commit");
+    repository.make_commit(&[("foo.md", Some("  first \n"))], "commit");
     let sha = head_sha(&repository);
     let status = status(AppFileStatusDetail::Modified);
     let file = ChangedFile::new("foo.md", &status);
