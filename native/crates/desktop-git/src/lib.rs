@@ -1,4 +1,5 @@
 mod add;
+mod apply;
 mod binary_paths;
 mod branch;
 mod changeset;
@@ -21,6 +22,7 @@ mod git_dir;
 mod interpret_trailers;
 mod log;
 mod merge;
+mod patch_formatter;
 mod paths;
 mod progress;
 mod pull;
@@ -47,6 +49,7 @@ mod update_ref;
 pub(crate) mod test_support;
 
 pub use add::add_conflicted_file;
+pub use apply::{apply_patch_to_index, discard_changes_from_selection};
 pub use binary_paths::get_binary_paths;
 pub use branch::{
     BranchTracking, RenameForce, create_branch, delete_local_branch, delete_remote_branch,
@@ -102,6 +105,7 @@ pub use interpret_trailers::{
 };
 pub use log::{LogOptions, get_authors, get_commit, get_commits};
 pub use merge::{get_merge_base, is_merge_head_set, is_squash_msg_set};
+pub use patch_formatter::{format_patch, format_patch_to_discard_changes};
 pub use progress::{
     CHECKOUT_STEPS, CLONE_STEPS, FETCH_STEPS, GitProgressEvent, GitProgressInfo, GitProgressParser,
     PULL_STEPS, PUSH_STEPS, ProgressStepWeight, REVERT_STEPS, parse_progress_line,

@@ -92,4 +92,6 @@ pub async fn create_merge_commit(
 #[cfg(test)]
 mod merge_tests;
 #[cfg(test)]
+mod partial_tests;
+#[cfg(test)]
 mod tests;

@@ -13,7 +13,7 @@ use crate::{
     },
 };
 
-fn commit(
+pub(super) fn commit(
     repository: &TestRepository,
     message: &str,
     files: &[WorkingDirectoryFileChange],
@@ -28,7 +28,7 @@ fn commit(
     .unwrap()
 }
 
-fn head_history(repository: &TestRepository, limit: usize) -> Vec<Commit> {
+pub(super) fn head_history(repository: &TestRepository, limit: usize) -> Vec<Commit> {
     let options = LogOptions {
         revision_range: Some("HEAD"),
         limit: Some(limit),

@@ -2,7 +2,7 @@ use desktop_models::{
     AppFileStatusDetail, DiffSelectionType, Repository, WorkingDirectoryFileChange,
 };
 
-use crate::{Git, GitCommand, GitError};
+use crate::{Git, GitCommand, GitError, apply::apply_patch_to_index};
 
 const PATH_SEPARATOR: &str = "\0";
 
@@ -38,13 +38,6 @@ async fn update_index(
     git.run(command).await.map(drop)
 }
 
-fn apply_patch_to_index(_file: &WorkingDirectoryFileChange) -> Result<(), GitError> {
-    Err(GitError::unexpected(
-        "stageFiles",
-        "partial selections are not supported yet",
-    ))
-}
-
 pub async fn stage_files<'a>(
     git: &Git,
     repository: &Repository,
@@ -71,8 +64,7 @@ pub async fn stage_files<'a>(
                     | AppFileStatusDetail::Untracked => {}
                 }
             }
-            DiffSelectionType::Partial => partial.push(file),
-            DiffSelectionType::None => {}
+            DiffSelectionType::Partial | DiffSelectionType::None => partial.push(file),
         }
     }
 
@@ -81,7 +73,7 @@ pub async fn stage_files<'a>(
     update_index(git, repository, &deleted_files, IndexUpdate::ForceRemove).await?;
 
     for file in partial {
-        apply_patch_to_index(file)?;
+        apply_patch_to_index(git, repository, file).await?;
     }
     Ok(())
 }
@@ -127,18 +119,25 @@ mod tests {
     }
 
     #[test]
-    fn skips_files_without_any_selected_line() {
+    fn rejects_files_without_any_selected_line_after_staging_whole_files() {
         let repository = empty_repository();
         repository.write("selected", "selected\n");
         repository.write("unselected", "unselected\n");
         let none = DiffSelection::from_initial_selection(InitialSelection::None);
         let files = [
-            file_change("selected", AppFileStatusDetail::Untracked),
             file_change("unselected", AppFileStatusDetail::Untracked).with_selection(none),
+            file_change("selected", AppFileStatusDetail::Untracked),
         ];
 
-        block_on(stage_files(&git(), &repository.repository, &files)).unwrap();
+        let error = block_on(stage_files(&git(), &repository.repository, &files)).unwrap_err();
 
+        assert!(matches!(
+            &error,
+            GitError::UnexpectedOutput {
+                name: "formatPatch",
+                detail,
+            } if detail == "Could not generate a patch, no changes"
+        ));
         assert_eq!(
             repository.status_entries(),
             ["A  selected", "?? unselected"]
@@ -146,21 +145,37 @@ mod tests {
     }
 
     #[test]
-    fn rejects_partial_selections() {
+    fn stages_only_the_selected_lines_of_a_partial_selection() {
         let repository = empty_repository();
         repository.write("partial", "first\nsecond\n");
         let file = file_change("partial", AppFileStatusDetail::Untracked);
         let selection = file.selection.with_line_selection(1, false);
         let files = [file.with_selection(selection)];
 
+        block_on(stage_files(&git(), &repository.repository, &files)).unwrap();
+
+        assert_eq!(repository.status_entries(), ["AM partial"]);
+        let staged = repository.git(&["show", ":partial"]);
+        assert_eq!(staged.stdout_text(), "second\n");
+    }
+
+    #[test]
+    fn rejects_a_partial_selection_in_a_binary_file() {
+        let repository = empty_repository();
+        repository.write("partial.bin", "first\0\nsecond\n");
+        let file = file_change("partial.bin", AppFileStatusDetail::Untracked);
+        let selection = file.selection.with_line_selection(1, false);
+        let files = [file.with_selection(selection)];
+
         let error = block_on(stage_files(&git(), &repository.repository, &files)).unwrap_err();
 
         assert!(matches!(
-            error,
+            &error,
             GitError::UnexpectedOutput {
-                name: "stageFiles",
-                ..
-            }
+                name: "applyPatchToIndex",
+                detail,
+            } if detail == "Can't create partial commit in binary file: partial.bin"
         ));
+        assert_eq!(repository.status_entries(), ["?? partial.bin"]);
     }
 }
