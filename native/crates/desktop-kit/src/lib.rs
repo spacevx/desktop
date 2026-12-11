@@ -7,6 +7,7 @@ mod checkbox;
 mod close_button;
 mod dialog;
 mod drag_and_drop;
+mod fancy_text_box;
 mod filter_list;
 mod fuzzy;
 pub mod icons;
@@ -39,6 +40,7 @@ pub use dialog::{
     HeaderSeparator, OkAction, OkCancelButtonGroup,
 };
 pub use drag_and_drop::{DraggableExt, DropTargetExt, InsertionEdge, insertion_indicator};
+pub use fancy_text_box::FancyTextBox;
 pub use filter_list::{
     FilterList, FilterListEvent, FilterListGroup, FilterListItem, FilteredItem, RowClick,
     highlighted_text,

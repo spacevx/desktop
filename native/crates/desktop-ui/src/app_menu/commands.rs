@@ -1,4 +1,5 @@
 mod branches;
+mod compare;
 mod merge;
 mod stash;
 mod worktrees;
@@ -163,6 +164,7 @@ fn register_repository_commands(cx: &mut App) {
     worktrees::register(cx);
     branches::register(cx);
     merge::register(cx);
+    compare::register(cx);
 }
 
 pub(crate) fn init(cx: &mut App) {

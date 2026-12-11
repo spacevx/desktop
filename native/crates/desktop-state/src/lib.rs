@@ -18,6 +18,7 @@ mod commit_summary;
 mod commit_summary_width;
 mod commit_url;
 mod compact_number;
+mod compare;
 mod confirmations;
 mod conflicts;
 mod default_directory;
@@ -115,6 +116,11 @@ pub use commit_summary_width::{
 };
 pub use commit_url::{commit_url, view_on_github_label};
 pub use compact_number::format_compact_number;
+pub use compare::{
+    AheadBehindCache, AheadBehindKey, BranchComparison, BranchListVisibility, CompareBranches,
+    CompareForm, CompareState, ComparisonMode, compare_placeholder, comparison_merge_message,
+    load_branch_ahead_behind, load_comparison, load_comparison_merge_status, update_from_label,
+};
 pub use confirmations::{
     CommitConfirmations, Confirmation, Confirmations, load_confirmations, save_confirmation,
 };

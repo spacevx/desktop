@@ -145,6 +145,12 @@ impl HistoryState {
         self.update_or_select_first_commit()
     }
 
+    pub fn show_comparison(&mut self, commits: Vec<Commit>) -> SelectionChange {
+        let change = self.replace_commits(None, commits);
+        self.has_more = false;
+        change
+    }
+
     fn update_or_select_first_commit(&mut self) -> SelectionChange {
         let is_selected_listed = self
             .selection

@@ -19,8 +19,8 @@ use gpui_kit::{
     Styled, Subscription, Task, Window, div,
 };
 
+pub(crate) use self::merge_button::{MergeButton, OptionsPopover};
 use self::{
-    merge_button::{MergeButton, OptionsPopover},
     preview::merge_preview,
     rows::{BranchRows, SharedRows, branch_id, filter_groups, row},
 };
@@ -211,6 +211,7 @@ impl MergeChooseBranchDialog {
     }
 
     fn merge_button(&self, cx: &Context<'_, Self>) -> MergeButton {
+        let tokens = Theme::tokens(cx);
         let entity = cx.weak_entity();
         let on_method = entity.clone();
         let on_options = entity.clone();
@@ -218,6 +219,7 @@ impl MergeChooseBranchDialog {
             method: self.method,
             availability: availability_of(self.can_start()),
             options: self.options,
+            options_width: metrics::CHOOSE_BRANCH_DIALOG_WIDTH - tokens.spacing_double * 2.0,
             on_start: Rc::new(move |_window, cx| {
                 entity.update(cx, Self::start).ok();
             }),

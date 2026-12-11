@@ -100,7 +100,7 @@ impl Menu {
             .map(|entry| match entry {
                 EntryDefinition::Separator => MenuEntry::Separator,
                 EntryDefinition::Item(item) => MenuEntry::Item(MenuItem {
-                    label: AccessText::parse(labels::item_label(item, context)),
+                    label: AccessText::parse(&labels::item_label(item, context)),
                     command: item.command,
                     accelerator: item
                         .accelerator

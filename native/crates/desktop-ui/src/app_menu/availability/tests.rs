@@ -24,6 +24,7 @@ fn with_repository(status: RepositoryStatus) -> MenuContext {
         selection: Selection::Repository(status),
         text_commands: Vec::new(),
         changes_filter: ChangesFilterVisibility::Shown,
+        ..MenuContext::default()
     }
 }
 

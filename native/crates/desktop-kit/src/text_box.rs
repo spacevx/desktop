@@ -19,7 +19,7 @@ use crate::{
     tokens::{Tokens, layout},
 };
 
-type ClearHandler = Rc<dyn Fn(&mut Window, &mut App)>;
+pub(crate) type ClearHandler = Rc<dyn Fn(&mut Window, &mut App)>;
 
 const CLEAR_LABEL: &str = "Clear";
 
@@ -177,7 +177,7 @@ impl RenderOnce for TextBox {
     }
 }
 
-fn clear_button(
+pub(crate) fn clear_button(
     state: &Entity<InputState>,
     handler: ClearHandler,
     tokens: &Tokens,

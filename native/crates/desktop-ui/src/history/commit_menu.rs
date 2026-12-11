@@ -1,3 +1,4 @@
+mod comparison;
 mod dispatch;
 
 use desktop_models::Commit;
@@ -211,6 +212,7 @@ pub(super) fn open(
         };
         single_commit_menu(&target)
     };
+    let entries = comparison::restrict(entries, &state.compare().form);
     let commit = Commit::clone(commit);
     dispatch::show(entries, commit, repository.clone(), window, cx);
 }

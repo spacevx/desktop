@@ -262,15 +262,17 @@ const BRANCH: &[EntryDefinition] = &[
         Rule::StashAllChanges,
     ),
     SEPARATOR,
-    unported(
+    item(
         "&Update from default branch",
         Command::UpdateFromDefaultBranch,
         "CmdOrCtrl+Shift+U",
+        Rule::UpdateFromDefaultBranch,
     ),
-    unported(
+    item(
         "&Compare to branch",
         Command::CompareToBranch,
         "CmdOrCtrl+Shift+B",
+        Rule::CompareToBranch,
     ),
     item(
         "&Merge into current branch…",

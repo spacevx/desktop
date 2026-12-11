@@ -1,6 +1,7 @@
 mod branches;
 mod changes;
 mod commits;
+mod compare;
 mod conflicts;
 mod diff_options;
 mod discard;
@@ -97,6 +98,7 @@ pub struct RepositoryState {
     hooks: hooks::HookSlot,
     worktrees: worktrees::WorktreeSlot,
     operation: operation::OperationSlot,
+    compare: compare::CompareSlot,
 }
 
 impl EventEmitter<RepositoryEvent> for RepositoryState {}
@@ -133,6 +135,7 @@ impl RepositoryState {
             hooks: hooks::HookSlot::default(),
             worktrees: worktrees::WorktreeSlot::default(),
             operation: operation::OperationSlot::default(),
+            compare: compare::CompareSlot::default(),
         }
     }
 
@@ -207,6 +210,7 @@ impl RepositoryState {
     pub fn select_section(&mut self, section: RepositorySection, cx: &mut Context<'_, Self>) {
         if self.selected_section != section {
             self.selected_section = section;
+            self.compare.hide_branch_list();
             cx.notify();
         }
     }
@@ -250,6 +254,7 @@ impl RepositoryState {
                 self.apply_snapshot(snapshot, partial_selections);
                 self.update_conflicts(status.as_ref(), cx);
                 self.load_selected_diff(cx);
+                self.refresh_comparison(cx);
                 self.refresh_history(cx);
                 self.load_stash(cx);
                 self.refresh_worktrees(cx);

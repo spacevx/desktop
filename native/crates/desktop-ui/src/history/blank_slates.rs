@@ -19,7 +19,7 @@ const NON_CONSECUTIVE_SUGGESTIONS: [&str; 4] = [
 ];
 const BULLET: &str = "•";
 
-fn blank_slate(tokens: &Tokens) -> Div {
+pub(super) fn blank_slate(tokens: &Tokens) -> Div {
     div()
         .flex()
         .flex_col()

@@ -66,7 +66,7 @@ impl MergeOption {
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(super) enum OptionsPopover {
+pub(crate) enum OptionsPopover {
     #[default]
     Closed,
     Open,
@@ -77,13 +77,14 @@ type MethodHandler = Rc<dyn Fn(MergeMethod, &mut Window, &mut App)>;
 type OpenHandler = Rc<dyn Fn(OptionsPopover, &mut Window, &mut App)>;
 
 #[derive(IntoElement)]
-pub(super) struct MergeButton {
-    pub(super) method: MergeMethod,
-    pub(super) availability: Availability,
-    pub(super) options: OptionsPopover,
-    pub(super) on_start: StartHandler,
-    pub(super) on_method: MethodHandler,
-    pub(super) on_options: OpenHandler,
+pub(crate) struct MergeButton {
+    pub(crate) method: MergeMethod,
+    pub(crate) availability: Availability,
+    pub(crate) options: OptionsPopover,
+    pub(crate) options_width: Pixels,
+    pub(crate) on_start: StartHandler,
+    pub(crate) on_method: MethodHandler,
+    pub(crate) on_options: OpenHandler,
 }
 
 fn option_row(
@@ -205,7 +206,7 @@ impl RenderOnce for MergeButton {
         let method = self.method;
         let on_method = Rc::clone(&self.on_method);
         let on_options = Rc::clone(&self.on_options);
-        let options_width = metrics::CHOOSE_BRANCH_DIALOG_WIDTH - tokens.spacing_double * 2.0;
+        let options_width = self.options_width;
         let dropdown =
             Popover::new("merge-options-popover")
                 .placement(PopoverPlacement::AboveEnd)

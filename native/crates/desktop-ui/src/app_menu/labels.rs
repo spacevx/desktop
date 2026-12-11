@@ -1,3 +1,5 @@
+use std::borrow::Cow;
+
 use desktop_state::ChangesFilterVisibility;
 
 use super::{availability::MenuContext, definition::ItemDefinition};
@@ -5,13 +7,15 @@ use crate::actions::Command;
 
 const SHOW_CHANGES_FILTER: &str = "Show Toggle Chan&ges Filter";
 
-pub(super) fn item_label(item: &ItemDefinition, context: &MenuContext) -> &'static str {
+pub(super) fn item_label(item: &ItemDefinition, context: &MenuContext) -> Cow<'static, str> {
     if item.command == Command::ToggleChangesFilter
         && context.changes_filter == ChangesFilterVisibility::Hidden
     {
-        SHOW_CHANGES_FILTER
+        Cow::Borrowed(SHOW_CHANGES_FILTER)
+    } else if item.command == Command::UpdateFromDefaultBranch {
+        context.contribution_target.label()
     } else {
-        context.label(item)
+        Cow::Borrowed(context.label(item))
     }
 }
 

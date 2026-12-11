@@ -1,5 +1,6 @@
 mod branches;
 mod commits;
+mod compare;
 mod diff_samples;
 mod diffopts;
 mod highlight;
@@ -213,6 +214,7 @@ impl Fixture {
         repositories.extend(worktrees::repositories(&git, &root)?);
         repositories.extend(branches::repositories(&git, &root)?);
         repositories.extend(merge::repositories(&git, &root)?);
+        repositories.extend(compare::repositories(&git, &root)?);
         Ok(Self {
             git,
             root,

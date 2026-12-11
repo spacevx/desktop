@@ -1,7 +1,7 @@
 use desktop_state::{AppState, ChangesFilterVisibility, RepositoryState, Tip};
 use gpui_kit::App;
 
-pub(crate) use self::{branches::BranchPlacement, stash::StashStatus};
+pub(crate) use self::{branches::BranchPlacement, compare::ContributionTarget, stash::StashStatus};
 use super::definition::ItemDefinition;
 use crate::actions::Command;
 
@@ -24,6 +24,8 @@ pub(crate) enum Rule {
     RenameBranch,
     DeleteBranch,
     MergeIntoBranch,
+    UpdateFromDefaultBranch,
+    CompareToBranch,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -100,6 +102,7 @@ pub(crate) struct MenuContext {
     pub(crate) selection: Selection,
     pub(crate) text_commands: Vec<Command>,
     pub(crate) changes_filter: ChangesFilterVisibility,
+    pub(crate) contribution_target: ContributionTarget,
 }
 
 impl MenuContext {
@@ -111,6 +114,7 @@ impl MenuContext {
             selection: Selection::of(state, cx),
             text_commands: text_commands.to_vec(),
             changes_filter: state.changes_filter_visibility(),
+            contribution_target: ContributionTarget::read(state, cx),
         }
     }
 
@@ -168,6 +172,12 @@ impl MenuContext {
             Rule::MergeIntoBranch => self.repository().is_some_and(|status| {
                 matches!(status.tip, TipKind::Unpublished | TipKind::Published)
             }),
+            Rule::UpdateFromDefaultBranch => self.repository().is_some_and(|status| {
+                compare::can_update_from(status.tip, &self.contribution_target)
+            }),
+            Rule::CompareToBranch => self
+                .repository()
+                .is_some_and(|status| compare::can_compare(status.tip)),
         }
     }
 
@@ -184,6 +194,7 @@ impl MenuContext {
 }
 
 mod branches;
+mod compare;
 mod stash;
 #[cfg(test)]
 mod tests;

@@ -10,7 +10,10 @@ use desktop_kit::Availability;
 use desktop_state::{OperationPopup, Popup};
 use gpui_kit::{AnyElement, App, AppContext, Context, Entity, IntoElement, Window};
 
-pub(crate) use self::commit_conflicts_warning::{CommitCheck, confirm_conflicted_commit};
+pub(crate) use self::{
+    choose_branch::{MergeButton, OptionsPopover},
+    commit_conflicts_warning::{CommitCheck, confirm_conflicted_commit},
+};
 use self::{
     commit_conflicts_warning::CommitConflictsWarningDialog, flow::MultiCommitOperationPopup,
     local_changes_overwritten::LocalChangesOverwrittenDialog,

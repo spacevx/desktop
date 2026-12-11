@@ -1,14 +1,14 @@
 use std::time::Duration;
 
 use desktop_git::{ChangesetData, GitError};
-use desktop_models::{CommitSha, CommittedFileChange, Diff};
+use desktop_models::{Commit, CommitSha, CommittedFileChange, Diff};
 use gpui_kit::{AppContext, Context, Task};
 
 use super::RepositoryState;
 use crate::{
-    HistoryBatch, HistoryGeneration, HistoryState, LocalHistory, NextBatch, SelectionChange,
-    is_contiguous, load_commit_changeset, load_commit_file_diff, load_history, load_next_batch,
-    tip_sha,
+    HistoryBatch, HistoryGeneration, HistoryReload, HistoryState, LocalHistory, NextBatch,
+    SelectionChange, is_contiguous, load_commit_changeset, load_commit_file_diff, load_history,
+    load_next_batch, tip_sha,
 };
 
 const CHANGED_FILES_DELAY: Duration = Duration::from_millis(200);
@@ -28,7 +28,11 @@ impl RepositoryState {
     }
 
     pub(super) fn refresh_history(&mut self, cx: &mut Context<'_, Self>) {
-        let reload = self.history.state.reload_for(tip_sha(&self.tip));
+        let reload = if self.compare.shows_comparison() {
+            HistoryReload::LocalCommitsOnly
+        } else {
+            self.history.state.reload_for(tip_sha(&self.tip))
+        };
         let git = self.services.git.clone();
         let repository = self.repository.clone();
         let tip = self.tip.clone();
@@ -58,6 +62,19 @@ impl RepositoryState {
             if change == SelectionChange::Changed {
                 self.load_selected_changeset(Duration::ZERO, cx);
             }
+        }
+        cx.notify();
+    }
+
+    pub(super) fn show_compared_commits(
+        &mut self,
+        commits: Vec<Commit>,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.history.load_task = None;
+        self.history.batch_task = None;
+        if self.history.state.show_comparison(commits) == SelectionChange::Changed {
+            self.load_selected_changeset(Duration::ZERO, cx);
         }
         cx.notify();
     }
