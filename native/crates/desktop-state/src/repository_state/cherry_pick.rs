@@ -50,7 +50,7 @@ impl RepositoryState {
             default_branch: self.default_branch.clone(),
             current_branch: current,
             all_branches: self.branches.clone(),
-            recent_branches: Vec::new(),
+            recent_branches: self.recent_branches.clone(),
             initial_branch: None,
         };
         self.set_operation_step(OperationStep::ChooseBranch(Box::new(step)), cx);

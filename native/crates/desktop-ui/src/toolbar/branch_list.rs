@@ -30,6 +30,7 @@ const NEW_BRANCH_LABEL: &str = "New branch";
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 struct Shown {
     branches: Vec<Branch>,
+    recent: Vec<Branch>,
     default_branch: Option<Branch>,
     current: Option<Branch>,
 }
@@ -259,6 +260,7 @@ impl BranchList {
         let repository = self.repository.read(cx);
         let shown = Shown {
             branches: repository.branches().to_vec(),
+            recent: repository.recent_branches().to_vec(),
             default_branch: repository.default_branch().cloned(),
             current: repository.tip().branch().cloned(),
         };
@@ -267,7 +269,11 @@ impl BranchList {
         }
         self.shown = shown;
         let shown = &self.shown;
-        let groups = group_branches(shown.default_branch.as_ref(), &shown.branches, &[]);
+        let groups = group_branches(
+            shown.default_branch.as_ref(),
+            &shown.branches,
+            &shown.recent,
+        );
         {
             let mut rows = self.rows.borrow_mut();
             rows.current.clone_from(&shown.current);

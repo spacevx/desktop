@@ -103,10 +103,7 @@ impl AddWorktreeDialog {
         div()
             .flex()
             .flex_col()
-            .child(
-                row(tokens)
-                    .child(TextBox::new("add-worktree-branch", &self.branch).label("Branch name")),
-            )
+            .child(row(tokens).child(self.branch_box.clone()))
             .children(self.branch_name_warning(tokens, cx))
             .children(self.branch_status(tokens, cx))
     }

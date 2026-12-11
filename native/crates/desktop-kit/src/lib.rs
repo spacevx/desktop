@@ -1,4 +1,5 @@
 mod assets;
+mod autocompleting_text_box;
 mod availability;
 mod avatar;
 mod banner;
@@ -30,6 +31,7 @@ pub mod tokens;
 mod tooltip;
 
 pub use assets::Assets;
+pub use autocompleting_text_box::AutocompletingTextBox;
 pub use availability::Availability;
 pub use avatar::Avatar;
 pub use banner::{Banner, BannerPresence};

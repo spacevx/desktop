@@ -53,7 +53,11 @@ fn matched_items(branches: &[Branch], query: &str) -> Vec<BranchRow> {
 
 impl BranchRows {
     pub(super) fn new(branches: &CompareBranches, query: &str) -> Self {
-        let groups = group_branches(branches.default_branch.as_ref(), &branches.branches, &[]);
+        let groups = group_branches(
+            branches.default_branch.as_ref(),
+            &branches.branches,
+            &branches.recent_branches,
+        );
         let mut rows = Vec::new();
         for group in groups {
             let items = matched_items(&group.branches, query);
@@ -155,6 +159,7 @@ mod tests {
         CompareBranches {
             default_branch: Some(branch("main")),
             branches: vec![branch("main"), branch("fix-crash"), branch("feature/dark")],
+            recent_branches: Vec::new(),
         }
     }
 
@@ -184,6 +189,26 @@ mod tests {
             rows.get(0),
             Some(BranchRow::Header(BranchGroupKind::Default))
         ));
+    }
+
+    #[test]
+    fn lists_the_recent_branches_between_the_default_and_the_others() {
+        let with_recent = CompareBranches {
+            recent_branches: vec![branch("feature/dark")],
+            ..branches()
+        };
+        let rows = BranchRows::new(&with_recent, "");
+        assert_eq!(
+            labels(&rows),
+            [
+                "Default branch",
+                "main",
+                "Recent branches",
+                "feature/dark",
+                "Other branches",
+                "fix-crash"
+            ]
+        );
     }
 
     #[test]

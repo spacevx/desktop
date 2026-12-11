@@ -16,6 +16,7 @@ mod operation;
 mod operation_progress;
 mod rebase;
 mod rebase_conflicts;
+mod recent_branches;
 mod rewrite;
 mod rewrite_flow;
 mod stash;
@@ -84,6 +85,7 @@ pub struct RepositoryState {
     tip: Tip,
     branches: Vec<Branch>,
     default_branch: Option<Branch>,
+    recent_branches: Vec<Branch>,
     remotes: Vec<Remote>,
     current_remote: Option<Remote>,
     ahead_behind: Option<AheadBehind>,
@@ -122,6 +124,7 @@ impl RepositoryState {
             tip: Tip::Unknown,
             branches: Vec::new(),
             default_branch: None,
+            recent_branches: Vec::new(),
             remotes: Vec::new(),
             current_remote: None,
             ahead_behind: None,
@@ -292,6 +295,7 @@ impl RepositoryState {
         self.tip = snapshot.tip;
         self.branches = snapshot.branches;
         self.default_branch = snapshot.default_branch;
+        self.recent_branches = snapshot.recent_branches;
         self.remotes = snapshot.remotes;
         self.current_remote = snapshot.current_remote;
         self.last_fetched = snapshot.last_fetched;

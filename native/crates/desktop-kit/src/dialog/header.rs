@@ -1,8 +1,8 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    AnyElement, Div, FontWeight, IntoElement, ParentElement, SharedString, Styled, Window, div,
-    prelude::FluentBuilder,
+    AnyElement, Div, FocusHandle, FontWeight, IntoElement, ParentElement, SharedString, Styled,
+    Window, div, prelude::FluentBuilder,
 };
 
 use crate::{
@@ -23,6 +23,7 @@ pub(super) struct HeaderTitle {
     pub(super) text: SharedString,
     pub(super) content: Option<AnyElement>,
     pub(super) separator: HeaderSeparator,
+    pub(super) close_focus: Option<FocusHandle>,
 }
 
 pub(super) fn header(
@@ -55,16 +56,17 @@ pub(super) fn header(
         )
         .when_some(on_close, |header, on_close| {
             header.child(
-                div()
-                    .flex()
-                    .flex_none()
-                    .mr(-tokens.spacing)
-                    .child(close_button(
+                div().flex().flex_none().mr(-tokens.spacing).child(
+                    close_button(
                         "dialog-close",
                         "Close",
                         tokens,
                         move |_event, window, cx| on_close(window, cx),
-                    )),
+                    )
+                    .when_some(title.close_focus, |button, focus| {
+                        button.track_focus(&focus)
+                    }),
+                ),
             )
         })
 }

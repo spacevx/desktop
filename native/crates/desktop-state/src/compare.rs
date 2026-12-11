@@ -92,6 +92,7 @@ pub struct CompareState {
 pub struct CompareBranches {
     pub default_branch: Option<Branch>,
     pub branches: Vec<Branch>,
+    pub recent_branches: Vec<Branch>,
 }
 
 impl CompareBranches {
@@ -110,7 +111,14 @@ impl CompareBranches {
         Self {
             default_branch,
             branches,
+            recent_branches: Vec::new(),
         }
+    }
+
+    #[must_use]
+    pub fn with_recent(mut self, recent: &[Branch], current: Option<&Branch>) -> Self {
+        self.recent_branches = crate::without_branch(recent, current);
+        self
     }
 
     pub const fn is_empty(&self) -> bool {

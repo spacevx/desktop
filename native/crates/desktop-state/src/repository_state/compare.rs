@@ -63,6 +63,7 @@ impl RepositoryState {
             &self.branches,
             self.default_branch.as_ref(),
         )
+        .with_recent(&self.recent_branches, self.tip.branch())
     }
 
     pub fn set_compare_filter_text(&mut self, text: &str, cx: &mut Context<'_, Self>) {

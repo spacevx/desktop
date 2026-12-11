@@ -34,6 +34,7 @@ mod progress;
 mod pull;
 mod push;
 mod rebase;
+mod reflog;
 mod refs;
 mod remote;
 mod remote_parsing;
@@ -151,6 +152,7 @@ pub use rebase::{
     continue_rebase, format_rebase_value, get_rebase_internal_state, get_rebase_snapshot,
     multi_commit_progress, rebase,
 };
+pub use reflog::{get_branch_checkouts, get_recent_branches};
 pub use refs::{format_as_local_ref, get_symbolic_ref};
 pub use remote::{
     add_remote, get_remote_head, get_remote_url, get_remotes, remove_remote, set_remote_url,

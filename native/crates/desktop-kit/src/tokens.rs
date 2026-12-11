@@ -16,6 +16,7 @@ pub mod layout;
 pub mod merge;
 pub mod motion;
 pub mod rebase;
+pub mod recent;
 pub mod repository;
 pub mod squash;
 pub mod stash;

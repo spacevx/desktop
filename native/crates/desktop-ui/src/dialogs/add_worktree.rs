@@ -2,13 +2,16 @@ mod view;
 
 use std::path::PathBuf;
 
+use desktop_kit::{
+    AutocompletingTextBox, icons::octicons, tokens::recent::ADD_WORKTREE_AUTOCOMPLETION_WIDTH,
+};
 use desktop_models::Branch;
 use desktop_state::{
     AppState, Popup, Services, add_worktree_options, default_directory, effective_branch_name,
     repository_full_path, sanitized_ref_name,
 };
 use gpui_kit::{
-    AppContext, Context, Entity, Subscription, Task, Window,
+    App, AppContext, Context, Entity, SharedString, Subscription, Task, Window,
     base::input::{InputEvent, InputState},
 };
 
@@ -16,12 +19,14 @@ use super::{DialogShell, PopupDialog, parts::choose_directory};
 
 const NAME_PLACEHOLDER: &str = "worktree name";
 const PATH_PLACEHOLDER: &str = "worktree path";
+const BRANCH_LABEL: &str = "Branch name";
 
 pub(crate) struct AddWorktreeDialog {
     shell: DialogShell,
     name: Entity<InputState>,
     path: Entity<InputState>,
     branch: Entity<InputState>,
+    branch_box: Entity<AutocompletingTextBox>,
     is_creating: bool,
     creation: Option<Task<()>>,
     _subscriptions: [Subscription; 3],
@@ -37,6 +42,24 @@ fn text_input(
         InputState::new(window, cx)
             .placeholder(placeholder)
             .default_value(value)
+    })
+}
+
+fn branch_autocompletion(
+    branch: &Entity<InputState>,
+    window: &mut Window,
+    cx: &mut Context<'_, AddWorktreeDialog>,
+) -> Entity<AutocompletingTextBox> {
+    let candidates: Vec<SharedString> = AddWorktreeDialog::branches(cx)
+        .iter()
+        .map(|branch| SharedString::from(branch.name.as_str().to_owned()))
+        .collect();
+    cx.new(|cx| {
+        let mut text_box = AutocompletingTextBox::new(BRANCH_LABEL, branch.clone(), window, cx)
+            .symbol(octicons::GIT_BRANCH)
+            .popup_width(ADD_WORKTREE_AUTOCOMPLETION_WIDTH);
+        text_box.set_candidates(candidates, cx);
+        text_box
     })
 }
 
@@ -62,6 +85,7 @@ impl AddWorktreeDialog {
         let name = text_input(NAME_PLACEHOLDER.to_owned(), initial.clone(), window, cx);
         let path = text_input(PATH_PLACEHOLDER.to_owned(), directory, window, cx);
         let branch = text_input(sanitized_ref_name(&initial), initial, window, cx);
+        let branch_box = branch_autocompletion(&branch, window, cx);
         let subscriptions = [
             cx.subscribe_in(&name, window, Self::name_event),
             cx.observe(&path, |_, _, cx| cx.notify()),
@@ -72,6 +96,7 @@ impl AddWorktreeDialog {
             name,
             path,
             branch,
+            branch_box,
             is_creating: false,
             creation: None,
             _subscriptions: subscriptions,
@@ -109,7 +134,7 @@ impl AddWorktreeDialog {
         effective_branch_name(&self.sanitized_branch(cx), &self.name.read(cx).value())
     }
 
-    fn branches(cx: &Context<'_, Self>) -> Vec<Branch> {
+    fn branches(cx: &App) -> Vec<Branch> {
         AppState::global(cx)
             .read(cx)
             .selected_repository()

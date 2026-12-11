@@ -48,6 +48,7 @@ mod popup;
 mod push_pull;
 mod rebase_operations;
 mod rebase_preview;
+mod recent_branches;
 mod ref_name;
 mod relative_time;
 mod repositories;
@@ -227,6 +228,7 @@ pub use rebase_preview::{
     RebasePreview, can_start_rebase, load_rebase_preview, rebase_button_tooltip,
     rebase_dialog_title,
 };
+pub use recent_branches::{RECENT_BRANCHES_LIMIT, select_recent_branches, without_branch};
 pub use ref_name::{
     RefNameNotice, has_invalid_ref_characters, ref_name_notice, sanitized_ref_name,
 };

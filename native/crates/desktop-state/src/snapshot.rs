@@ -8,7 +8,7 @@ use desktop_models::{
     Branch, BranchKind, BranchName, CommitIdentity, Remote, RemoteName, Repository, StatusResult,
 };
 
-use crate::Tip;
+use crate::{Tip, recent_branches::load_recent_branches};
 
 const DEFAULT_REMOTE_NAME: &str = "origin";
 const UPSTREAM_REMOTE_NAME: &str = "upstream";
@@ -20,6 +20,7 @@ pub struct RepositorySnapshot {
     pub tip: Tip,
     pub branches: Vec<Branch>,
     pub default_branch: Option<Branch>,
+    pub recent_branches: Vec<Branch>,
     pub remotes: Vec<Remote>,
     pub current_remote: Option<Remote>,
     pub last_fetched: Option<SystemTime>,
@@ -133,6 +134,8 @@ pub async fn load_snapshot(
     let default_remote_name = find_default_remote(&remotes).map(|remote| &remote.name);
     let default_branch =
         find_default_branch(git, repository, &branches, default_remote_name).await?;
+    let recent_branches =
+        load_recent_branches(git, repository, &branches, default_branch.as_ref()).await;
     Ok(RepositorySnapshot {
         current_remote: current_remote(&tip, &remotes),
         last_fetched: last_fetched(repository).await,
@@ -141,6 +144,7 @@ pub async fn load_snapshot(
         tip,
         branches,
         default_branch,
+        recent_branches,
         remotes,
     })
 }

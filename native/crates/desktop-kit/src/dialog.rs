@@ -76,6 +76,7 @@ pub struct Dialog {
     title: SharedString,
     title_content: Option<AnyElement>,
     header_separator: HeaderSeparator,
+    close_focus: Option<FocusHandle>,
     kind: DialogKind,
     presence: DialogPresence,
     dismissal: DialogDismissal,
@@ -101,6 +102,7 @@ impl Dialog {
             title: title.into(),
             title_content: None,
             header_separator: HeaderSeparator::default(),
+            close_focus: None,
             kind: DialogKind::default(),
             presence: DialogPresence::default(),
             dismissal: DialogDismissal::default(),
@@ -124,6 +126,12 @@ impl Dialog {
     #[must_use]
     pub const fn header_separator(mut self, separator: HeaderSeparator) -> Self {
         self.header_separator = separator;
+        self
+    }
+
+    #[must_use]
+    pub fn close_button_focus(mut self, focus: &FocusHandle) -> Self {
+        self.close_focus = Some(focus.clone());
         self
     }
 
@@ -321,6 +329,7 @@ impl RenderOnce for Dialog {
                 text: self.title.clone(),
                 content: self.title_content,
                 separator: self.header_separator,
+                close_focus: self.close_focus,
             },
             kind: self.kind,
             width: self.width,

@@ -22,7 +22,7 @@ pub(crate) struct RenameBranchDialog {
     shell: DialogShell,
     branch: Branch,
     name: Entity<InputState>,
-    cancel_focus: FocusHandle,
+    close_focus: FocusHandle,
 }
 
 fn tracking_warning(upstream: &str, tokens: &Tokens) -> Div {
@@ -48,7 +48,7 @@ impl RenameBranchDialog {
             shell: DialogShell::new(popup, cx),
             branch,
             name,
-            cancel_focus: cx.focus_handle(),
+            close_focus: cx.focus_handle(),
         }
     }
 
@@ -77,7 +77,7 @@ impl PopupDialog for RenameBranchDialog {
     }
 
     fn focus_default(&mut self, window: &mut Window, cx: &mut Context<'_, Self>) {
-        self.cancel_focus.focus(window, cx);
+        self.close_focus.focus(window, cx);
     }
 }
 
@@ -88,7 +88,6 @@ impl Render for RenameBranchDialog {
         let footer = OkCancelButtonGroup::new()
             .ok_text(format!("Rename {}", self.branch.name.as_str()))
             .ok_availability(enabled_when(can_rename))
-            .default_focus(&self.cancel_focus)
             .on_ok(cx.listener(|this, _: &ClickEvent, window, cx| this.rename(window, cx)))
             .on_cancel(self.shell.cancellation());
         let warning = self
@@ -98,6 +97,7 @@ impl Render for RenameBranchDialog {
             .map(|upstream| tracking_warning(upstream.as_str(), tokens));
         self.shell
             .dialog("rename-branch", "Rename branch")
+            .close_button_focus(&self.close_focus)
             .width(metrics::RENAME_BRANCH_DIALOG_WIDTH)
             .on_submit(action(cx, Self::rename))
             .children(warning)
