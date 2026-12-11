@@ -11,6 +11,7 @@ const COLLAPSE_EXPANDED_LINES_LABEL: &str = "Collapse expanded lines";
 pub(super) enum MenuAction {
     ExpandWholeFile,
     CollapseExpandedLines,
+    Discard { from: usize, length: usize },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -65,8 +66,15 @@ fn expand_entry(menu: ExpandMenu) -> Option<MenuEntry> {
     }
 }
 
-pub(super) fn discard_entries(range_type: DiffRangeType, line_count: usize) -> Vec<MenuEntry> {
-    vec![MenuEntry::disabled(discard_label(range_type, line_count))]
+pub(super) fn discard_entries(
+    range_type: DiffRangeType,
+    from: usize,
+    length: usize,
+) -> Vec<MenuEntry> {
+    vec![MenuEntry::Item {
+        label: discard_label(range_type, length),
+        action: Some(MenuAction::Discard { from, length }),
+    }]
 }
 
 pub(super) fn text_entries(menu: ExpandMenu) -> Vec<MenuEntry> {
@@ -128,13 +136,13 @@ mod tests {
     use super::{ExpandMenu, MenuAction, MenuEntry, discard_entries, text_entries};
 
     #[test]
-    fn leaves_discarding_disabled() {
-        let entries = discard_entries(DiffRangeType::Mixed, 3);
+    fn discards_the_clicked_range() {
+        let entries = discard_entries(DiffRangeType::Mixed, 4, 3);
         assert_eq!(
             entries,
             [MenuEntry::Item {
                 label: "Discard modified lines…".to_owned(),
-                action: None,
+                action: Some(MenuAction::Discard { from: 4, length: 3 }),
             }]
         );
     }

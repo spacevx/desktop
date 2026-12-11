@@ -11,11 +11,13 @@ mod commit_summary;
 mod commit_summary_width;
 mod commit_url;
 mod compact_number;
+mod confirmations;
 mod default_directory;
 mod diff_expansion;
 mod diff_options;
 mod diff_rows;
 mod diff_view;
+mod discard;
 mod error;
 mod file_selection;
 mod foldout;
@@ -35,6 +37,8 @@ mod repository_paths;
 mod repository_state;
 mod services;
 mod snapshot;
+mod stash_operations;
+mod stash_view;
 mod submodule_view;
 mod suggested_actions;
 mod syntax_highlighting;
@@ -42,8 +46,10 @@ mod syntax_highlighting;
 mod test_support;
 mod tip;
 
-pub use app_state::FilteredCommitConfirmation;
-pub use app_state::{AppState, CloningRepository, CreationStatus, DEFAULT_SIDEBAR_WIDTH};
+pub use app_state::{
+    AppState, CloningRepository, CreationStatus, DEFAULT_SIDEBAR_WIDTH, DiscardOrigin,
+    FilteredCommitConfirmation,
+};
 pub use branch_button::{BranchButtonIcon, BranchButtonState, FoldoutAccess, branch_button_state};
 pub use branch_dates::{BranchTipDates, load_branch_tip_dates, unique_tips};
 pub use branch_groups::{BranchGroup, BranchGroupKind, group_branches};
@@ -70,6 +76,7 @@ pub use commit_summary_width::{
 };
 pub use commit_url::{commit_url, view_on_github_label};
 pub use compact_number::format_compact_number;
+pub use confirmations::{Confirmation, Confirmations, load_confirmations, save_confirmation};
 pub use default_directory::{default_directory, remember_default_directory};
 pub use diff_expansion::{
     DiffExpansion, DiffFileContents, ExpansionDirection, expand_text_diff_hunk,
@@ -84,6 +91,11 @@ pub use diff_rows::{
 pub use diff_view::{
     ChangesContent, DiffBody, DiffPresentation, DisplayPath, EmptyDiffMessage, LargeDiffs,
     TextDiffRows, status_label,
+};
+pub use discard::{
+    ConfirmationSetting, DiscardMode, DiscardOutcome, DiscardPaths, DiscardRequest, DiscardScope,
+    DiscardSelectionRequest, MAXIMUM_LISTED_DISCARD_FILES, NecessaryPaths, RecycleFailure,
+    Recycler, absolute_path, discard_changes, discard_paths, discard_selection, necessary_paths,
 };
 pub use error::{ErrorNotice, StateError};
 pub use file_selection::{
@@ -135,10 +147,17 @@ pub use repository_paths::{
     unquoted_path,
 };
 pub use repository_state::{
-    CommitMessage, NetworkActivity, RepositoryEvent, RepositorySection, RepositoryState,
+    CommitMessage, NetworkActivity, OverwriteConfirmation, RepositoryEvent, RepositorySection,
+    RepositoryState, SelectionConfirmation, StashOperation,
 };
 pub use services::{Services, Storage};
 pub use snapshot::{RepositorySnapshot, find_default_branch, find_default_remote, load_snapshot};
+pub use stash_operations::{
+    CheckoutContext, CheckoutDecision, StrategicCheckout, UncommittedChangesStrategy,
+    can_stash_all_changes, checkout_decision, checkout_with_strategy, load_branch_stash,
+    load_stashed_file_diff, stash_and_drop_previous_entry, untracked_files,
+};
+pub use stash_view::{StashFileRequest, StashFiles, StashState};
 pub use submodule_view::{
     ShaRole, SubmoduleAccess, SubmoduleDiffModel, SubmoduleItem, SubmoduleItemIcon, SubmoduleSpan,
 };

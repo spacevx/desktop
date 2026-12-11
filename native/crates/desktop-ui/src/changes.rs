@@ -7,6 +7,7 @@ mod filter_bar;
 mod filtering;
 pub(crate) mod path_label;
 mod selection;
+mod stash;
 pub(crate) mod status_badge;
 
 use std::{cell::Cell, rc::Rc};
@@ -18,8 +19,11 @@ use gpui_kit::{
     Render, Styled, Subscription, Window, div,
 };
 
-pub(crate) use self::filtering::commit_included_files;
-use self::{commit_message::CommitMessageView, file_list::FileList, filter_bar::ChangesFilterView};
+use self::{
+    commit_message::CommitMessageView, file_list::FileList, filter_bar::ChangesFilterView,
+    stash::stashed_changes_row,
+};
+pub(crate) use self::{filtering::commit_included_files, stash::StashPane};
 
 pub(crate) struct ChangesSidebar {
     repository: Entity<RepositoryState>,
@@ -88,6 +92,7 @@ impl Render for ChangesSidebar {
                             .child(list),
                     ),
             )
+            .children(stashed_changes_row(&self.repository, cx))
             .children(filter.hidden_changes_warning(cx))
             .child(self.commit_message.clone())
     }

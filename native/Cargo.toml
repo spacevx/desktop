@@ -49,6 +49,8 @@ two-face = { version = "0.5.3", default-features = false, features = ["syntect-f
 ureq = "3"
 url = "2.5"
 uuid = { version = "1.29", default-features = false, features = ["std", "v4"] }
+windows = { version = "0.62.2", features = ["Win32_Foundation", "Win32_System_Com", "Win32_UI_Shell"] }
+windows-core = "0.62.2"
 
 [workspace.lints.rust]
 unsafe_code = "deny"

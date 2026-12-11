@@ -1,4 +1,8 @@
+mod list;
+
 use desktop_models::{ProgressStep, Remote, Repository};
+
+pub use self::list::{SubmoduleEntry, list_submodules, reset_submodule_paths};
 
 use crate::{
     AUTHENTICATION_ERRORS, Git, GitCommand, GitError, env_for_remote_operation,

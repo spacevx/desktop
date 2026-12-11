@@ -1,15 +1,38 @@
 use std::path::PathBuf;
 
-use desktop_models::Repository;
+use desktop_git::StashEntry;
+use desktop_models::{Branch, Repository, WorkingDirectoryFileChange};
 
-use crate::ErrorNotice;
+use crate::{DiscardRequest, DiscardSelectionRequest, ErrorNotice};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Popup {
-    AddExistingRepository { path: Option<PathBuf> },
-    CreateRepository { path: Option<PathBuf> },
-    CloneRepository { url: Option<String> },
-    RemoveRepository { repository: Box<Repository> },
+    AddExistingRepository {
+        path: Option<PathBuf>,
+    },
+    CreateRepository {
+        path: Option<PathBuf>,
+    },
+    CloneRepository {
+        url: Option<String>,
+    },
+    RemoveRepository {
+        repository: Box<Repository>,
+    },
     Error(ErrorNotice),
     ConfirmCommitFilteredChanges,
+    ConfirmDiscardChanges(Box<DiscardRequest>),
+    ConfirmDiscardSelection(Box<DiscardSelectionRequest>),
+    DiscardChangesRetry {
+        files: Vec<WorkingDirectoryFileChange>,
+    },
+    ConfirmDiscardStash {
+        stash: Box<StashEntry>,
+    },
+    ConfirmOverwriteStash {
+        branch: Option<Box<Branch>>,
+    },
+    StashAndSwitchBranch {
+        branch: Box<Branch>,
+    },
 }

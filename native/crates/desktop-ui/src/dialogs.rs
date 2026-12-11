@@ -3,8 +3,13 @@ mod app_error;
 mod clone_repository;
 mod confirm_commit_filtered_changes;
 mod create_repository;
+mod discard_changes;
+mod discard_selection;
 mod parts;
 mod remove_repository;
+mod stash;
+mod stash_and_switch_branch;
+mod stash_popup;
 
 use std::rc::Rc;
 
@@ -17,6 +22,7 @@ pub(crate) use self::{
     clone_repository::CloneRepositoryDialog,
     confirm_commit_filtered_changes::ConfirmCommitFilteredChangesDialog,
     create_repository::CreateRepositoryDialog, remove_repository::RemoveRepositoryDialog,
+    stash_popup::StashPopup,
 };
 
 pub(crate) struct DialogShell {

@@ -140,10 +140,11 @@ const VIEW: &[EntryDefinition] = &[
         "CmdOrCtrl+G",
         Rule::Repository,
     ),
-    unported(
+    item(
         "Sho&w stashed changes",
         Command::ToggleStashedChanges,
         "Ctrl+H",
+        Rule::ToggleStashedChanges,
     ),
     item(
         "Hide Toggle Chan&ges Filter",
@@ -227,15 +228,17 @@ const BRANCH: &[EntryDefinition] = &[
     unported("&Rename…", Command::RenameBranch, "CmdOrCtrl+Shift+R"),
     unported("&Delete…", Command::DeleteBranch, "CmdOrCtrl+Shift+D"),
     SEPARATOR,
-    unported(
+    item(
         "Discard all changes…",
         Command::DiscardAllChanges,
         "CmdOrCtrl+Shift+Backspace",
+        Rule::DiscardAllChanges,
     ),
-    unported(
+    item(
         "&Stash all changes…",
         Command::StashAllChanges,
         "CmdOrCtrl+Shift+S",
+        Rule::StashAllChanges,
     ),
     SEPARATOR,
     unported(

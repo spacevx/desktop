@@ -2,8 +2,8 @@ use std::rc::Rc;
 
 use desktop_models::DiffSelection;
 use desktop_state::{
-    DiffBody, DiffLayout, DiffOptions, DiffRow, LineDrag, TextDiffRows, WhitespaceVisibility,
-    group_range_type,
+    AppState, DiffBody, DiffLayout, DiffOptions, DiffRow, LineDrag, TextDiffRows,
+    WhitespaceVisibility, group_range_type,
 };
 use gpui_kit::{Context, Window};
 
@@ -211,17 +211,15 @@ impl ChangesPane {
             Interactivity::Selectable => {}
             Interactivity::ReadOnly => return,
         }
-        let entries = self
-            .row_at(target)
-            .and_then(|row| row.group)
-            .and_then(|group| {
-                let range_type = group_range_type(&self.text_rows()?.rows, group.first_line)?;
-                let count = match anchor {
-                    HintAnchor::LineNumber => 1,
-                    HintAnchor::HunkHandle => group.line_count,
-                };
-                Some(diff_menu::discard_entries(range_type, count))
-            });
+        let entries = self.row_at(target).and_then(|row| {
+            let group = row.group?;
+            let range_type = group_range_type(&self.text_rows()?.rows, group.first_line)?;
+            let (from, length) = match anchor {
+                HintAnchor::LineNumber => (row.diff_line?, 1),
+                HintAnchor::HunkHandle => (group.first_line, group.line_count),
+            };
+            Some(diff_menu::discard_entries(range_type, from, length))
+        });
         if let Some(entries) = entries {
             Self::open_menu(entries, window, cx);
         }
@@ -236,12 +234,33 @@ impl ChangesPane {
                     .update(cx, |this, cx| match action {
                         MenuAction::ExpandWholeFile => this.expand_whole_file(cx),
                         MenuAction::CollapseExpandedLines => this.collapse_expanded_lines(cx),
+                        MenuAction::Discard { from, length } => {
+                            this.discard_lines(from, length, cx);
+                        }
                     })
                     .ok();
             },
             window,
             cx,
         );
+    }
+
+    fn discard_lines(&self, from: usize, length: usize, cx: &mut Context<'_, Self>) {
+        let Some(shown) = &self.shown else {
+            return;
+        };
+        let id = shown.file.id();
+        let selection = shown
+            .file
+            .selection
+            .with_select_none()
+            .with_range_selection(from, length, true);
+        let repository = self.repository.clone();
+        AppState::global(cx)
+            .update(cx, |state, cx| {
+                state.request_discard_selection(&repository, &id, selection, cx)
+            })
+            .detach();
     }
 
     pub(super) fn set_whitespace(

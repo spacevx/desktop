@@ -1,3 +1,4 @@
+mod body_view;
 mod diff_menu;
 mod expansion;
 mod gutter;
@@ -16,12 +17,15 @@ mod row_events;
 mod row_style;
 pub(crate) mod rows;
 mod split_rows;
+mod stash_diff;
 mod submodule;
 mod suggested_action;
 mod syntax;
 pub(crate) mod text_diff;
 pub(crate) mod warning;
 mod whitespace_hint;
+
+pub(crate) use self::body_view::body_view_of;
 
 use std::{cell::Cell, rc::Rc, sync::Arc};
 
@@ -36,6 +40,7 @@ use gpui_kit::{
     Window, base::ElementExt, div, prelude::FluentBuilder,
 };
 
+pub(crate) use self::stash_diff::StashDiffView;
 use self::{
     header::{DiffHeader, HeaderModel},
     interaction::Interaction,
@@ -65,18 +70,6 @@ struct ShownDiff {
     warnings: Vec<WarningModel>,
     view: Option<AnyView>,
     expansion: Option<DiffExpansion>,
-}
-
-pub(crate) fn body_view_of(body: &DiffBody, cx: &mut App) -> Option<AnyView> {
-    match body {
-        DiffBody::Image(layout) => Some(image_diff::view_of(layout, cx).into()),
-        DiffBody::Submodule(model) => Some(submodule::view_of(model, cx).into()),
-        DiffBody::Text(_)
-        | DiffBody::Empty(_)
-        | DiffBody::Binary
-        | DiffBody::TooLarge
-        | DiffBody::Unrenderable => None,
-    }
 }
 
 struct PreparedDiff {

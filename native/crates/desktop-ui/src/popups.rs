@@ -7,7 +7,7 @@ use gpui_kit::{
 use crate::dialogs::{
     AddExistingRepositoryDialog, AppErrorDialog, CloneRepositoryDialog,
     ConfirmCommitFilteredChangesDialog, CreateRepositoryDialog, PopupDialog,
-    RemoveRepositoryDialog,
+    RemoveRepositoryDialog, StashPopup,
 };
 
 enum PopupView {
@@ -17,13 +17,14 @@ enum PopupView {
     Remove(Entity<RemoveRepositoryDialog>),
     Error(Entity<AppErrorDialog>),
     CommitFiltered(Entity<ConfirmCommitFilteredChangesDialog>),
+    Stash(StashPopup),
 }
 
-fn focus_default<T: PopupDialog>(view: &Entity<T>, window: &mut Window, cx: &mut App) {
+pub(crate) fn focus_default<T: PopupDialog>(view: &Entity<T>, window: &mut Window, cx: &mut App) {
     view.update(cx, |dialog, cx| dialog.focus_default(window, cx));
 }
 
-fn mark_closed<T: PopupDialog>(view: &Entity<T>, cx: &mut App) {
+pub(crate) fn mark_closed<T: PopupDialog>(view: &Entity<T>, cx: &mut App) {
     view.update(cx, |dialog, cx| {
         dialog.shell_mut().mark_closed();
         cx.notify();
@@ -52,6 +53,12 @@ impl PopupView {
             Popup::ConfirmCommitFilteredChanges => Self::CommitFiltered(
                 cx.new(|cx| ConfirmCommitFilteredChangesDialog::new(shown, cx)),
             ),
+            Popup::ConfirmDiscardChanges(_)
+            | Popup::ConfirmDiscardSelection(_)
+            | Popup::DiscardChangesRetry { .. }
+            | Popup::ConfirmDiscardStash { .. }
+            | Popup::ConfirmOverwriteStash { .. }
+            | Popup::StashAndSwitchBranch { .. } => Self::Stash(StashPopup::new(shown, cx)),
         }
     }
 
@@ -63,6 +70,7 @@ impl PopupView {
             Self::Remove(view) => view.clone().into_any_element(),
             Self::Error(view) => view.clone().into_any_element(),
             Self::CommitFiltered(view) => view.clone().into_any_element(),
+            Self::Stash(view) => view.element(),
         }
     }
 
@@ -74,6 +82,7 @@ impl PopupView {
             Self::Remove(view) => focus_default(view, window, cx),
             Self::Error(view) => focus_default(view, window, cx),
             Self::CommitFiltered(view) => focus_default(view, window, cx),
+            Self::Stash(view) => view.focus_default(window, cx),
         }
     }
 
@@ -85,6 +94,7 @@ impl PopupView {
             Self::Remove(view) => mark_closed(view, cx),
             Self::Error(view) => mark_closed(view, cx),
             Self::CommitFiltered(view) => mark_closed(view, cx),
+            Self::Stash(view) => view.mark_closed(cx),
         }
     }
 }

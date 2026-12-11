@@ -13,6 +13,7 @@ desktop-git.workspace = true
 desktop-highlight.workspace = true
 desktop-models.workspace = true
 desktop-storage.workspace = true
+desktop-win.workspace = true
 futures-lite.workspace = true
 gpui-kit.workspace = true
 image.workspace = true

@@ -3,6 +3,7 @@ mod diffopts;
 mod highlight;
 mod history;
 mod image;
+mod stash;
 
 use std::{
     fs,
@@ -201,6 +202,7 @@ impl Fixture {
         repositories.extend(highlight::repositories(&git, &root)?);
         repositories.extend(diffopts::repositories(&git, &root)?);
         repositories.extend(history::repositories(&git, &root)?);
+        repositories.extend(stash::repositories(&git, &root)?);
         Ok(Self {
             git,
             root,

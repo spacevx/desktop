@@ -1,8 +1,10 @@
 mod changes;
 mod diff_options;
+mod discard;
 mod filter;
 mod history;
 mod network;
+mod stash;
 mod syntax;
 
 use std::time::SystemTime;
@@ -13,16 +15,22 @@ use desktop_models::{
 };
 use gpui_kit::{AppContext, Context, EventEmitter, Task};
 
+pub use self::{
+    discard::SelectionConfirmation,
+    stash::{OverwriteConfirmation, StashOperation},
+};
+
 use crate::FileListFilter;
 use crate::{
-    ChangesState, ErrorNotice, NetworkOperation, PartialSelections, RepositorySnapshot, Services,
-    Tip, load_snapshot,
+    ChangesState, ErrorNotice, NetworkOperation, PartialSelections, Popup, RepositorySnapshot,
+    Services, Tip, load_snapshot,
 };
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum RepositoryEvent {
     Error(ErrorNotice),
     Committed,
+    ShowPopup(Box<Popup>),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -75,6 +83,7 @@ pub struct RepositoryState {
     diff_task: Option<Task<()>>,
     syntax_task: Option<Task<()>>,
     history: history::HistoryWork,
+    stash: stash::StashSlot,
 }
 
 impl EventEmitter<RepositoryEvent> for RepositoryState {}
@@ -106,6 +115,7 @@ impl RepositoryState {
             diff_task: None,
             syntax_task: None,
             history: history::HistoryWork::default(),
+            stash: stash::StashSlot::default(),
         }
     }
 
@@ -222,6 +232,7 @@ impl RepositoryState {
                 self.apply_snapshot(snapshot, partial_selections);
                 self.load_selected_diff(cx);
                 self.refresh_history(cx);
+                self.load_stash(cx);
             }
             Err(error) => Self::report(error, cx),
         }

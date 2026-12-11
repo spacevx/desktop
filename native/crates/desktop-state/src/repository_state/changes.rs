@@ -7,6 +7,9 @@ use crate::{DiffOptions, PartialSelections, commit_changes, load_changes_diff};
 
 impl RepositoryState {
     pub fn select_files(&mut self, ids: Vec<String>, cx: &mut Context<'_, Self>) {
+        if self.hide_stash_view() {
+            cx.notify();
+        }
         if self.changes.selected_file_ids() == ids.as_slice() {
             return;
         }

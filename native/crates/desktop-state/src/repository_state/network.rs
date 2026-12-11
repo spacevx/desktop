@@ -1,9 +1,12 @@
 use async_channel::Receiver;
-use desktop_models::{Branch, CheckoutProgress, ProgressStep};
+use desktop_models::{CheckoutProgress, ProgressStep};
 use gpui_kit::{AppContext, Context};
 
 use super::{NetworkActivity, RepositoryState};
-use crate::{NetworkOperation, NetworkRequest, StateError, run_network_operation, switch_branch};
+use crate::{
+    NetworkOperation, NetworkRequest, StateError, StrategicCheckout, checkout_with_strategy,
+    run_network_operation,
+};
 
 const NO_REMOTE: &str = "The repository has no remotes.";
 
@@ -84,29 +87,33 @@ impl RepositoryState {
         cx.notify();
     }
 
-    pub fn checkout_branch(&mut self, branch: Branch, cx: &mut Context<'_, Self>) {
+    pub(super) fn start_checkout(
+        &mut self,
+        checkout: StrategicCheckout,
+        cx: &mut Context<'_, Self>,
+    ) {
         if self.checkout_progress.is_some() {
             return;
         }
         self.checkout_progress = Some(CheckoutProgress {
             step: ProgressStep::default(),
-            target: branch.name.as_str().to_owned(),
+            target: checkout.branch.name.as_str().to_owned(),
         });
         cx.notify();
         let git = self.services.git.clone();
         let repository = self.repository.clone();
-        let remote = self.current_remote.clone();
         let (sender, receiver) = async_channel::unbounded();
         let work = cx.background_spawn(async move {
-            switch_branch(&git, &repository, &branch, remote.as_ref(), sender).await
+            checkout_with_strategy(&git, &repository, &checkout, sender).await
         });
         Self::follow_checkout_progress(receiver, cx);
         cx.spawn(async move |this, cx| {
             let result = work.await;
             this.update(cx, |this, cx| {
                 this.checkout_progress = None;
-                if let Err(error) = result {
-                    Self::report(error, cx);
+                match result {
+                    Ok(()) => this.finish_checkout(cx),
+                    Err(error) => Self::report(error, cx),
                 }
                 this.refresh(cx);
                 cx.notify();

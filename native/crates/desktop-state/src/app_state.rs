@@ -1,4 +1,5 @@
 mod changes_filter;
+mod confirmations;
 mod dialogs;
 mod interface;
 mod repositories;
@@ -8,12 +9,15 @@ use std::{collections::HashMap, path::PathBuf};
 use desktop_models::{ProgressStep, Repository};
 use gpui_kit::{App, AppContext, Context, Entity, Global, Subscription};
 
-pub use self::changes_filter::FilteredCommitConfirmation;
-pub use self::dialogs::CreationStatus;
+pub use self::{
+    changes_filter::FilteredCommitConfirmation, confirmations::DiscardOrigin,
+    dialogs::CreationStatus,
+};
 
 use crate::{
-    DiffOptions, Foldout, Popup, RepositoryEvent, RepositoryState, Services, StateError, Storage,
-    last_selected_repository_id, load_repositories, remember_selected_repository,
+    Confirmations, DiffOptions, Foldout, Popup, RepositoryEvent, RepositoryState, Services,
+    StateError, Storage, last_selected_repository_id, load_confirmations, load_repositories,
+    remember_selected_repository,
 };
 
 pub const DEFAULT_SIDEBAR_WIDTH: f32 = 250.0;
@@ -40,6 +44,7 @@ pub struct AppState {
     popups: Vec<Popup>,
     sidebar_width: f32,
     changes_filter: changes_filter::ChangesFilterPreferences,
+    confirmations: Confirmations,
 }
 
 struct GlobalAppState(Entity<AppState>);
@@ -88,6 +93,7 @@ impl AppState {
             popups: Vec::new(),
             sidebar_width: sidebar_width.unwrap_or(DEFAULT_SIDEBAR_WIDTH),
             changes_filter,
+            confirmations: logged(load_confirmations(storage), "read the confirmations"),
             services,
         }
     }
@@ -166,6 +172,7 @@ impl AppState {
             cx.subscribe(&state, |this, _, event: &RepositoryEvent, cx| match event {
                 RepositoryEvent::Error(notice) => this.show_popup(Popup::Error(notice.clone()), cx),
                 RepositoryEvent::Committed => {}
+                RepositoryEvent::ShowPopup(popup) => this.show_popup(popup.as_ref().clone(), cx),
             });
         let tracked = TrackedRepository {
             state: state.clone(),

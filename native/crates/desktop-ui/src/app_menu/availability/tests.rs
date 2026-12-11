@@ -1,6 +1,6 @@
 use desktop_state::ChangesFilterVisibility;
 
-use super::{MenuContext, RepositoryStatus, Rule, Selection, TipKind};
+use super::{MenuContext, RepositoryStatus, Rule, Selection, StashStatus, TipKind};
 use crate::actions::Command;
 
 const COMMAND: Command = Command::Quit;
@@ -10,6 +10,7 @@ fn status(tip: TipKind) -> RepositoryStatus {
         tip,
         has_remote: true,
         is_network_action_in_progress: false,
+        stash: StashStatus::default(),
     }
 }
 

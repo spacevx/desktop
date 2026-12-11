@@ -11,7 +11,7 @@ pub(super) fn item_label(item: &ItemDefinition, context: &MenuContext) -> &'stat
     {
         SHOW_CHANGES_FILTER
     } else {
-        item.label
+        context.label(item)
     }
 }
 

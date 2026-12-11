@@ -4,6 +4,7 @@ mod binary_paths;
 mod branch;
 mod changeset;
 mod checkout;
+mod checkout_index;
 mod cherry_pick;
 mod clone;
 mod commit;
@@ -40,6 +41,7 @@ mod rm;
 mod shared_callback;
 mod show;
 mod stage;
+mod stash;
 mod status;
 mod status_parser;
 mod submodule;
@@ -64,6 +66,7 @@ pub use checkout::{
     CheckoutOptions, CheckoutProgressCallback, checkout_branch, checkout_commit,
     checkout_conflicted_file, checkout_paths,
 };
+pub use checkout_index::checkout_index;
 pub use cherry_pick::is_cherry_pick_head_found;
 pub use clone::{CloneProgressCallback, clone};
 pub use commit::{CommitFlag, create_commit, create_merge_commit};
@@ -142,13 +145,19 @@ pub use show::{
     get_blob_contents, get_partial_blob_contents, get_partial_blob_contents_catch_path_not_in_ref,
 };
 pub use stage::stage_manual_conflict_resolution;
+pub use stash::{
+    DESKTOP_STASH_ENTRY_MARKER, StashEntry, StashResult, create_desktop_stash_entry,
+    create_desktop_stash_message, drop_desktop_stash_entry,
+    get_last_desktop_stash_entry_for_branch, get_stashed_files, get_stashes, move_stash_entry,
+    pop_stash_entry,
+};
 pub use status::{UntrackedFiles, get_status, get_status_or_reject};
 pub use status_parser::{
     StatusEntry, StatusHeader, StatusItem, map_status, parse_porcelain_status,
 };
 pub use submodule::{
-    FileProtocol, ProgressStepListener, SubmoduleProgress, SubmoduleUpdate,
-    update_submodules_after_operation,
+    FileProtocol, ProgressStepListener, SubmoduleEntry, SubmoduleProgress, SubmoduleUpdate,
+    list_submodules, reset_submodule_paths, update_submodules_after_operation,
 };
 pub use trampoline::{
     accounts::{

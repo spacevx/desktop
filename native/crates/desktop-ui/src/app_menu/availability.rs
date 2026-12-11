@@ -1,6 +1,8 @@
 use desktop_state::{AppState, ChangesFilterVisibility, RepositoryState, Tip};
 use gpui_kit::App;
 
+pub(crate) use self::stash::StashStatus;
+use super::definition::ItemDefinition;
 use crate::actions::Command;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -15,6 +17,9 @@ pub(crate) enum Rule {
     Pull,
     Fetch,
     TextInput,
+    DiscardAllChanges,
+    StashAllChanges,
+    ToggleStashedChanges,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -43,6 +48,7 @@ pub(crate) struct RepositoryStatus {
     pub(crate) tip: TipKind,
     pub(crate) has_remote: bool,
     pub(crate) is_network_action_in_progress: bool,
+    pub(crate) stash: StashStatus,
 }
 
 impl RepositoryStatus {
@@ -51,6 +57,7 @@ impl RepositoryStatus {
             tip: TipKind::of(repository.tip()),
             has_remote: repository.current_remote().is_some(),
             is_network_action_in_progress: repository.network_activity().is_some(),
+            stash: StashStatus::of(repository),
         }
     }
 }
@@ -138,9 +145,26 @@ impl MenuContext {
             Rule::Pull => self.network(|status| status.tip == TipKind::Published),
             Rule::Fetch => self.network(|status| status.has_remote),
             Rule::TextInput => self.text_commands.contains(&command),
+            Rule::DiscardAllChanges => self.stash(|stash| stash.has_changes),
+            Rule::StashAllChanges => self.stash(|stash| stash.can_stash),
+            Rule::ToggleStashedChanges => {
+                self.stash(|stash| stash.presence != stash::StashPresence::Absent)
+            }
         }
+    }
+
+    fn stash(&self, is_possible: impl FnOnce(StashStatus) -> bool) -> bool {
+        self.repository()
+            .is_some_and(|status| is_possible(status.stash))
+    }
+
+    pub(crate) fn label(&self, item: &ItemDefinition) -> &'static str {
+        self.repository().map_or(item.label, |status| {
+            status.stash.label(item.command, item.label)
+        })
     }
 }
 
+mod stash;
 #[cfg(test)]
 mod tests;

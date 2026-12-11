@@ -6,7 +6,7 @@ use gpui_kit::{
 };
 
 use crate::{
-    changes::ChangesSidebar,
+    changes::{ChangesSidebar, StashPane},
     diff::ChangesPane,
     history::{HistoryPane, HistorySidebar},
 };
@@ -33,6 +33,7 @@ pub(crate) struct RepositoryView {
     repository: Entity<RepositoryState>,
     changes_sidebar: Entity<ChangesSidebar>,
     changes_pane: Entity<ChangesPane>,
+    stash_pane: Entity<StashPane>,
     history_sidebar: Entity<HistorySidebar>,
     history_pane: Entity<HistoryPane>,
     _subscriptions: [Subscription; 2],
@@ -48,6 +49,7 @@ impl RepositoryView {
         Self {
             changes_sidebar: cx.new(|cx| ChangesSidebar::new(repository.clone(), window, cx)),
             changes_pane: cx.new(|cx| ChangesPane::new(repository.clone(), window, cx)),
+            stash_pane: cx.new(|cx| StashPane::new(repository.clone(), cx)),
             history_sidebar: cx.new(|cx| HistorySidebar::new(repository.clone(), window, cx)),
             history_pane: cx.new(|cx| HistoryPane::new(repository.clone(), window, cx)),
             _subscriptions: [
@@ -120,7 +122,9 @@ impl Render for RepositoryView {
         let maximum = available.max(layout::SIDEBAR_MINIMUM_WIDTH);
         let width = stored_width.clamp(layout::SIDEBAR_MINIMUM_WIDTH, maximum);
         let content = div().flex().flex_col().flex_1().min_w_0().h_full();
+        let is_stash_shown = self.repository.read(cx).stash().is_shown();
         let content = match selected {
+            RepositorySection::Changes if is_stash_shown => content.child(self.stash_pane.clone()),
             RepositorySection::Changes => content.child(self.changes_pane.clone()),
             RepositorySection::History => content.child(self.history_pane.clone()),
         };
