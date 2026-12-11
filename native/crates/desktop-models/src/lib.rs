@@ -8,9 +8,11 @@ mod github_repository;
 mod identifiers;
 mod manual_conflict_resolution;
 mod progress;
+mod rebase;
 mod remote;
 mod repository;
 mod status;
+mod status_result;
 
 pub use branch::{
     AheadBehind, Branch, BranchKind, CompareResult, StartPoint, TrackingBranch,
@@ -30,6 +32,7 @@ pub use progress::{
     CheckoutProgress, CloneProgress, FetchProgress, MultiCommitOperationProgress, Progress,
     ProgressStep, PullProgress, PushProgress, RevertProgress,
 };
+pub use rebase::RebaseInternalState;
 pub use remote::{FORKED_REMOTE_PREFIX, Remote, fork_pull_request_remote_name};
 pub use repository::{
     AccountIdentity, ForkContributionTarget, LocalRepositoryState, Repository, WorkflowPreferences,
@@ -39,3 +42,4 @@ pub use status::{
     GitStatusEntry, IndexState, OrdinaryChange, SubmoduleStatus, UnmergedEntry,
     UnmergedEntrySummary,
 };
+pub use status_result::StatusResult;

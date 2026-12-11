@@ -282,3 +282,21 @@ pub(crate) fn manual_conflict(action: UnmergedEntrySummary) -> AppFileStatusDeta
         entry: UnmergedEntry::new(action, None),
     })
 }
+
+impl TestRepository {
+    pub(crate) fn git_allowing(&self, arguments: &[&str], exit_codes: &[i32]) -> GitOutput {
+        let mut success_exit_codes = vec![0];
+        success_exit_codes.extend_from_slice(exit_codes);
+        let command = GitCommand::new("test", self.path())
+            .args(arguments)
+            .success_exit_codes(&success_exit_codes);
+        block_on(git().run(command)).unwrap()
+    }
+
+    pub(crate) fn rev_parse(&self, revision: &str) -> String {
+        self.git(&["rev-parse", "--verify", revision])
+            .stdout_text()
+            .trim()
+            .to_owned()
+    }
+}
