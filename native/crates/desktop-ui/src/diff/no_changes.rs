@@ -301,7 +301,7 @@ mod tests {
                 Inline::Word(text) | Inline::Reference(text) => text.replace('\u{a0}', " "),
                 Inline::Key(key) => format!("[{key}]"),
                 Inline::Separator(text) => (*text).to_owned(),
-                Inline::Alert | Inline::Link { .. } | Inline::DisabledLink(_) => String::new(),
+                Inline::Alert | Inline::Link { .. } | Inline::PreferencesLink(..) => String::new(),
             })
             .collect()
     }

@@ -43,6 +43,7 @@ pub(crate) use self::{
     confirm_commit_filtered_changes::ConfirmCommitFilteredChangesDialog,
     create_repository::CreateRepositoryDialog,
     credentials::CredentialPopupView,
+    custom_integration_form::{CustomIntegrationEvent, CustomIntegrationForm},
     hooks_popup::HooksPopup,
     integration_popup::IntegrationPopupView,
     remove_repository::RemoveRepositoryDialog,

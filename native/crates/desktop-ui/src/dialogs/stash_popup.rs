@@ -56,7 +56,8 @@ impl StashPopup {
             | Popup::UnknownCoAuthors(_)
             | Popup::Integration(_)
             | Popup::Credentials(_)
-            | Popup::SignIn => Self::Unsupported,
+            | Popup::SignIn
+            | Popup::Preferences(_) => Self::Unsupported,
         }
     }
 

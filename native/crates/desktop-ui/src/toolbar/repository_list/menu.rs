@@ -122,8 +122,7 @@ fn remove(repository: &Repository, cx: &mut App) {
         if repository.is_missing {
             state.remove_repository(id, cx);
         } else {
-            let repository = Box::new(repository.clone());
-            state.show_popup(Popup::RemoveRepository { repository }, cx);
+            state.request_remove_repository(repository.clone(), cx);
         }
     });
 }

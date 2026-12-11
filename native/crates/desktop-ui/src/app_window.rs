@@ -30,7 +30,7 @@ struct AppWindow {
     cloning: Entity<CloningRepositoryView>,
     popups: Entity<PopupLayer>,
     repository: Option<ShownRepository>,
-    _subscriptions: [Subscription; 3],
+    _subscriptions: [Subscription; 4],
 }
 
 impl AppWindow {
@@ -47,6 +47,7 @@ impl AppWindow {
             _subscriptions: [
                 cx.observe_window_activation(window, Self::window_activation_changed),
                 cx.observe_window_bounds(window, |_, _, cx| cx.notify()),
+                cx.observe_window_appearance(window, |_, _, cx| crate::apply_theme(cx)),
                 cx.observe_in(&app_state, window, |this, _, window, cx| {
                     this.show_selected_repository(window, cx);
                     cx.notify();

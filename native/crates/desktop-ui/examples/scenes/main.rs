@@ -16,6 +16,7 @@ mod hooks_scenes;
 mod image_scenes;
 mod integrations_scenes;
 mod merge_scenes;
+mod preferences_scenes;
 mod rebase_scenes;
 mod recent_scenes;
 mod release_scenes;
@@ -138,7 +139,8 @@ fn apply_feature_scene(name: &str, state: &mut AppState, cx: &mut Context<'_, Ap
         || integrations_scenes::apply(name, state, cx)
         || release_scenes::apply(name, state, cx)
         || credentials_scenes::apply(name, state, cx)
-        || accounts_scenes::apply(name, state, cx);
+        || accounts_scenes::apply(name, state, cx)
+        || preferences_scenes::apply(name, state, cx);
     if !is_applied {
         diff_scenes::apply(name, state, cx);
     }

@@ -7,8 +7,8 @@ use gpui_kit::Entity;
 
 use crate::{
     BranchPopup, CommitPopup, CredentialPopup, DiscardRequest, DiscardSelectionRequest,
-    ErrorNotice, HookFailedRequest, IntegrationPopup, OperationPopup, TerminalOutput,
-    UnknownCoAuthorsRequest, WorktreePopup,
+    ErrorNotice, HookFailedRequest, IntegrationPopup, OperationPopup, PreferencesTab,
+    TerminalOutput, UnknownCoAuthorsRequest, WorktreePopup,
 };
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -51,4 +51,5 @@ pub enum Popup {
     Integration(Box<IntegrationPopup>),
     Credentials(Box<CredentialPopup>),
     SignIn,
+    Preferences(PreferencesTab),
 }

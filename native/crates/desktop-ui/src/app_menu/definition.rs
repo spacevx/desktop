@@ -86,7 +86,12 @@ const FILE: &[EntryDefinition] = &[
         Rule::WithoutPopup,
     ),
     SEPARATOR,
-    unported("&Options…", Command::ShowPreferences, "CmdOrCtrl+,"),
+    item(
+        "&Options…",
+        Command::ShowPreferences,
+        "CmdOrCtrl+,",
+        Rule::WithoutPopup,
+    ),
     SEPARATOR,
     item("E&xit", Command::Quit, "Alt+F4", Rule::Always),
 ];

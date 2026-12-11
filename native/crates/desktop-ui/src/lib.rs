@@ -13,6 +13,7 @@ mod history;
 mod integrations;
 mod multi_commit_operation;
 mod popups;
+mod preferences;
 mod repository;
 mod rich_text;
 mod sign_in;
@@ -22,6 +23,7 @@ mod window;
 
 pub use accounts::AccountsSettings;
 pub use app_window::open_main_window;
+pub use preferences::apply_theme;
 
 pub fn init(cx: &mut gpui_kit::App) {
     app_menu::init(cx);
@@ -30,5 +32,6 @@ pub fn init(cx: &mut gpui_kit::App) {
     diff::init(cx);
     history::init(cx);
     popups::init(cx);
+    preferences::init(cx);
     terminal::init(cx);
 }

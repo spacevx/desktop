@@ -64,6 +64,7 @@ mod repository_groups;
 mod repository_paths;
 mod repository_state;
 mod services;
+mod settings;
 mod sign_in;
 mod snapshot;
 mod stash_operations;
@@ -306,6 +307,15 @@ pub use repository_state::{
     RepositoryEvent, RepositorySection, RepositoryState, SelectionConfirmation, StashOperation,
 };
 pub use services::{Services, Storage};
+pub use settings::{
+    AccessibilityPreferences, AdvancedPreferences, AppearancePreferences, ApplicationTheme,
+    CONFIGURE_CUSTOM_SHELL_LABEL, DATE_FORMATS, DEFAULT_DATE_FORMAT, DEFAULT_NUMBER_FORMAT,
+    DEFAULT_TAB_SIZE, DEFAULT_TIME_FORMAT, FormatOption, FormattingPreferences, GitPreferences,
+    GitPreferencesError, GitTab, HookPreferences, HookShell, INVALID_GIT_AUTHOR_NAME_MESSAGE,
+    IntegrationChoice, NUMBER_FORMATS, NumberFormat, Preferences, PreferencesTab,
+    PromptPreferences, Settings, TAB_SIZES, TIME_FORMATS, author_name_problem,
+    config_lock_file_path, is_valid_git_author_name, load_git_preferences, save_git_preferences,
+};
 pub use sign_in::{
     AuthenticationStep, CallbackOutcome, CodeExchange, SignInFlow, SignInState, SignInStore,
     authenticate_with_code,

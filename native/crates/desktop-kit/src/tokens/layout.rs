@@ -9,6 +9,7 @@ pub const TAB_SELECTION_THICKNESS: Pixels = px(3.0);
 pub const TAB_FOCUS_RING_INSET: Pixels = px(4.0);
 pub const SWITCH_FOCUS_RING_OFFSET: Pixels = px(3.0);
 pub const VERTICAL_TAB_MINIMUM_WIDTH: Pixels = px(150.0);
+pub const VERTICAL_TAB_ICON_HEIGHT: u16 = 16;
 pub const VERTICAL_TAB_ICON_COLOR: Rgba = opaque(0x6a, 0x73, 0x7d);
 pub const TAB_COUNTER_RADIUS: Pixels = px(20.0);
 pub const TAB_COUNTER_PADDING_X: Pixels = px(5.0);

@@ -1,4 +1,4 @@
-use desktop_state::{Integrations, RepositoryState, open_in_editor_label};
+use desktop_state::{Integrations, PreferencesTab, RepositoryState, open_in_editor_label};
 use gpui_kit::{App, Entity};
 
 use super::{CONTROL, SHIFT};
@@ -18,7 +18,7 @@ pub(super) fn editor_text(editor: Option<&str>) -> ActionText {
         description: Some(
             InlineBuilder::default()
                 .text("Select your editor in ")
-                .disabled_link(OPTIONS_LABEL)
+                .preferences_link(OPTIONS_LABEL, PreferencesTab::Integrations)
                 .build(),
         ),
         discoverability: InlineBuilder::default()
@@ -57,6 +57,8 @@ pub(super) fn editor_row(
 
 #[cfg(test)]
 mod tests {
+    use desktop_state::PreferencesTab;
+
     use super::editor_text;
     use crate::diff::inline::Inline;
 
@@ -67,7 +69,10 @@ mod tests {
         assert_eq!(editor_text(None).button.as_ref(), "Open in external editor");
         assert_eq!(
             text.description.as_deref().and_then(<[Inline]>::last),
-            Some(&Inline::DisabledLink("Options".into()))
+            Some(&Inline::PreferencesLink(
+                "Options".into(),
+                PreferencesTab::Integrations
+            ))
         );
         assert_eq!(
             text.discoverability.as_ref().last(),

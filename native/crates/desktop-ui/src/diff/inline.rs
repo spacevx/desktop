@@ -1,11 +1,12 @@
 use std::rc::Rc;
 
 use desktop_kit::{
-    Availability, LinkButton, Theme,
+    LinkButton, Theme,
     icons::{icon, octicons},
     style::KitStyled,
     tokens::{Tokens, diff as metrics, typography},
 };
+use desktop_state::{AppState, PreferencesTab};
 use gpui_kit::{
     AnyElement, App, ElementId, InteractiveElement, IntoElement, ParentElement, RenderOnce,
     SharedString, Styled, Window, div, relative,
@@ -25,7 +26,7 @@ pub(super) enum Inline {
         label: SharedString,
         uri: SharedString,
     },
-    DisabledLink(SharedString),
+    PreferencesLink(SharedString, PreferencesTab),
 }
 
 #[derive(Default)]
@@ -70,9 +71,11 @@ impl InlineBuilder {
         self
     }
 
-    pub(super) fn disabled_link(mut self, label: &'static str) -> Self {
-        self.items
-            .push(Inline::DisabledLink(SharedString::new_static(label)));
+    pub(super) fn preferences_link(mut self, label: &'static str, tab: PreferencesTab) -> Self {
+        self.items.push(Inline::PreferencesLink(
+            SharedString::new_static(label),
+            tab,
+        ));
         self
     }
 
@@ -138,9 +141,14 @@ pub(super) fn item(index: usize, inline: &Inline, tokens: &Tokens) -> AnyElement
         Inline::Link { label, uri } => LinkButton::new(("inline-link", index), label.clone())
             .uri(uri.clone())
             .into_any_element(),
-        Inline::DisabledLink(label) => LinkButton::new(("inline-link", index), label.clone())
-            .availability(Availability::Disabled)
-            .into_any_element(),
+        Inline::PreferencesLink(label, tab) => {
+            let tab = *tab;
+            LinkButton::new(("inline-link", index), label.clone())
+                .on_click(move |_, _, cx| {
+                    AppState::global(cx).update(cx, |state, cx| state.show_preferences(tab, cx));
+                })
+                .into_any_element()
+        }
     }
 }
 

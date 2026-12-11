@@ -6,9 +6,9 @@ use gpui_kit::{AppContext, Context, Task};
 
 use super::{RepositoryEvent, RepositorySection, RepositoryState};
 use crate::{
-    CheckoutContext, CheckoutDecision, Popup, StashFileRequest, StashState, StrategicCheckout, Tip,
-    UncommittedChangesStrategy, can_stash_all_changes, checkout_decision, load_branch_stash,
-    load_stashed_file_diff, stash_and_drop_previous_entry, untracked_files,
+    CheckoutContext, CheckoutDecision, Popup, Settings, StashFileRequest, StashState,
+    StrategicCheckout, Tip, UncommittedChangesStrategy, can_stash_all_changes, checkout_decision,
+    load_branch_stash, load_stashed_file_diff, stash_and_drop_previous_entry, untracked_files,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -274,7 +274,7 @@ impl RepositoryState {
             has_changes: !files.is_empty(),
             has_stash: self.stash.state.entry().is_some(),
             explicit,
-            default: UncommittedChangesStrategy::default(),
+            default: Settings::current(cx).prompts.uncommitted_changes,
         };
         let strategy = match checkout_decision(&branch, context) {
             CheckoutDecision::AlreadyCheckedOut => return,

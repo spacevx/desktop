@@ -19,6 +19,7 @@ pub mod integrations;
 pub mod layout;
 pub mod merge;
 pub mod motion;
+pub mod preferences;
 pub mod rebase;
 pub mod recent;
 pub mod release;

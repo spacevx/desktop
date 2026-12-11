@@ -12,6 +12,7 @@ use crate::dialogs::{
     IntegrationPopupView, PopupDialog, RemoveRepositoryDialog, StashPopup, WorktreePopupView,
 };
 use crate::multi_commit_operation::OperationPopupView;
+use crate::preferences::PreferencesDialog;
 use crate::sign_in::SignInDialog;
 
 enum PopupView {
@@ -31,6 +32,7 @@ enum PopupView {
     Integration(IntegrationPopupView),
     Credentials(CredentialPopupView),
     SignIn(Entity<SignInDialog>),
+    Preferences(Entity<PreferencesDialog>),
 }
 
 pub(crate) fn focus_default<T: PopupDialog>(view: &Entity<T>, window: &mut Window, cx: &mut App) {
@@ -114,6 +116,10 @@ impl PopupView {
                 Self::Credentials(CredentialPopupView::new(popup, window, cx))
             }
             Popup::SignIn => Self::SignIn(cx.new(|cx| SignInDialog::new(shown, window, cx))),
+            Popup::Preferences(tab) => {
+                let tab = *tab;
+                Self::Preferences(cx.new(|cx| PreferencesDialog::new(shown, tab, window, cx)))
+            }
         }
     }
 
@@ -135,6 +141,7 @@ impl PopupView {
             Self::Integration(view) => view.element(),
             Self::Credentials(view) => view.element(),
             Self::SignIn(view) => view.clone().into_any_element(),
+            Self::Preferences(view) => view.clone().into_any_element(),
         }
     }
 
@@ -156,6 +163,7 @@ impl PopupView {
             Self::Integration(view) => view.focus_default(window, cx),
             Self::Credentials(view) => view.focus_default(window, cx),
             Self::SignIn(view) => focus_default(view, window, cx),
+            Self::Preferences(view) => focus_default(view, window, cx),
         }
     }
 
@@ -177,6 +185,7 @@ impl PopupView {
             Self::Integration(view) => view.mark_closed(cx),
             Self::Credentials(view) => view.mark_closed(cx),
             Self::SignIn(view) => mark_closed(view, cx),
+            Self::Preferences(view) => mark_closed(view, cx),
         }
     }
 }

@@ -94,6 +94,7 @@ fn main() -> ExitCode {
         let accounts = AccountsStore::install(AccountsEnvironment::system(), cx);
         share_accounts_with_git(&accounts, cx);
         desktop_ui::init(cx);
+        desktop_ui::apply_theme(cx);
         cx.on_window_closed(|cx, _| {
             if cx.windows().is_empty() {
                 cx.quit();

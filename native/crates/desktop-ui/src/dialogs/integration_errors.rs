@@ -1,14 +1,23 @@
-use desktop_kit::{
-    Availability, CancelButton, DialogKind, OkCancelButtonGroup, tokens::integrations as metrics,
+use desktop_kit::{CancelButton, DialogKind, OkCancelButtonGroup, tokens::integrations as metrics};
+use desktop_state::{
+    AppState, EditorErrorSuggestion, Popup, PreferencesTab, SUGGESTED_EDITOR_NAME,
+    SUGGESTED_EDITOR_URL,
 };
-use desktop_state::{EditorErrorSuggestion, Popup, SUGGESTED_EDITOR_NAME, SUGGESTED_EDITOR_URL};
 use gpui_kit::{
-    ClickEvent, Context, FocusHandle, IntoElement, ParentElement, Render, SharedString, Window, div,
+    App, ClickEvent, Context, FocusHandle, IntoElement, ParentElement, Render, SharedString,
+    Window, div,
 };
 
 use super::{DialogShell, PopupDialog};
 
 const OPEN_OPTIONS_LABEL: &str = "Open options";
+
+fn open_options(shell: &DialogShell, cx: &mut App) {
+    shell.dismiss(cx);
+    AppState::global(cx).update(cx, |state, cx| {
+        state.show_preferences(PreferencesTab::Integrations, cx);
+    });
+}
 
 pub(crate) struct EditorErrorDialog {
     shell: DialogShell,
@@ -41,7 +50,9 @@ impl EditorErrorDialog {
             EditorErrorSuggestion::Preferences => group
                 .ok_text("Close")
                 .cancel_text(OPEN_OPTIONS_LABEL)
-                .cancel_availability(Availability::Disabled),
+                .on_cancel(cx.listener(|this, _: &ClickEvent, _, cx| {
+                    open_options(&this.shell, cx);
+                })),
             EditorErrorSuggestion::DefaultEditor => group
                 .ok_text("Close")
                 .cancel_text(format!("Download {SUGGESTED_EDITOR_NAME}"))
@@ -102,11 +113,13 @@ impl PopupDialog for ShellErrorDialog {
 }
 
 impl Render for ShellErrorDialog {
-    fn render(&mut self, _window: &mut Window, _cx: &mut Context<'_, Self>) -> impl IntoElement {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<'_, Self>) -> impl IntoElement {
         let footer = OkCancelButtonGroup::new()
             .ok_text("Close")
             .cancel_text(OPEN_OPTIONS_LABEL)
-            .cancel_availability(Availability::Disabled)
+            .on_cancel(cx.listener(|this, _: &ClickEvent, _, cx| {
+                open_options(&this.shell, cx);
+            }))
             .default_focus(&self.ok_focus)
             .on_ok(self.shell.cancellation());
         self.shell

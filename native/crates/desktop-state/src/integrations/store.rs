@@ -123,7 +123,7 @@ impl Integrations {
         })
     }
 
-    fn detected_shells(&self, cx: &mut Context<'_, Self>) -> Task<Arc<[FoundShell]>> {
+    pub fn detected_shells(&self, cx: &mut Context<'_, Self>) -> Task<Arc<[FoundShell]>> {
         if let Some(shells) = &self.shells {
             return Task::ready(Arc::clone(shells));
         }

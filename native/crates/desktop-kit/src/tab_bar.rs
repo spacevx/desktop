@@ -8,6 +8,7 @@ use gpui_kit::{
 
 use crate::{
     Theme,
+    icons::{IconSymbol, icon},
     style::{RingOffset, focus_ring},
     tokens::{Tokens, layout},
 };
@@ -25,6 +26,7 @@ pub enum TabBarKind {
 struct TabEntry {
     label: SharedString,
     counter: Option<SharedString>,
+    icon: Option<IconSymbol>,
 }
 
 impl TabEntry {
@@ -73,6 +75,17 @@ impl TabBar {
         self.tabs.push(TabEntry {
             label: label.into(),
             counter: None,
+            icon: None,
+        });
+        self
+    }
+
+    #[must_use]
+    pub fn tab_with_icon(mut self, symbol: IconSymbol, label: impl Into<SharedString>) -> Self {
+        self.tabs.push(TabEntry {
+            label: label.into(),
+            counter: None,
+            icon: Some(symbol),
         });
         self
     }
@@ -86,6 +99,7 @@ impl TabBar {
         self.tabs.push(TabEntry {
             label: label.into(),
             counter: Some(counter.into()),
+            icon: None,
         });
         self
     }
@@ -187,12 +201,34 @@ fn counter_badge(counter: SharedString, tokens: &Tokens) -> impl IntoElement {
         .child(counter)
 }
 
+fn tab_icon(symbol: IconSymbol, slot: Slot, tokens: &Tokens) -> impl IntoElement {
+    let color = if slot.is_selected {
+        tokens.box_selected_active_text_color
+    } else {
+        layout::VERTICAL_TAB_ICON_COLOR
+    };
+    icon(symbol, layout::VERTICAL_TAB_ICON_HEIGHT)
+        .flex_none()
+        .mr(tokens.spacing)
+        .text_color(color)
+}
+
 fn separator(tokens: &Tokens) -> AnyElement {
     div()
         .flex_none()
         .w(px(1.0))
         .bg(tokens.box_border_color)
         .into_any_element()
+}
+
+fn with_content(tab: base::Tab, entry: TabEntry, slot: Slot, tokens: &Tokens) -> base::Tab {
+    tab.when_some(entry.icon, |tab, symbol| {
+        tab.child(tab_icon(symbol, slot, tokens))
+    })
+    .child(entry.label)
+    .when_some(entry.counter, |tab, counter| {
+        tab.child(counter_badge(counter, tokens))
+    })
 }
 
 impl RenderOnce for TabBar {
@@ -217,11 +253,8 @@ impl RenderOnce for TabBar {
                 .text_color(tokens.text_color)
                 .when_some(self.on_tab_clicked.clone(), |tab, handler| {
                     tab.on_click(move |_event, window, cx| handler(index, window, cx))
-                })
-                .child(entry.label)
-                .when_some(entry.counter, |tab, counter| {
-                    tab.child(counter_badge(counter, tokens))
                 });
+            let tab = with_content(tab, entry, slot, tokens);
             let tab = match kind {
                 TabBarKind::Tabs => tabs_item(tab, slot, tokens),
                 TabBarKind::Switch => pill_item(tab, tokens).flex_1().justify_center(),

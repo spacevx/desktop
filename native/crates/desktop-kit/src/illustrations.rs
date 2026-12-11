@@ -113,6 +113,20 @@ pub const WELCOME_LEFT_BOTTOM: Illustration = Illustration::new(
     include_bytes!("../assets/illustrations/welcome-illustration-left-bottom.svg"),
 );
 
+pub const THEME_LIGHT: Illustration = Illustration::new(
+    "ghd-light",
+    228.0,
+    120.0,
+    include_bytes!("../assets/illustrations/ghd-light.svg"),
+);
+
+pub const THEME_DARK: Illustration = Illustration::new(
+    "ghd-dark",
+    228.0,
+    120.0,
+    include_bytes!("../assets/illustrations/ghd-dark.svg"),
+);
+
 enum IllustrationLoader {}
 
 impl Asset for IllustrationLoader {
@@ -147,7 +161,7 @@ mod tests {
 
     use super::{
         EMPTY_NO_BRANCHES, EMPTY_NO_COMMIT, EMPTY_NO_FILE_SELECTED, MULTIPLE_FILES_SELECTED,
-        PAPER_STACK, UFO_ALERT, WELCOME_LEFT_BOTTOM, WELCOME_LEFT_TOP,
+        PAPER_STACK, THEME_DARK, THEME_LIGHT, UFO_ALERT, WELCOME_LEFT_BOTTOM, WELCOME_LEFT_TOP,
     };
 
     #[test]
@@ -158,6 +172,8 @@ mod tests {
             EMPTY_NO_FILE_SELECTED,
             MULTIPLE_FILES_SELECTED,
             PAPER_STACK,
+            THEME_DARK,
+            THEME_LIGHT,
             UFO_ALERT,
             WELCOME_LEFT_TOP,
             WELCOME_LEFT_BOTTOM,

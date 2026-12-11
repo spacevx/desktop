@@ -12,6 +12,6 @@ pub use self::{
         HookCallbacks, HookFailure, HookFailureHandler, HookFailureResolution, HookProgress,
         HookProgressListener, HookStatus,
     },
-    interception::{HookInterception, run_with_hooks},
+    interception::{HookEnvironmentOptions, HookInterception, run_with_hooks},
     repository_hooks::get_repository_hooks,
 };

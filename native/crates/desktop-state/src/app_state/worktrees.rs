@@ -19,7 +19,7 @@ type SwitchWork = (Task<Result<WorktreeChange, StateError>>, Vec<WorktreeEntry>)
 const CONFIRM_WORKTREE_REMOVAL_KEY: &str = "confirmWorktreeRemoval";
 const BUSY_RENAME: &str = "The worktree cannot be renamed while an operation is in progress. Please try again once it has finished.";
 
-fn is_asking_before_removal(storage: &Storage) -> bool {
+pub(super) fn is_asking_before_removal(storage: &Storage) -> bool {
     storage
         .run(|database| preferences::get_boolean(database, CONFIRM_WORKTREE_REMOVAL_KEY))
         .unwrap_or_else(|error| {

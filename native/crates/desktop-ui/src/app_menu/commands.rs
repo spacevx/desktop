@@ -6,15 +6,15 @@ mod rebase;
 mod stash;
 mod worktrees;
 
-use desktop_state::{AppState, Foldout, Popup, RepositorySection, RepositoryState};
+use desktop_state::{AppState, Foldout, Popup, PreferencesTab, RepositorySection, RepositoryState};
 use gpui_kit::{App, Context, KeyBinding};
 
 use super::{availability::MenuContext, definition};
 use crate::actions::{
     AddLocalRepository, CloneRepository, Command, ContactSupport, Fetch, GoToCommitMessage,
     MenuAction, NewRepository, Pull, Push, Quit, RemoveRepository, ReportIssue, ShowBranchesList,
-    ShowChanges, ShowHistory, ShowInExplorer, ShowKeyboardShortcuts, ShowRepositoryList,
-    ShowUserGuides, ToggleChangesFilter, ToggleFullScreen,
+    ShowChanges, ShowHistory, ShowInExplorer, ShowKeyboardShortcuts, ShowPreferences,
+    ShowRepositoryList, ShowUserGuides, ToggleChangesFilter, ToggleFullScreen,
 };
 
 const REPORT_ISSUE_URL: &str = "https://github.com/desktop/desktop/issues/new/choose";
@@ -101,8 +101,10 @@ fn run_network_operation(operation: NetworkOperation, cx: &mut App) {
 fn confirm_repository_removal(cx: &mut App) {
     let selected = AppState::global(cx).read(cx).selected_repository().cloned();
     if let Some(selected) = selected {
-        let repository = Box::new(selected.read(cx).repository().clone());
-        show_popup(Popup::RemoveRepository { repository }, cx);
+        let repository = selected.read(cx).repository().clone();
+        AppState::global(cx).update(cx, |state, cx| {
+            state.request_remove_repository(repository, cx);
+        });
     }
 }
 
@@ -139,6 +141,9 @@ fn register_application_commands(cx: &mut App) {
     });
     on::<CloneRepository>(cx, |cx| {
         show_popup(Popup::CloneRepository { url: None }, cx);
+    });
+    on::<ShowPreferences>(cx, |cx| {
+        show_popup(Popup::Preferences(PreferencesTab::default()), cx);
     });
     on::<Quit>(cx, |cx| cx.quit());
     on::<ToggleFullScreen>(cx, toggle_full_screen);

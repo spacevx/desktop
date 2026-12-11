@@ -22,6 +22,7 @@ pub enum SelectEvent {
 
 pub struct Select {
     label: Option<SharedString>,
+    accessibility_label: Option<SharedString>,
     options: Vec<SharedString>,
     selected_index: Option<usize>,
     highlighted_index: Option<usize>,
@@ -45,6 +46,7 @@ impl Select {
         let blur = cx.on_blur(&focus, window, |this, _window, cx| this.close(cx));
         Self {
             label: None,
+            accessibility_label: None,
             options,
             selected_index,
             highlighted_index: None,
@@ -58,6 +60,27 @@ impl Select {
 
     pub fn set_label(&mut self, label: impl Into<SharedString>, cx: &mut Context<'_, Self>) {
         self.label = Some(label.into());
+        cx.notify();
+    }
+
+    pub fn set_accessibility_label(
+        &mut self,
+        label: impl Into<SharedString>,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.accessibility_label = Some(label.into());
+        cx.notify();
+    }
+
+    pub fn set_options(
+        &mut self,
+        options: Vec<SharedString>,
+        selected_index: Option<usize>,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.options = options;
+        self.selected_index = selected_index;
+        self.highlighted_index = None;
         cx.notify();
     }
 
@@ -205,9 +228,12 @@ impl Select {
             .role(Role::ComboBox)
             .aria_expanded(self.is_open)
             .aria_value(text.clone())
-            .when_some(self.label.clone(), |trigger, label| {
-                trigger.aria_label(label)
-            })
+            .when_some(
+                self.label
+                    .clone()
+                    .or_else(|| self.accessibility_label.clone()),
+                StatefulInteractiveElement::aria_label,
+            )
             .track_focus(&self.focus)
             .on_mouse_down(
                 MouseButton::Left,

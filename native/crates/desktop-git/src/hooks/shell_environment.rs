@@ -143,6 +143,10 @@ impl ShellEnvironmentCache {
         Ok(environment)
     }
 
+    pub(crate) fn forget(&self) {
+        *self.last.lock().unwrap_or_else(PoisonError::into_inner) = None;
+    }
+
     fn cached(&self) -> Option<(PathBuf, ShellEnvironment)> {
         self.last
             .lock()

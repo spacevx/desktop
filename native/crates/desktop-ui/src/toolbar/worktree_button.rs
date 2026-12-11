@@ -1,8 +1,6 @@
 use desktop_kit::{icons::octicons, tokens::worktrees as metrics};
 use desktop_models::WorktreeEntry;
-use desktop_state::{
-    Foldout, WorktreeDropdown, WorktreeDropdownVisibility, current_worktree, worktree_dropdown,
-};
+use desktop_state::{Foldout, Settings, WorktreeDropdown, current_worktree, worktree_dropdown};
 use gpui_kit::{
     AnyElement, App, InteractiveElement, IntoElement, MouseButton, ParentElement, Pixels,
     SharedString, Styled, div, px,
@@ -41,7 +39,7 @@ impl Toolbar {
             return false;
         }
         let count = shown.state.read(cx).worktrees().len();
-        let visibility = WorktreeDropdownVisibility::default();
+        let visibility = Settings::current(cx).appearance.worktree_list;
         worktree_dropdown(count, app_state.foldout(), visibility) == WorktreeDropdown::Shown
     }
 

@@ -124,8 +124,9 @@ pub use for_each_ref::{get_branches, get_branches_differing_from_upstream};
 pub use format_commit_message::format_commit_message;
 pub use history_authors::get_history_authors;
 pub use hooks::{
-    HookCallbacks, HookFailure, HookFailureHandler, HookFailureResolution, HookInterception,
-    HookProgress, HookProgressListener, HookStatus, get_repository_hooks, run_with_hooks,
+    HookCallbacks, HookEnvironmentOptions, HookFailure, HookFailureHandler, HookFailureResolution,
+    HookInterception, HookProgress, HookProgressListener, HookStatus, get_repository_hooks,
+    run_with_hooks,
 };
 pub use init::init_git_repository;
 pub use interactive_rebase::{

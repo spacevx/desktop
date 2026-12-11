@@ -3,6 +3,7 @@ use std::{
     fmt,
     net::Ipv4Addr,
     path::{Path, PathBuf},
+    sync::{Mutex, PoisonError},
 };
 
 use async_net::TcpListener;
@@ -26,10 +27,26 @@ const TOKEN_VARIABLE: &str = "PROCESS_PROXY_TOKEN";
 const DIRECTORY_PREFIX: &str = "desktop-git-hooks-";
 const MAXIMUM_ACCEPT_FAILURES: usize = 16;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct HookEnvironmentOptions {
+    pub is_enabled: bool,
+    pub is_cached: bool,
+}
+
+impl Default for HookEnvironmentOptions {
+    fn default() -> Self {
+        Self {
+            is_enabled: true,
+            is_cached: true,
+        }
+    }
+}
+
 pub struct HookInterception {
     proxy_executable: PathBuf,
     printenvz_executable: PathBuf,
     shell_environment: ShellEnvironmentCache,
+    options: Mutex<HookEnvironmentOptions>,
 }
 
 impl fmt::Debug for HookInterception {
@@ -48,6 +65,18 @@ impl HookInterception {
             proxy_executable,
             printenvz_executable,
             shell_environment: ShellEnvironmentCache::default(),
+            options: Mutex::new(HookEnvironmentOptions::default()),
+        }
+    }
+
+    pub fn options(&self) -> HookEnvironmentOptions {
+        *self.options.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub fn set_options(&self, options: HookEnvironmentOptions) {
+        *self.options.lock().unwrap_or_else(PoisonError::into_inner) = options;
+        if !options.is_cached {
+            self.shell_environment.forget();
         }
     }
 
@@ -142,12 +171,18 @@ pub async fn run_with_hooks(
     intercepted: &[&str],
     callbacks: &HookCallbacks,
 ) -> Result<GitOutput, GitError> {
-    let Some(interception) = git.hook_interception() else {
+    let Some(interception) = git
+        .hook_interception()
+        .filter(|interception| interception.options().is_enabled)
+    else {
         return git.run(command).await;
     };
     let hooks = get_repository_hooks(git, &command.path, intercepted).await;
     if hooks.is_empty() {
         return git.run(command).await;
+    }
+    if !interception.options().is_cached {
+        interception.shell_environment.forget();
     }
     let directory = HooksDirectory::create(&interception.proxy_executable, &hooks).await?;
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))

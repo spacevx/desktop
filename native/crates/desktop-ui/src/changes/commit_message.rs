@@ -1,7 +1,7 @@
 use desktop_kit::{Avatar, TextArea, TextBox, Theme, hide_tooltip, tokens::changes as layout};
 use desktop_state::{
     CommitBlocker, CommitForm, CommitMessage, CommitMode, RepositoryEvent, RepositoryState,
-    commit_progress_text,
+    Settings, commit_progress_text,
 };
 use gpui_kit::{
     AppContext, Context, Entity, InteractiveElement, IntoElement, MouseButton, ParentElement,
@@ -190,7 +190,8 @@ impl CommitMessageView {
         let open_menu = cx.listener(|this, _event, window, cx| this.open_toggle_menu(window, cx));
         let summary =
             TextBox::new("commit-summary", &self.summary).accessibility_label(SUMMARY_LABEL);
-        let is_hinting = form.is_summary_too_long();
+        let is_hinting =
+            form.is_summary_too_long() && Settings::current(cx).prompts.shows_commit_length_warning;
         div()
             .relative()
             .flex()

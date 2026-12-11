@@ -5,6 +5,7 @@ mod dialogs;
 mod force_push;
 mod interface;
 mod operations;
+mod preferences;
 mod repositories;
 mod worktrees;
 
@@ -20,8 +21,8 @@ pub use self::{
 
 use crate::{
     Banner, Confirmations, DiffOptions, Foldout, Integrations, Popup, RepositoryState, Services,
-    StateError, Storage, last_selected_repository_id, load_confirmations, load_repositories,
-    remember_selected_repository,
+    Settings, StateError, Storage, last_selected_repository_id, load_confirmations,
+    load_repositories, remember_selected_repository,
 };
 
 pub const DEFAULT_SIDEBAR_WIDTH: f32 = 250.0;
@@ -67,6 +68,7 @@ impl AppState {
     pub fn install(cx: &mut App) -> Entity<Self> {
         DiffOptions::install(cx);
         Integrations::install(cx);
+        Settings::install(cx);
         let services = Services::get(cx);
         let state = cx.new(|cx| {
             let mut state = Self::load(services);

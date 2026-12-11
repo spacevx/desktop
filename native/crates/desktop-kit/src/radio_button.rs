@@ -1,6 +1,6 @@
 use gpui_kit::{
-    App, Axis, Div, ElementId, InteractiveElement, IntoElement, ParentElement, RenderOnce,
-    SharedString, Styled, Window, base, div, prelude::FluentBuilder, px,
+    AnyElement, App, Axis, Div, ElementId, InteractiveElement, IntoElement, ParentElement,
+    RenderOnce, SharedString, Styled, Window, base, div, prelude::FluentBuilder, px,
 };
 
 use crate::{
@@ -32,6 +32,7 @@ pub struct RadioButton {
     availability: Availability,
     position: Option<(usize, usize)>,
     on_select: Option<SelectHandler>,
+    preview: Option<AnyElement>,
 }
 
 impl RadioButton {
@@ -44,7 +45,14 @@ impl RadioButton {
             availability: Availability::default(),
             position: None,
             on_select: None,
+            preview: None,
         }
+    }
+
+    #[must_use]
+    pub fn preview(mut self, preview: impl IntoElement) -> Self {
+        self.preview = Some(preview.into_any_element());
+        self
     }
 
     #[must_use]
@@ -120,6 +128,75 @@ fn description_line(description: SharedString, tokens: &Tokens) -> Div {
         .child(description)
 }
 
+struct CardParts {
+    preview: AnyElement,
+    mark: Div,
+    label: SharedString,
+    is_selected: bool,
+}
+
+fn preview_card(radio: base::Radio, parts: CardParts, tokens: &Tokens) -> base::Radio {
+    let CardParts {
+        preview,
+        mark,
+        label,
+        is_selected,
+    } = parts;
+    radio
+        .flex_col()
+        .w_full()
+        .overflow_hidden()
+        .pb(tokens.spacing_half)
+        .rounded(tokens.border_radius)
+        .bordered(tokens.base_border)
+        .when(is_selected, |radio| {
+            radio.border_color(tokens.box_selected_active_background_color)
+        })
+        .child(
+            div()
+                .w_full()
+                .mb(tokens.spacing_half)
+                .border_b(tokens.base_border.width)
+                .border_color(tokens.base_border.color)
+                .child(preview),
+        )
+        .child(
+            div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap(tokens.spacing_half)
+                .px(tokens.spacing)
+                .child(mark)
+                .child(label),
+        )
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Layout {
+    Inline,
+    Card,
+}
+
+fn wrapper(radio: base::Radio, description: Option<Div>, layout: Layout, tokens: &Tokens) -> Div {
+    let wrapper = div().flex().flex_col().items_start();
+    let wrapper = match layout {
+        Layout::Inline => wrapper,
+        Layout::Card => wrapper.flex_1().min_w_0().p(tokens.spacing_half),
+    };
+    wrapper.child(radio).children(description)
+}
+
+fn plain_row(radio: base::Radio, mark: Div, label: SharedString, tokens: &Tokens) -> base::Radio {
+    radio
+        .flex_row()
+        .items_center()
+        .gap(tokens.spacing_half)
+        .rounded(form::CHECKBOX_RADIUS)
+        .child(mark)
+        .child(label)
+}
+
 impl RenderOnce for RadioButton {
     fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
         let tokens = Theme::tokens(cx);
@@ -129,17 +206,17 @@ impl RenderOnce for RadioButton {
             .description
             .map(|description| description_line(description, tokens));
         let mark = indicator(self.selection, is_enabled, tokens, Theme::controls(cx));
-
+        let layout = if self.preview.is_some() {
+            Layout::Card
+        } else {
+            Layout::Inline
+        };
         let radio = base::Radio::new(self.id)
             .checked(is_selected)
             .disabled(!is_enabled)
             .accessibility_label(self.label.clone())
             .group(HOVER_GROUP)
             .flex()
-            .flex_row()
-            .items_center()
-            .gap(tokens.spacing_half)
-            .rounded(form::CHECKBOX_RADIUS)
             .focus_visible(|style| {
                 style.focus_ring(
                     tokens,
@@ -157,22 +234,28 @@ impl RenderOnce for RadioButton {
                         handler(window, cx);
                     }
                 })
-            })
-            .child(mark)
-            .child(self.label);
+            });
+        let radio = match self.preview {
+            Some(preview) => {
+                let parts = CardParts {
+                    preview,
+                    mark,
+                    label: self.label,
+                    is_selected,
+                };
+                preview_card(radio, parts, tokens)
+            }
+            None => plain_row(radio, mark, self.label, tokens),
+        };
 
-        div()
-            .flex()
-            .flex_col()
-            .items_start()
-            .child(radio)
-            .children(description)
+        wrapper(radio, description, layout, tokens)
     }
 }
 
 #[derive(IntoElement)]
 pub struct RadioGroup {
     id: ElementId,
+    axis: Axis,
     buttons: Vec<RadioButton>,
 }
 
@@ -180,8 +263,15 @@ impl RadioGroup {
     pub fn new(id: impl Into<ElementId>) -> Self {
         Self {
             id: id.into(),
+            axis: Axis::Vertical,
             buttons: Vec::new(),
         }
+    }
+
+    #[must_use]
+    pub const fn horizontal(mut self) -> Self {
+        self.axis = Axis::Horizontal;
+        self
     }
 
     #[must_use]
@@ -210,12 +300,14 @@ impl RenderOnce for RadioGroup {
             .enumerate()
             .map(|(index, button)| button.positioned(index + 1, size));
 
-        base::RadioGroup::new(self.id)
-            .axis(Axis::Vertical)
+        let group = base::RadioGroup::new(self.id)
+            .axis(self.axis)
             .flex()
-            .flex_col()
-            .gap(gap)
             .p(px(0.0))
-            .children(buttons)
+            .children(buttons);
+        match self.axis {
+            Axis::Vertical => group.flex_col().gap(gap),
+            Axis::Horizontal => group.flex_row(),
+        }
     }
 }
