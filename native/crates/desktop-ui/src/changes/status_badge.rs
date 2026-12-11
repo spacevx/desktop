@@ -6,7 +6,7 @@ use desktop_models::{AppFileStatus, AppFileStatusDetail, ConflictedFileStatus};
 use gpui_kit::Rgba;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum StatusBadge {
+pub(crate) enum StatusBadge {
     New,
     Modified,
     Deleted,
@@ -17,7 +17,7 @@ pub(super) enum StatusBadge {
 }
 
 impl StatusBadge {
-    pub(super) const fn of(status: &AppFileStatus) -> Self {
+    pub(crate) const fn of(status: &AppFileStatus) -> Self {
         match &status.detail {
             AppFileStatusDetail::New | AppFileStatusDetail::Untracked => Self::New,
             AppFileStatusDetail::Modified => Self::Modified,
@@ -34,7 +34,7 @@ impl StatusBadge {
         }
     }
 
-    pub(super) const fn label(self) -> &'static str {
+    pub(crate) const fn label(self) -> &'static str {
         match self {
             Self::New => "New",
             Self::Modified => "Modified",
@@ -46,7 +46,7 @@ impl StatusBadge {
         }
     }
 
-    pub(super) const fn icon(self) -> IconSymbol {
+    pub(crate) const fn icon(self) -> IconSymbol {
         match self {
             Self::New | Self::Copied => octicons::DIFF_ADDED,
             Self::Modified => octicons::DIFF_MODIFIED,
@@ -57,7 +57,7 @@ impl StatusBadge {
         }
     }
 
-    pub(super) const fn color(self, tokens: &Tokens) -> Rgba {
+    pub(crate) const fn color(self, tokens: &Tokens) -> Rgba {
         match self {
             Self::New | Self::Copied | Self::Resolved => tokens.color_new,
             Self::Modified => tokens.color_modified,

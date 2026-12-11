@@ -34,7 +34,7 @@ fn centered_panel(tokens: &Tokens) -> Div {
         .pt(tokens.spacing)
 }
 
-pub(super) fn empty_diff(message: EmptyDiffMessage, tokens: &Tokens) -> AnyElement {
+pub(crate) fn empty_diff(message: EmptyDiffMessage, tokens: &Tokens) -> AnyElement {
     let has_alert = match message {
         EmptyDiffMessage::RenamedWithChanges => true,
         EmptyDiffMessage::EmptyFile
@@ -50,13 +50,13 @@ pub(super) fn empty_diff(message: EmptyDiffMessage, tokens: &Tokens) -> AnyEleme
         .into_any_element()
 }
 
-pub(super) fn absolute_path(repository: &Path, relative: &str) -> PathBuf {
+pub(crate) fn absolute_path(repository: &Path, relative: &str) -> PathBuf {
     let mut path = repository.to_path_buf();
     path.extend(relative.split(GIT_PATH_SEPARATOR));
     path
 }
 
-pub(super) fn binary(
+pub(crate) fn binary(
     on_reveal: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
     loading: LoadingState,
     tokens: &Tokens,
@@ -89,7 +89,7 @@ fn large_diff_panel(tokens: &Tokens) -> Div {
         .pt(tokens.spacing)
 }
 
-pub(super) fn too_large(
+pub(crate) fn too_large(
     on_show: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
     tokens: &Tokens,
 ) -> AnyElement {
@@ -114,7 +114,7 @@ pub(super) fn too_large(
         .into_any_element()
 }
 
-pub(super) fn unrenderable(tokens: &Tokens) -> AnyElement {
+pub(crate) fn unrenderable(tokens: &Tokens) -> AnyElement {
     large_diff_panel(tokens)
         .child(illustration(illustrations::UFO_ALERT))
         .child(

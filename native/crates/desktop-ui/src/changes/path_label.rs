@@ -14,13 +14,13 @@ use gpui_kit::{
 const PATH_SEGMENT_ID: &str = "path-text";
 const RENAME_SEGMENT_COUNT: f32 = 2.0;
 
-pub(super) struct PathLabel<'a> {
-    pub(super) path: &'a str,
-    pub(super) old_path: Option<&'a str>,
-    pub(super) available_width: Pixels,
-    pub(super) directory_color: Rgba,
-    pub(super) text_color: Rgba,
-    pub(super) matches: &'a [Range<usize>],
+pub(crate) struct PathLabel<'a> {
+    pub(crate) path: &'a str,
+    pub(crate) old_path: Option<&'a str>,
+    pub(crate) available_width: Pixels,
+    pub(crate) directory_color: Rgba,
+    pub(crate) text_color: Rgba,
+    pub(crate) matches: &'a [Range<usize>],
 }
 
 struct Segment<'a> {
@@ -100,7 +100,7 @@ fn segment(
 }
 
 impl PathLabel<'_> {
-    pub(super) fn render(&self, tokens: &Tokens, window: &Window) -> impl IntoElement + use<> {
+    pub(crate) fn render(&self, tokens: &Tokens, window: &Window) -> impl IntoElement + use<> {
         let label = div()
             .flex()
             .flex_row()

@@ -107,10 +107,12 @@ pub enum DiffPresentation<'a> {
 
 impl<'a> DiffPresentation<'a> {
     pub fn of(file: &WorkingDirectoryFileChange, diff: &'a Diff, large_diffs: LargeDiffs) -> Self {
+        Self::of_status(&file.status, diff, large_diffs)
+    }
+
+    pub fn of_status(status: &AppFileStatus, diff: &'a Diff, large_diffs: LargeDiffs) -> Self {
         match diff {
-            Diff::Text(text) if text.hunks.is_empty() => {
-                Self::Empty(EmptyDiffMessage::of(&file.status))
-            }
+            Diff::Text(text) if text.hunks.is_empty() => Self::Empty(EmptyDiffMessage::of(status)),
             Diff::Text(text) => Self::Text(text),
             Diff::LargeText(text) => match large_diffs {
                 LargeDiffs::Shown => Self::Text(text),
@@ -163,7 +165,15 @@ impl DiffBody {
         diff: &Diff,
         large_diffs: LargeDiffs,
     ) -> Self {
-        match DiffPresentation::of(file, diff, large_diffs) {
+        Self::prepare_for_status(&file.status, diff, large_diffs)
+    }
+
+    pub fn prepare_for_status(
+        status: &AppFileStatus,
+        diff: &Diff,
+        large_diffs: LargeDiffs,
+    ) -> Self {
+        match DiffPresentation::of_status(status, diff, large_diffs) {
             DiffPresentation::Text(text) => {
                 Self::Text(TextDiffRows::build(text, HunkExpansion::Disabled))
             }
@@ -171,10 +181,9 @@ impl DiffBody {
             DiffPresentation::Binary => Self::Binary,
             DiffPresentation::TooLarge => Self::TooLarge,
             DiffPresentation::Unrenderable => Self::Unrenderable,
-            DiffPresentation::Image(images) => Self::Image(Arc::new(ImageDiffLayout::prepare(
-                images,
-                file.status.kind(),
-            ))),
+            DiffPresentation::Image(images) => {
+                Self::Image(Arc::new(ImageDiffLayout::prepare(images, status.kind())))
+            }
             DiffPresentation::Submodule(submodule) => Self::Submodule(Arc::new(
                 SubmoduleDiffModel::of(submodule, SubmoduleAccess::Committable),
             )),

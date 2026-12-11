@@ -70,7 +70,7 @@ const fn status_icon(status: &AppFileStatus) -> (IconSymbol, StatusTone) {
 }
 
 #[derive(Clone, Debug)]
-pub(super) struct HeaderModel {
+pub(crate) struct HeaderModel {
     file_id: String,
     path: PathText,
     old_path: Option<PathText>,
@@ -83,10 +83,14 @@ pub(super) struct HeaderModel {
 
 impl HeaderModel {
     pub(super) fn of(file: &WorkingDirectoryFileChange) -> Self {
-        let path = DisplayPath::new(&file.path);
-        let old_path = file.status.old_path().map(DisplayPath::new);
-        let status = status_label(&file.status);
-        let (icon, tone) = status_icon(&file.status);
+        Self::of_parts(file.id(), &file.path, &file.status)
+    }
+
+    pub(crate) fn of_parts(file_id: String, path: &str, file_status: &AppFileStatus) -> Self {
+        let path = DisplayPath::new(path);
+        let old_path = file_status.old_path().map(DisplayPath::new);
+        let status = status_label(file_status);
+        let (icon, tone) = status_icon(file_status);
         let accessible_name = match &old_path {
             Some(old_path) => format!(
                 "{} {RENAME_ARROW} {}, {status}",
@@ -96,7 +100,7 @@ impl HeaderModel {
             None => format!("{}, {status}", path.full()),
         };
         Self {
-            file_id: file.id(),
+            file_id,
             path: PathText::new(&path),
             old_path: old_path.as_ref().map(PathText::new),
             icon,
@@ -107,7 +111,7 @@ impl HeaderModel {
         }
     }
 
-    pub(super) fn diff_label(&self) -> SharedString {
+    pub(crate) fn diff_label(&self) -> SharedString {
         self.diff_label.clone()
     }
 
@@ -145,13 +149,13 @@ fn path_text(path: PathText, tokens: &Tokens) -> Div {
 }
 
 #[derive(IntoElement)]
-pub(super) struct DiffHeader {
+pub(crate) struct DiffHeader {
     model: HeaderModel,
     options: Option<AnyElement>,
 }
 
 impl DiffHeader {
-    pub(super) const fn new(model: HeaderModel) -> Self {
+    pub(crate) const fn new(model: HeaderModel) -> Self {
         Self {
             model,
             options: None,

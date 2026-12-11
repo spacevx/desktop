@@ -5,9 +5,9 @@ mod file_list;
 mod file_row;
 mod filter_bar;
 mod filtering;
-mod path_label;
+pub(crate) mod path_label;
 mod selection;
-mod status_badge;
+pub(crate) mod status_badge;
 
 use std::{cell::Cell, rc::Rc};
 

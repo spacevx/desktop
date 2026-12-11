@@ -24,7 +24,7 @@ use super::{
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum ScrollMotion {
+pub(crate) enum ScrollMotion {
     LineUp,
     LineDown,
     PageUp,
@@ -34,7 +34,7 @@ enum ScrollMotion {
 }
 
 impl ScrollMotion {
-    fn of_key(key: &str) -> Option<Self> {
+    pub(crate) fn of_key(key: &str) -> Option<Self> {
         match key {
             "up" => Some(Self::LineUp),
             "down" => Some(Self::LineDown),
@@ -47,11 +47,11 @@ impl ScrollMotion {
     }
 }
 
-fn page_distance(viewport_height: Pixels) -> Pixels {
+pub(crate) fn page_distance(viewport_height: Pixels) -> Pixels {
     (viewport_height * metrics::KEYBOARD_PAGE_FRACTION).max(metrics::KEYBOARD_LINE_SCROLL)
 }
 
-fn focus_outline(tokens: &Tokens) -> Div {
+pub(crate) fn focus_outline(tokens: &Tokens) -> Div {
     div()
         .absolute()
         .inset_0()
@@ -60,7 +60,7 @@ fn focus_outline(tokens: &Tokens) -> Div {
         .border_color(tokens.focus_color)
 }
 
-pub(super) fn row_count(body: &DiffBody, layout: DiffLayout) -> usize {
+pub(crate) fn row_count(body: &DiffBody, layout: DiffLayout) -> usize {
     match body {
         DiffBody::Text(text) => match layout {
             DiffLayout::Unified => text.rows.len(),

@@ -73,18 +73,11 @@ pub(super) type RowHandler = Rc<dyn Fn(RowEvent, &mut Window, &mut App)>;
 pub(super) enum Interactivity {
     Selectable,
     Hinted,
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "the rows also render the read-only diffs of history and stashes, which the changes pane never shows"
-        )
-    )]
     ReadOnly,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum RowPosition {
+pub(crate) enum RowPosition {
     Inner,
     Last,
 }

@@ -1,6 +1,7 @@
 mod changes;
 mod diff_options;
 mod filter;
+mod history;
 mod network;
 mod syntax;
 
@@ -73,6 +74,7 @@ pub struct RepositoryState {
     refresh_task: Option<Task<()>>,
     diff_task: Option<Task<()>>,
     syntax_task: Option<Task<()>>,
+    history: history::HistoryWork,
 }
 
 impl EventEmitter<RepositoryEvent> for RepositoryState {}
@@ -103,6 +105,7 @@ impl RepositoryState {
             refresh_task: None,
             diff_task: None,
             syntax_task: None,
+            history: history::HistoryWork::default(),
         }
     }
 
@@ -218,6 +221,7 @@ impl RepositoryState {
             Ok(snapshot) => {
                 self.apply_snapshot(snapshot, partial_selections);
                 self.load_selected_diff(cx);
+                self.refresh_history(cx);
             }
             Err(error) => Self::report(error, cx),
         }

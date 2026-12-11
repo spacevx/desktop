@@ -7,6 +7,9 @@ mod changes_filter;
 mod changes_labels;
 mod clone_destination;
 mod commit_form;
+mod commit_summary;
+mod commit_summary_width;
+mod commit_url;
 mod compact_number;
 mod default_directory;
 mod diff_expansion;
@@ -16,6 +19,7 @@ mod diff_view;
 mod error;
 mod file_selection;
 mod foldout;
+mod history;
 mod image_diff;
 mod line_selection;
 mod operations;
@@ -56,6 +60,15 @@ pub use clone_destination::{
     clone_path_in_directory, clone_url,
 };
 pub use commit_form::{CommitBlocker, CommitButtonLabel, CommitForm, commit_branch_name};
+pub use commit_summary::{
+    CommitAuthor, MAXIMUM_SUMMARY_LENGTH, WrappedMessage, attribution, avatar_users,
+    changed_files_header, commits_in_diff_label, summary_text, unique_authors,
+    unpushed_indicator_title, unreachable_commits_label, wrap_commit_message,
+};
+pub use commit_summary_width::{
+    forget_commit_summary_width, remember_commit_summary_width, stored_commit_summary_width,
+};
+pub use commit_url::{commit_url, view_on_github_label};
 pub use compact_number::format_compact_number;
 pub use default_directory::{default_directory, remember_default_directory};
 pub use diff_expansion::{
@@ -77,6 +90,12 @@ pub use file_selection::{
     SelectionDirection, SelectionGesture, selection_after_click, selection_after_extension,
 };
 pub use foldout::Foldout;
+pub use history::{
+    COMMIT_BATCH_SIZE, CommitSelection, HistoryBatch, HistoryGeneration, HistoryReload,
+    HistoryState, LocalHistory, NextBatch, SelectionChange, is_contiguous, load_commit_batch,
+    load_commit_changeset, load_commit_file_diff, load_history, load_local_commits,
+    load_next_batch, tip_sha,
+};
 pub use image_diff::{
     DiffImage, IMAGE_DIFF_TYPES, ImageDiffLayout, ImageDiffSettings, ImageSize, MAXIMUM_BLEND_SIDE,
     SizeChange, SizeChangeKind, aspect_fit_size, byte_count, difference_image, format_bytes,

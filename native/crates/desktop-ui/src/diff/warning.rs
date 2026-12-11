@@ -15,7 +15,7 @@ const LINE_ENDINGS_URI: &str =
     "https://docs.github.com/get-started/git-basics/configuring-git-to-handle-line-endings";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct WarningModel {
+pub(crate) struct WarningModel {
     message: Rc<[Inline]>,
 }
 
@@ -45,7 +45,7 @@ impl WarningModel {
         Self { message }
     }
 
-    pub(super) fn all_of(body: &DiffBody) -> Vec<Self> {
+    pub(crate) fn all_of(body: &DiffBody) -> Vec<Self> {
         let DiffBody::Text(text) = body else {
             return Vec::new();
         };
@@ -57,7 +57,7 @@ impl WarningModel {
     }
 }
 
-pub(super) fn container(warnings: &[WarningModel], tokens: &Tokens) -> Option<AnyElement> {
+pub(crate) fn container(warnings: &[WarningModel], tokens: &Tokens) -> Option<AnyElement> {
     let last = warnings.len().checked_sub(1)?;
     let items = warnings.iter().enumerate().map(|(index, warning)| {
         div()

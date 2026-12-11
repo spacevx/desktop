@@ -12,13 +12,13 @@ const MIRRORED: f32 = -1.0;
 const UNCHANGED: f32 = 1.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum LoadingState {
+pub(crate) enum LoadingState {
     Idle,
     Loading,
     Slow,
 }
 
-pub(super) fn indicator(tokens: &Tokens) -> impl IntoElement {
+pub(crate) fn indicator(tokens: &Tokens) -> impl IntoElement {
     let spinner = icon(octicons::SYNC, metrics::LOADING_ICON_HEIGHT)
         .text_color(tokens.text_color)
         .with_animation(

@@ -57,6 +57,13 @@ impl Illustration {
     }
 }
 
+pub const EMPTY_NO_COMMIT: Illustration = Illustration::new(
+    "empty-no-commit",
+    288.0,
+    138.0,
+    include_bytes!("../assets/illustrations/empty-no-commit.svg"),
+);
+
 pub const EMPTY_NO_FILE_SELECTED: Illustration = Illustration::new(
     "empty-no-file-selected",
     288.0,
@@ -132,13 +139,14 @@ mod tests {
     use gpui_kit::px;
 
     use super::{
-        EMPTY_NO_FILE_SELECTED, MULTIPLE_FILES_SELECTED, PAPER_STACK, UFO_ALERT,
+        EMPTY_NO_COMMIT, EMPTY_NO_FILE_SELECTED, MULTIPLE_FILES_SELECTED, PAPER_STACK, UFO_ALERT,
         WELCOME_LEFT_BOTTOM, WELCOME_LEFT_TOP,
     };
 
     #[test]
     fn embeds_every_illustration_as_a_vector_document() {
         for illustration in [
+            EMPTY_NO_COMMIT,
             EMPTY_NO_FILE_SELECTED,
             MULTIPLE_FILES_SELECTED,
             PAPER_STACK,

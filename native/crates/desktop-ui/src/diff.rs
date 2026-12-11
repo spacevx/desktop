@@ -1,25 +1,26 @@
 mod diff_menu;
 mod expansion;
 mod gutter;
-mod header;
+pub(crate) mod header;
 mod hunk_row;
 mod image_diff;
 mod inline;
 mod interaction;
 mod line_text;
-mod loading;
+pub(crate) mod loading;
 mod no_changes;
 mod options;
-mod panels;
+pub(crate) mod panels;
+pub(crate) mod read_only;
 mod row_events;
 mod row_style;
-mod rows;
+pub(crate) mod rows;
 mod split_rows;
 mod submodule;
 mod suggested_action;
 mod syntax;
-mod text_diff;
-mod warning;
+pub(crate) mod text_diff;
+pub(crate) mod warning;
 mod whitespace_hint;
 
 use std::{cell::Cell, rc::Rc, sync::Arc};
@@ -66,7 +67,7 @@ struct ShownDiff {
     expansion: Option<DiffExpansion>,
 }
 
-fn body_view_of(body: &DiffBody, cx: &mut App) -> Option<AnyView> {
+pub(crate) fn body_view_of(body: &DiffBody, cx: &mut App) -> Option<AnyView> {
     match body {
         DiffBody::Image(layout) => Some(image_diff::view_of(layout, cx).into()),
         DiffBody::Submodule(model) => Some(submodule::view_of(model, cx).into()),
