@@ -18,6 +18,7 @@ mod diff_parser;
 mod environment;
 mod fetch;
 mod for_each_ref;
+mod format_commit_message;
 mod git_dir;
 mod interpret_trailers;
 mod log;
@@ -100,6 +101,7 @@ pub use environment::{
 };
 pub use fetch::{FetchProgressCallback, TaskOrigin, fast_forward_branches, fetch, fetch_refspec};
 pub use for_each_ref::{get_branches, get_branches_differing_from_upstream};
+pub use format_commit_message::format_commit_message;
 pub use interpret_trailers::{
     TrailerFolding, get_trailer_separator_characters, merge_trailers, parse_raw_unfolded_trailers,
     parse_single_unfolded_trailer, parse_trailers,
