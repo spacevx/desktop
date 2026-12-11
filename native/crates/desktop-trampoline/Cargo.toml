@@ -10,9 +10,12 @@ publish.workspace = true
 anyhow.workspace = true
 
 [dev-dependencies]
+async-channel.workspace = true
 async-io.workspace = true
 desktop-git.workspace = true
 desktop-models.workspace = true
+desktop-state.workspace = true
+desktop-storage.workspace = true
 futures-lite.workspace = true
 tempfile.workspace = true
 

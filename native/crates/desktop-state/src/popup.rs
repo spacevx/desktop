@@ -6,9 +6,9 @@ use desktop_models::{Branch, Repository, WorkingDirectoryFileChange};
 use gpui_kit::Entity;
 
 use crate::{
-    BranchPopup, CommitPopup, DiscardRequest, DiscardSelectionRequest, ErrorNotice,
-    HookFailedRequest, IntegrationPopup, OperationPopup, TerminalOutput, UnknownCoAuthorsRequest,
-    WorktreePopup,
+    BranchPopup, CommitPopup, CredentialPopup, DiscardRequest, DiscardSelectionRequest,
+    ErrorNotice, HookFailedRequest, IntegrationPopup, OperationPopup, TerminalOutput,
+    UnknownCoAuthorsRequest, WorktreePopup,
 };
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -49,4 +49,5 @@ pub enum Popup {
     Operation(Box<OperationPopup>),
     UnknownCoAuthors(Box<UnknownCoAuthorsRequest>),
     Integration(Box<IntegrationPopup>),
+    Credentials(Box<CredentialPopup>),
 }

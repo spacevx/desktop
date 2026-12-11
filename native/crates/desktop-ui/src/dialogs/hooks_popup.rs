@@ -37,7 +37,8 @@ impl HooksPopup {
             | Popup::Branches(_)
             | Popup::Operation(_)
             | Popup::UnknownCoAuthors(_)
-            | Popup::Integration(_) => Self::Unsupported,
+            | Popup::Integration(_)
+            | Popup::Credentials(_) => Self::Unsupported,
         }
     }
 

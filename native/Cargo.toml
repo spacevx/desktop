@@ -53,7 +53,7 @@ ureq = "3"
 url = "2.5"
 uuid = { version = "1.29", default-features = false, features = ["std", "v4"] }
 vte = { version = "0.15", default-features = false }
-windows = { version = "0.62.2", features = ["Win32_Foundation", "Win32_System_Com", "Win32_UI_Shell"] }
+windows = { version = "0.62.2", features = ["Win32_Foundation", "Win32_Security_Credentials", "Win32_System_Com", "Win32_UI_Shell"] }
 windows-core = "0.62.2"
 windows-registry = "0.6.1"
 

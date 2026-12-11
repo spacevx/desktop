@@ -8,6 +8,7 @@ mod commit_operation_text;
 mod commit_progress;
 mod confirm_commit_filtered_changes;
 mod create_repository;
+mod credentials;
 mod custom_integration_form;
 mod delete_worktree;
 mod delete_worktree_failed;
@@ -41,6 +42,7 @@ pub(crate) use self::{
     commit_operation::CommitOperationDialog,
     confirm_commit_filtered_changes::ConfirmCommitFilteredChangesDialog,
     create_repository::CreateRepositoryDialog,
+    credentials::CredentialPopupView,
     hooks_popup::HooksPopup,
     integration_popup::IntegrationPopupView,
     remove_repository::RemoveRepositoryDialog,

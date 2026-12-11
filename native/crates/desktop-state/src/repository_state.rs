@@ -7,6 +7,7 @@ mod commit_options;
 mod commits;
 mod compare;
 mod conflicts;
+mod credentials;
 mod diff_options;
 mod discard;
 mod filter;

@@ -5,7 +5,10 @@ use std::{process::ExitCode, sync::Arc};
 use anyhow::{Context, Result};
 use desktop_git::{Git, GitInstallation, HookInterception};
 use desktop_kit::{Appearance, Assets, Theme};
-use desktop_state::{AppState, Services, Storage};
+use desktop_state::{
+    AppState, CredentialServices, CredentialSetup, Credentials, Services, Storage,
+    TRAMPOLINE_EXECUTABLE, WindowsCredentialVault, locate_trampoline,
+};
 use desktop_storage::{Database, default_database_path};
 
 #[cfg(debug_assertions)]
@@ -27,24 +30,44 @@ fn git_installation() -> Result<GitInstallation> {
         .context("cannot find the bundled Git")
 }
 
-fn services() -> Result<Services> {
+fn with_credentials(git: Git, storage: &Storage) -> (Git, Option<CredentialServices>) {
+    let Some(trampoline_executable) = locate_trampoline() else {
+        log::warn!("cannot find {TRAMPOLINE_EXECUTABLE}, Git cannot ask for credentials");
+        return (git, None);
+    };
+    let setup = CredentialSetup {
+        git: git.clone(),
+        storage: storage.clone(),
+        vault: Arc::new(WindowsCredentialVault),
+        trampoline_executable,
+        application_version: env!("CARGO_PKG_VERSION").to_owned(),
+    };
+    match futures_lite::future::block_on(CredentialServices::start(setup)) {
+        Ok((git, credentials)) => (git, Some(credentials)),
+        Err(error) => {
+            log::error!("cannot start the credential trampoline: {error}");
+            (git, None)
+        }
+    }
+}
+
+fn services() -> Result<(Services, Option<CredentialServices>)> {
     let path = default_database_path().context("cannot locate the application data")?;
     let database = Database::open(&path)
         .with_context(|| format!("cannot open the database at {}", path.display()))?;
+    let storage = Storage::new(database);
     let git = Git::new(git_installation()?);
     let git = if let Some(interception) = HookInterception::locate() {
         git.with_hook_interception(Arc::new(interception))
     } else {
         git
     };
-    Ok(Services {
-        git,
-        storage: Storage::new(database),
-    })
+    let (git, credentials) = with_credentials(git, &storage);
+    Ok((Services { git, storage }, credentials))
 }
 
 fn main() -> ExitCode {
-    let services = match services() {
+    let (services, credentials) = match services() {
         Ok(services) => services,
         Err(error) => {
             log::error!("cannot start GitHub Desktop: {error:#}");
@@ -57,6 +80,9 @@ fn main() -> ExitCode {
         Theme::install(Appearance::Light, cx);
         services.install(cx);
         AppState::install(cx);
+        if let Some(credentials) = credentials {
+            Credentials::install(credentials, cx);
+        }
         desktop_ui::init(cx);
         cx.on_window_closed(|cx, _| {
             if cx.windows().is_empty() {

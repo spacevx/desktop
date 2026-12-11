@@ -13,6 +13,7 @@ desktop-kit.workspace = true
 desktop-state.workspace = true
 desktop-storage.workspace = true
 desktop-ui.workspace = true
+futures-lite.workspace = true
 gpui-kit.workspace = true
 log.workspace = true
 

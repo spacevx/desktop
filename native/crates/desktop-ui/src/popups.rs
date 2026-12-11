@@ -5,6 +5,7 @@ use gpui_kit::{
 };
 
 use crate::co_authors::UnknownCoAuthorsDialog;
+use crate::dialogs::CredentialPopupView;
 use crate::dialogs::{
     AddExistingRepositoryDialog, AppErrorDialog, BranchDialogs, CloneRepositoryDialog,
     CommitOperationDialog, ConfirmCommitFilteredChangesDialog, CreateRepositoryDialog, HooksPopup,
@@ -27,6 +28,7 @@ enum PopupView {
     Operation(OperationPopupView),
     UnknownCoAuthors(Entity<UnknownCoAuthorsDialog>),
     Integration(IntegrationPopupView),
+    Credentials(CredentialPopupView),
 }
 
 pub(crate) fn focus_default<T: PopupDialog>(view: &Entity<T>, window: &mut Window, cx: &mut App) {
@@ -106,6 +108,9 @@ impl PopupView {
             Popup::Integration(popup) => {
                 Self::Integration(IntegrationPopupView::new(popup, window, cx))
             }
+            Popup::Credentials(popup) => {
+                Self::Credentials(CredentialPopupView::new(popup, window, cx))
+            }
         }
     }
 
@@ -125,6 +130,7 @@ impl PopupView {
             Self::Operation(view) => view.element(),
             Self::UnknownCoAuthors(view) => view.clone().into_any_element(),
             Self::Integration(view) => view.element(),
+            Self::Credentials(view) => view.element(),
         }
     }
 
@@ -144,6 +150,7 @@ impl PopupView {
             Self::Operation(view) => view.focus_default(window, cx),
             Self::UnknownCoAuthors(view) => focus_default(view, window, cx),
             Self::Integration(view) => view.focus_default(window, cx),
+            Self::Credentials(view) => view.focus_default(window, cx),
         }
     }
 
@@ -163,6 +170,7 @@ impl PopupView {
             Self::Operation(view) => view.mark_closed(cx),
             Self::UnknownCoAuthors(view) => mark_closed(view, cx),
             Self::Integration(view) => view.mark_closed(cx),
+            Self::Credentials(view) => view.mark_closed(cx),
         }
     }
 }

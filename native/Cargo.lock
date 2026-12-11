@@ -1231,6 +1231,7 @@ dependencies = [
  "desktop-state",
  "desktop-storage",
  "desktop-ui",
+ "futures-lite",
  "gpui-kit",
  "log",
 ]
@@ -1373,9 +1374,12 @@ name = "desktop-trampoline"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "async-channel",
  "async-io",
  "desktop-git",
  "desktop-models",
+ "desktop-state",
+ "desktop-storage",
  "futures-lite",
  "tempfile",
 ]

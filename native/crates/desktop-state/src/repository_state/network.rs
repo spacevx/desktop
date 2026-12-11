@@ -102,7 +102,7 @@ impl RepositoryState {
             && !is_aborted
             && !Self::is_pull_stopped_by_rebase_conflicts(operation, &error)
         {
-            Self::report(error, cx);
+            self.report_network_error(error, cx);
         }
         self.refresh(cx);
         cx.notify();

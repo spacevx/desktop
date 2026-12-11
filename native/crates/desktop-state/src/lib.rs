@@ -28,6 +28,7 @@ mod compact_number;
 mod compare;
 mod confirmations;
 mod conflicts;
+mod credentials;
 mod default_directory;
 mod diff_expansion;
 mod diff_options;
@@ -179,6 +180,16 @@ pub use conflicts::{
     conflicted_files_summary, has_conflicted_files, has_unresolved_conflicts,
     manual_conflict_message, manual_resolution_label, resolution_banner_message,
     resolved_file_summary, resolved_files, unmerged_files,
+};
+pub use credentials::{
+    AccountCredentials, AccountsSlot, ChannelPrompter, CredentialPopup, CredentialServices,
+    CredentialSetup, Credentials, GENERIC_USERNAME_KEY_PREFIX, GenericAuthenticationRequest,
+    GenericCredentials, KnownRepositories, MemoryVault, PromptReply, SecretVault,
+    SignedOutAccounts, SshHostRequest, SshSecretKind, SshSecretRequest, StoredSshSecrets,
+    TRAMPOLINE_EXECUTABLE, TrampolineAccounts, USE_EXTERNAL_CREDENTIAL_HELPER_KEY,
+    USE_WINDOWS_OPEN_SSH_KEY, WindowsCredentialVault, credential_popup_for_error, file_sha256,
+    key_for_endpoint, locate_trampoline, remote_message, ssh_secret_service,
+    trampoline_in_directory, vault_target,
 };
 pub use default_directory::{default_directory, remember_default_directory};
 pub use diff_expansion::{

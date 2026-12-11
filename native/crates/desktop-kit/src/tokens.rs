@@ -6,6 +6,7 @@ pub mod cherry_pick;
 pub mod coauthors;
 pub mod commits;
 pub mod compare;
+pub mod credentials;
 pub mod dialogs;
 pub mod diff;
 pub mod form;
