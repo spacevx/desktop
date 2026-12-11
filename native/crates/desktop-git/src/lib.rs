@@ -1,5 +1,7 @@
 mod add;
 mod binary_paths;
+mod branch;
+mod checkout;
 mod cherry_pick;
 mod commit;
 mod config;
@@ -7,6 +9,7 @@ mod core;
 mod delimiter_parser;
 mod diff_check;
 mod environment;
+mod for_each_ref;
 mod git_dir;
 mod interpret_trailers;
 mod log;
@@ -18,16 +21,27 @@ mod refs;
 mod reset;
 mod rev_parse;
 mod rm;
+mod shared_callback;
 mod stage;
 mod status;
 mod status_parser;
+mod submodule;
 mod update_index;
+mod update_ref;
 
 #[cfg(test)]
 pub(crate) mod test_support;
 
 pub use add::add_conflicted_file;
 pub use binary_paths::get_binary_paths;
+pub use branch::{
+    BranchTracking, RenameForce, create_branch, delete_local_branch, delete_remote_branch,
+    get_branch_names, get_branches_pointed_at, get_merged_branches, rename_branch,
+};
+pub use checkout::{
+    CheckoutOptions, CheckoutProgressCallback, checkout_branch, checkout_commit,
+    checkout_conflicted_file, checkout_paths,
+};
 pub use cherry_pick::is_cherry_pick_head_found;
 pub use commit::{CommitFlag, create_commit, create_merge_commit};
 pub use config::{
@@ -55,6 +69,7 @@ pub use environment::{
     ProxyResolver, env_for_proxy, env_for_remote_operation, fallback_url_for_proxy_resolve,
     html_url_for_endpoint,
 };
+pub use for_each_ref::{get_branches, get_branches_differing_from_upstream};
 pub use interpret_trailers::{
     TrailerFolding, get_trailer_separator_characters, merge_trailers, parse_raw_unfolded_trailers,
     parse_single_unfolded_trailer, parse_trailers,
@@ -77,4 +92,9 @@ pub use status::{UntrackedFiles, get_status, get_status_or_reject};
 pub use status_parser::{
     StatusEntry, StatusHeader, StatusItem, map_status, parse_porcelain_status,
 };
+pub use submodule::{
+    FileProtocol, ProgressStepListener, SubmoduleProgress, SubmoduleUpdate,
+    update_submodules_after_operation,
+};
 pub use update_index::stage_files;
+pub use update_ref::{RefUpdate, delete_ref, update_ref};

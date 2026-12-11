@@ -300,3 +300,54 @@ impl TestRepository {
             .to_owned()
     }
 }
+
+pub(crate) fn local_fork_of(upstream: &TestRepository) -> TestRepository {
+    let fork = temporary_repository();
+    let source = upstream.path().to_string_lossy();
+    let destination = fork.path().to_string_lossy();
+    fork.git(&["clone", "--local", &source, &destination]);
+    fork
+}
+
+pub(crate) fn clone_of(source: &TestRepository) -> TestRepository {
+    let clone = temporary_repository();
+    let origin = source.path().to_string_lossy();
+    let destination = clone.path().to_string_lossy();
+    clone.git(&["clone", &origin, "--", &destination]);
+    clone
+}
+
+pub(crate) fn two_commit_repository() -> TestRepository {
+    let repository = empty_repository();
+    repository.write("good-file", "wishes it was great");
+    repository.write("great-file", "wishes it was good");
+    repository.commit_all("commit");
+    repository.write("good-file", "is great");
+    repository.write("great-file", "is good");
+    repository.commit_all("commit");
+    repository
+}
+
+pub(crate) fn repository_with_uninitialized_submodule() -> (TestRepository, TestRepository) {
+    let repository = two_commit_repository();
+    let submodule = two_commit_repository();
+    let submodule_path = submodule.path().to_string_lossy();
+    repository.git(&["checkout", "-b", "branch-with-submodule"]);
+    repository.git(&[
+        "-c",
+        "protocol.file.allow=always",
+        "submodule",
+        "add",
+        &submodule_path,
+        "test-submodule",
+    ]);
+    repository.git(&["commit", "-m", "Add submodule"]);
+    repository.git(&["checkout", "master"]);
+    for leftover in [".git/modules/test-submodule", "test-submodule"] {
+        let path = repository.path().join(leftover);
+        if path.exists() {
+            fs::remove_dir_all(path).unwrap();
+        }
+    }
+    (repository, submodule)
+}

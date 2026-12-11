@@ -3,24 +3,10 @@ use desktop_models::{
     WorkingDirectoryFileChange,
 };
 
-use crate::{Git, GitCommand, GitError, add::add_conflicted_file, rm::remove_conflicted_file};
-
-async fn checkout_conflicted_file(
-    git: &Git,
-    repository: &Repository,
-    file: &WorkingDirectoryFileChange,
-    resolution: ManualConflictResolution,
-) -> Result<(), GitError> {
-    let side = format!("--{}", resolution.as_str());
-    let command = GitCommand::new("checkoutConflictedFile", &repository.path).args([
-        "--literal-pathspecs",
-        "checkout",
-        &side,
-        "--",
-        &file.path,
-    ]);
-    git.run(command).await.map(drop)
-}
+use crate::{
+    Git, GitError, add::add_conflicted_file, checkout::checkout_conflicted_file,
+    rm::remove_conflicted_file,
+};
 
 pub async fn stage_manual_conflict_resolution(
     git: &Git,
