@@ -7,12 +7,15 @@ mod push_pull_button;
 mod repository_button;
 mod repository_list;
 mod row_colors;
+mod worktree_button;
+mod worktree_list;
+mod worktree_menu;
 
 use std::{cell::Cell, rc::Rc, time::SystemTime};
 
 use desktop_kit::{
     Theme,
-    tokens::{repository as layout, toolbar as metrics},
+    tokens::{repository as layout, toolbar as metrics, worktrees},
 };
 use desktop_state::{
     AppState, BranchButtonState, Foldout, FoldoutAccess, RepositoryState, branch_button_state,
@@ -32,17 +35,20 @@ use self::{
     push_pull_button::push_pull_button,
     repository_button::repository_button,
     repository_list::RepositoryList,
+    worktree_list::WorktreeList,
 };
 
 struct ShownRepository {
     state: Entity<RepositoryState>,
     branch_list: Entity<BranchList>,
+    worktree_list: Entity<WorktreeList>,
     _subscription: Subscription,
 }
 
 struct FocusHandles {
     repository_button: FocusHandle,
     branch_button: FocusHandle,
+    worktree_button: FocusHandle,
     foldout: FocusHandle,
 }
 
@@ -88,6 +94,7 @@ impl Toolbar {
             focus: FocusHandles {
                 repository_button: cx.focus_handle(),
                 branch_button: cx.focus_handle(),
+                worktree_button: cx.focus_handle(),
                 foldout: cx.focus_handle(),
             },
             bounds: Rc::new(Cell::new(None)),
@@ -122,6 +129,7 @@ impl Toolbar {
         }
         self.repository = selected.map(|state| ShownRepository {
             branch_list: cx.new(|cx| BranchList::new(state.clone(), window, cx)),
+            worktree_list: cx.new(|cx| WorktreeList::new(state.clone(), window, cx)),
             _subscription: cx.observe_in(&state, window, |this, _, window, cx| {
                 this.schedule_clock(cx);
                 this.sync_foldout(window, cx);
@@ -176,6 +184,9 @@ impl Toolbar {
                     FoldoutAccess::Blocked => None,
                 }
             }
+            Foldout::Worktree => self
+                .is_worktree_button_shown(cx)
+                .then_some(Foldout::Worktree),
             Foldout::AppMenu | Foldout::PushPull => None,
         }
     }
@@ -190,17 +201,27 @@ impl Toolbar {
         if let Some(closed) = closed {
             self.foldout_closed(closed, shown, window, cx);
         }
-        let branch_list = self.repository.as_ref().map(|shown| &shown.branch_list);
-        match (shown, branch_list) {
+        let lists = self
+            .repository
+            .as_ref()
+            .map(|shown| (&shown.branch_list, &shown.worktree_list));
+        match (shown, lists) {
             (Some(Foldout::Repository), _) => self.repository_list.update(cx, |list, cx| {
                 list.select_current(cx);
                 list.focus_filter(window, cx);
             }),
-            (Some(Foldout::Branch), Some(list)) => list.update(cx, |list, cx| {
+            (Some(Foldout::Branch), Some((list, _))) => list.update(cx, |list, cx| {
                 list.select_current(cx);
                 list.focus_filter(window, cx);
             }),
-            (Some(Foldout::Branch | Foldout::AppMenu | Foldout::PushPull) | None, _) => {}
+            (Some(Foldout::Worktree), Some((_, list))) => {
+                list.update(cx, |list, cx| list.focus_filter(window, cx));
+            }
+            (
+                Some(Foldout::Branch | Foldout::Worktree | Foldout::AppMenu | Foldout::PushPull)
+                | None,
+                _,
+            ) => {}
         }
     }
 
@@ -220,6 +241,13 @@ impl Toolbar {
                         .update(cx, |list, cx| list.clear_filter(window, cx));
                 }
                 &self.focus.branch_button
+            }
+            Foldout::Worktree => {
+                if let Some(shown) = &self.repository {
+                    let list = &shown.worktree_list;
+                    list.update(cx, |list, cx| list.clear_filter(window, cx));
+                }
+                &self.focus.worktree_button
             }
             Foldout::AppMenu | Foldout::PushPull => return,
         };
@@ -276,8 +304,12 @@ impl Toolbar {
         let (left, width) = match foldout {
             Foldout::Repository | Foldout::AppMenu | Foldout::PushPull => (px(0.0), sidebar),
             Foldout::Branch => (
-                sidebar,
+                sidebar + self.worktree_button_width(cx),
                 metrics::BRANCH_BUTTON_WIDTH.max(metrics::BRANCH_FOLDOUT_MINIMUM_WIDTH),
+            ),
+            Foldout::Worktree => (
+                sidebar,
+                worktrees::WORKTREE_BUTTON_WIDTH.max(worktrees::WORKTREE_FOLDOUT_MINIMUM_WIDTH),
             ),
         };
         FoldoutPlacement {
@@ -296,6 +328,12 @@ impl Toolbar {
                 .repository
                 .as_ref()?
                 .branch_list
+                .clone()
+                .into_any_element(),
+            Foldout::Worktree => self
+                .repository
+                .as_ref()?
+                .worktree_list
                 .clone()
                 .into_any_element(),
             Foldout::AppMenu | Foldout::PushPull => return None,
@@ -350,6 +388,7 @@ impl Render for Toolbar {
             .border_color(tokens.toolbar_border_color)
             .on_prepaint(self.track_bounds(cx))
             .child(sized(sidebar_width(window, cx), repository))
+            .children(self.worktree_button(cx))
             .children(self.branch_button(cx))
             .children(self.push_pull_button(cx))
             .children(self.foldout_layer(window, cx))

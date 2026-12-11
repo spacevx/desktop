@@ -1,4 +1,5 @@
 mod stash;
+mod worktrees;
 
 use desktop_state::{AppState, Foldout, Popup, RepositorySection, RepositoryState};
 use gpui_kit::{App, Context, KeyBinding};
@@ -157,6 +158,7 @@ fn register_repository_commands(cx: &mut App) {
         AppState::global(cx).update(cx, AppState::toggle_changes_filter);
     });
     stash::register(cx);
+    worktrees::register(cx);
 }
 
 pub(crate) fn init(cx: &mut App) {

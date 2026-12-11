@@ -51,6 +51,7 @@ mod terminal_screen;
 #[cfg(test)]
 mod test_support;
 mod tip;
+mod worktrees;
 
 pub use app_state::{
     AppState, CloningRepository, CreationStatus, DEFAULT_SIDEBAR_WIDTH, DiscardOrigin,
@@ -191,3 +192,12 @@ pub use terminal_screen::{
     TerminalPoint, TerminalRun, TerminalScreen, TerminalStyle,
 };
 pub use tip::Tip;
+pub use worktrees::{
+    DeferredCheckout, DeleteWorktreeOptions, WorktreeChange, WorktreeDropdown,
+    WorktreeDropdownVisibility, WorktreeFailure, WorktreeGroup, WorktreeGroupKind, WorktreePopup,
+    WorktreePresence, add_worktree_and_switch, add_worktree_options, can_rename_worktree,
+    canonical_mutation_path, current_worktree, delete_worktree_folder, effective_branch_name,
+    existing_branch, group_worktrees, is_still_missing, main_and_current, move_worktree_folder,
+    renamed_worktree_path, sanitized_ref_name, switch_worktree, worktree_dropdown,
+    worktree_tooltip,
+};

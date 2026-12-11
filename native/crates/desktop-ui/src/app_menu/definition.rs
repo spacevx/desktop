@@ -128,10 +128,11 @@ const VIEW: &[EntryDefinition] = &[
         "CmdOrCtrl+B",
         Rule::Repository,
     ),
-    unported(
+    item(
         "Wor&ktrees list",
         Command::ShowWorktreesList,
         "CmdOrCtrl+Alt+W",
+        Rule::Repository,
     ),
     SEPARATOR,
     item(
@@ -214,7 +215,12 @@ const REPOSITORY: &[EntryDefinition] = &[
         "CmdOrCtrl+I",
     ),
     SEPARATOR,
-    unported("New work&tree…", Command::NewWorktree, "CmdOrCtrl+Shift+W"),
+    item(
+        "New work&tree…",
+        Command::NewWorktree,
+        "CmdOrCtrl+Shift+W",
+        Rule::Repository,
+    ),
     SEPARATOR,
     plain(
         "Repository &settings…",

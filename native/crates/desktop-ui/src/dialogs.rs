@@ -1,4 +1,5 @@
 mod add_existing_repository;
+mod add_worktree;
 mod app_error;
 mod clone_repository;
 mod commit_operation;
@@ -6,15 +7,19 @@ mod commit_operation_text;
 mod commit_progress;
 mod confirm_commit_filtered_changes;
 mod create_repository;
+mod delete_worktree;
+mod delete_worktree_failed;
 mod discard_changes;
 mod discard_selection;
 mod hook_failed;
 mod hooks_popup;
 mod parts;
 mod remove_repository;
+mod rename_worktree;
 mod stash;
 mod stash_and_switch_branch;
 mod stash_popup;
+mod worktree_popup;
 
 use std::rc::Rc;
 
@@ -28,6 +33,7 @@ pub(crate) use self::{
     confirm_commit_filtered_changes::ConfirmCommitFilteredChangesDialog,
     create_repository::CreateRepositoryDialog, hooks_popup::HooksPopup,
     remove_repository::RemoveRepositoryDialog, stash_popup::StashPopup,
+    worktree_popup::WorktreePopupView,
 };
 
 pub(crate) struct DialogShell {

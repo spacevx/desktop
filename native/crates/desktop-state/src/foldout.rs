@@ -4,4 +4,5 @@ pub enum Foldout {
     Branch,
     AppMenu,
     PushPull,
+    Worktree,
 }

@@ -265,6 +265,9 @@ impl RepositoryState {
         explicit: Option<UncommittedChangesStrategy>,
         cx: &mut Context<'_, Self>,
     ) {
+        if self.redirect_checkout_to_worktree(&branch, explicit, cx) {
+            return;
+        }
         let files = self.changes.working_directory().files();
         let context = CheckoutContext {
             tip: &self.tip,

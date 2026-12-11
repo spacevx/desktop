@@ -15,6 +15,7 @@ mod remote;
 mod repository;
 mod status;
 mod status_result;
+mod worktree;
 
 pub use branch::{
     AheadBehind, Branch, BranchKind, CompareResult, StartPoint, TrackingBranch,
@@ -52,3 +53,4 @@ pub use status::{
     UnmergedEntrySummary,
 };
 pub use status_result::StatusResult;
+pub use worktree::{WorktreeEntry, WorktreeKind};

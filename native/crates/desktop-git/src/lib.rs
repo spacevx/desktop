@@ -52,6 +52,7 @@ mod transfer_progress;
 mod update_index;
 mod update_ref;
 mod var;
+mod worktree;
 
 #[cfg(test)]
 pub(crate) mod test_support;
@@ -197,3 +198,8 @@ pub use trampoline::{
 pub use update_index::stage_files;
 pub use update_ref::{RefUpdate, delete_ref, update_ref};
 pub use var::get_author_identity;
+pub use worktree::{
+    AddWorktreeOptions, WorktreeRemoval, add_worktree, find_main_worktree_path, list_worktrees,
+    list_worktrees_from_git_dir, move_worktree, parse_worktree_porcelain_output, remove_worktree,
+    resolve_main_worktree_path,
+};

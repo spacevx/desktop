@@ -4,6 +4,7 @@ mod confirmations;
 mod dialogs;
 mod interface;
 mod repositories;
+mod worktrees;
 
 use std::{collections::HashMap, path::PathBuf};
 

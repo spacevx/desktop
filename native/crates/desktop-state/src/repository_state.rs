@@ -8,6 +8,7 @@ mod hooks;
 mod network;
 mod stash;
 mod syntax;
+mod worktrees;
 
 use std::time::SystemTime;
 
@@ -88,6 +89,7 @@ pub struct RepositoryState {
     stash: stash::StashSlot,
     commits: commits::CommitWork,
     hooks: hooks::HookSlot,
+    worktrees: worktrees::WorktreeSlot,
 }
 
 impl EventEmitter<RepositoryEvent> for RepositoryState {}
@@ -122,6 +124,7 @@ impl RepositoryState {
             stash: stash::StashSlot::default(),
             commits: commits::CommitWork::default(),
             hooks: hooks::HookSlot::default(),
+            worktrees: worktrees::WorktreeSlot::default(),
         }
     }
 
@@ -239,6 +242,7 @@ impl RepositoryState {
                 self.load_selected_diff(cx);
                 self.refresh_history(cx);
                 self.load_stash(cx);
+                self.refresh_worktrees(cx);
             }
             Err(error) => Self::report(error, cx),
         }
