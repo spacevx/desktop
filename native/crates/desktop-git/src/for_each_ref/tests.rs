@@ -82,7 +82,7 @@ fn reads_the_upstream_and_leaves_out_symbolic_refs() {
 }
 
 #[test]
-fn leaves_out_branches_whose_name_reads_as_an_option() {
+fn lists_branches_whose_name_reads_as_an_option() {
     let repository = empty_repository();
     repository.write("tracked.txt", "committed\n");
     repository.commit_all("commit");
@@ -90,7 +90,7 @@ fn leaves_out_branches_whose_name_reads_as_an_option() {
 
     let branches = block_on(get_branches(&git(), &repository.repository, &[])).unwrap();
     let names: Vec<_> = branches.iter().map(|branch| branch.name.as_str()).collect();
-    assert_eq!(names, ["master"]);
+    assert_eq!(names, ["--force", "master"]);
 }
 
 #[test]

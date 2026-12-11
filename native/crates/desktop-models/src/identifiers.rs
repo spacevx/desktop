@@ -34,7 +34,7 @@ impl CommitSha {
 }
 
 fn is_valid_ref_component(name: &str) -> bool {
-    !name.is_empty() && !name.starts_with('-') && !name.chars().any(char::is_control)
+    !name.is_empty() && !name.chars().any(char::is_control)
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -160,8 +160,8 @@ mod tests {
     }
 
     #[test]
-    fn rejects_names_git_would_read_as_options() {
-        assert!(BranchName::new("--force").is_err());
+    fn rejects_names_git_cannot_use() {
+        assert_eq!(BranchName::new("--force").unwrap().as_str(), "--force");
         assert!(RemoteName::new("-origin").is_err());
         assert!(BranchName::new("").is_err());
         assert!(BranchName::new("line\nbreak").is_err());

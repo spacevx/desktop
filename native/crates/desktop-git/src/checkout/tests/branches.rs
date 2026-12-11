@@ -210,3 +210,57 @@ fn checks_out_a_commit_and_detaches_head() {
         tip.sha.as_str()
     );
 }
+
+fn clone_with_a_local_branch_named(name: &str) -> (TestRepository, TestRepository, Branch) {
+    let source = empty_repository();
+    source.write("tracked.txt", "committed\n");
+    source.commit_all("commit");
+    let reference = format!("refs/heads/{name}");
+    source.git(&["update-ref", &reference, "HEAD"]);
+    source.git(&["symbolic-ref", "HEAD", &reference]);
+
+    let repository = clone_of(&source);
+    let branch = branch_named(&repository, name);
+    repository.git(&[
+        "checkout",
+        "-b",
+        "master",
+        "refs/remotes/origin/master",
+        "--",
+    ]);
+    repository.write("tracked.txt", "uncommitted\n");
+    (source, repository, branch)
+}
+
+fn assert_checked_out_literally(repository: &TestRepository, branch: &Branch) {
+    assert_eq!(read(repository, "tracked.txt"), "uncommitted\n");
+    assert_eq!(head(repository), branch.reference);
+    assert_eq!(
+        output_of(repository, &["rev-parse", "HEAD"]),
+        branch.tip.as_str()
+    );
+}
+
+#[test]
+fn checks_out_local_branches_named_like_options_literally() {
+    for name in ["--force", "--orphan=unexpected", "--detach"] {
+        let (_source, repository, branch) = clone_with_a_local_branch_named(name);
+
+        checkout(&repository, &branch).unwrap();
+
+        assert_checked_out_literally(&repository, &branch);
+    }
+}
+
+#[test]
+fn checks_out_local_branches_named_like_options_literally_with_progress() {
+    for name in ["--force", "--orphan=unexpected", "--detach"] {
+        let (_source, repository, branch) = clone_with_a_local_branch_named(name);
+        let (options, events) = recording_options();
+
+        checkout_with(&repository, &branch, options).unwrap();
+
+        assert_checked_out_literally(&repository, &branch);
+        assert!(events.try_iter().count() > 0);
+    }
+}
