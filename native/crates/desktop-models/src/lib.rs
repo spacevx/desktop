@@ -1,4 +1,5 @@
 mod branch;
+mod clone_options;
 mod commit;
 mod commit_identity;
 mod diff;
@@ -19,6 +20,7 @@ pub use branch::{
     AheadBehind, Branch, BranchKind, CompareResult, StartPoint, TrackingBranch,
     without_remote_prefix,
 };
+pub use clone_options::CloneOptions;
 pub use commit::{Commit, CommitContext, CommitData, CommitOneLine, Trailer};
 pub use commit_identity::{CommitIdentity, GitAuthor};
 pub use diff::{

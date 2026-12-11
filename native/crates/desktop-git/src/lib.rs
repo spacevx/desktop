@@ -4,15 +4,18 @@ mod branch;
 mod changeset;
 mod checkout;
 mod cherry_pick;
+mod clone;
 mod commit;
 mod config;
 mod core;
+mod default_branch;
 mod delimiter_parser;
 mod diff;
 mod diff_check;
 mod diff_index;
 mod diff_parser;
 mod environment;
+mod fetch;
 mod for_each_ref;
 mod git_dir;
 mod interpret_trailers;
@@ -20,8 +23,12 @@ mod log;
 mod merge;
 mod paths;
 mod progress;
+mod pull;
+mod push;
 mod rebase;
 mod refs;
+mod remote;
+mod remote_parsing;
 mod reset;
 mod rev_parse;
 mod rm;
@@ -31,6 +38,7 @@ mod stage;
 mod status;
 mod status_parser;
 mod submodule;
+mod transfer_progress;
 mod update_index;
 mod update_ref;
 
@@ -49,6 +57,7 @@ pub use checkout::{
     checkout_conflicted_file, checkout_paths,
 };
 pub use cherry_pick::is_cherry_pick_head_found;
+pub use clone::{CloneProgressCallback, clone};
 pub use commit::{CommitFlag, create_commit, create_merge_commit};
 pub use config::{
     ConfigScope, add_global_config_value, add_global_config_value_if_missing, add_safe_directory,
@@ -69,6 +78,7 @@ pub use core::{
     installation::GitInstallation,
     output::GitOutput,
 };
+pub use default_branch::{get_default_branch, set_default_branch};
 pub use delimiter_parser::{ForEachRefFormat, LogFormat};
 pub use diff::{
     ChangedFile, DiffContext, MergeBaseDiffRequest, ResolutionDiff, ResolutionStage,
@@ -84,6 +94,7 @@ pub use environment::{
     ProxyResolver, env_for_proxy, env_for_remote_operation, fallback_url_for_proxy_resolve,
     html_url_for_endpoint,
 };
+pub use fetch::{FetchProgressCallback, TaskOrigin, fast_forward_branches, fetch, fetch_refspec};
 pub use for_each_ref::{get_branches, get_branches_differing_from_upstream};
 pub use interpret_trailers::{
     TrailerFolding, get_trailer_separator_characters, merge_trailers, parse_raw_unfolded_trailers,
@@ -95,8 +106,18 @@ pub use progress::{
     CHECKOUT_STEPS, CLONE_STEPS, FETCH_STEPS, GitProgressEvent, GitProgressInfo, GitProgressParser,
     PULL_STEPS, PUSH_STEPS, ProgressStepWeight, REVERT_STEPS, parse_progress_line,
 };
+pub use pull::{HookVerification, PullOptions, PullProgressCallback, pull};
+pub use push::{ForcePush, PushOptions, PushProgressCallback, PushTarget, push};
 pub use rebase::get_rebase_internal_state;
 pub use refs::{format_as_local_ref, get_symbolic_ref};
+pub use remote::{
+    add_remote, get_remote_head, get_remote_url, get_remotes, remove_remote, set_remote_url,
+    update_remote_head,
+};
+pub use remote_parsing::{
+    GitProtocol, GitRemoteUrl, RepositoryIdentifier, parse_remote, parse_repository_identifier,
+    sanitize_clone_name,
+};
 pub use reset::{GitResetMode, reset, reset_paths, unstage_all};
 pub use rev_parse::{
     RepositoryType, get_repository_type, get_upstream_ref_for_ref, get_upstream_remote_name_for_ref,

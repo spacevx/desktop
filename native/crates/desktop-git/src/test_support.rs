@@ -10,6 +10,12 @@ use tempfile::TempDir;
 
 use crate::{Git, GitCommand, GitInstallation, GitOutput};
 
+mod remotes;
+
+pub(crate) use remotes::{
+    clone_repository, git_text_in, make_commit, remote_named, setup_remote, switch_to,
+};
+
 const FIXTURE_GIT_DIRECTORY: &str = "_git";
 const GIT_DIRECTORY: &str = ".git";
 const DEFAULT_BRANCH: &str = "master";
