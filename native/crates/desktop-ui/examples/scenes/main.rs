@@ -79,11 +79,7 @@ fn services(fixture: &Fixture, scene: &str) -> Result<Services> {
     })
 }
 
-fn select_repository_named(
-    state: &mut AppState,
-    name: &str,
-    cx: &mut gpui_kit::Context<'_, AppState>,
-) {
+fn select_repository_named(state: &mut AppState, name: &str, cx: &mut Context<'_, AppState>) {
     let found = state
         .repositories()
         .iter()
