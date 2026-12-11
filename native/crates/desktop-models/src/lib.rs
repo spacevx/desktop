@@ -6,6 +6,7 @@ mod error;
 mod file_change;
 mod github_repository;
 mod identifiers;
+mod manual_conflict_resolution;
 mod progress;
 mod remote;
 mod repository;
@@ -24,6 +25,7 @@ pub use file_change::{
 };
 pub use github_repository::{AccountKind, GitHubRepository, Owner, RepositoryPermission};
 pub use identifiers::{BranchName, CommitSha, RemoteName, RepositoryPath};
+pub use manual_conflict_resolution::ManualConflictResolution;
 pub use progress::{
     CheckoutProgress, CloneProgress, FetchProgress, MultiCommitOperationProgress, Progress,
     ProgressStep, PullProgress, PushProgress, RevertProgress,

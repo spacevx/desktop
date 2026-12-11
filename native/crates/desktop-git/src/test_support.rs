@@ -176,3 +176,109 @@ fn copy_fixture(source: &Path, destination: &Path) {
         }
     }
 }
+
+use desktop_models::{
+    AppFileStatus, AppFileStatusDetail, ConflictedFileStatus, DiffSelection, InitialSelection,
+    UnmergedEntry, UnmergedEntrySummary, WorkingDirectoryFileChange,
+};
+
+const CONFLICT_EXIT_CODE: i32 = 1;
+
+impl TestRepository {
+    pub(crate) fn git_with_conflicts(&self, arguments: &[&str]) -> GitOutput {
+        let command = GitCommand::new("test", self.path())
+            .args(arguments)
+            .success_exit_codes(&[0, CONFLICT_EXIT_CODE]);
+        block_on(git().run(command)).unwrap()
+    }
+
+    pub(crate) fn make_commit(&self, entries: &[(&str, Option<&str>)], message: &str) {
+        for (path, contents) in entries {
+            if let Some(contents) = contents {
+                self.write(path, contents);
+                self.git(&["add", path]);
+            } else {
+                self.git(&["rm", path]);
+            }
+        }
+        self.git(&["commit", "-m", message]);
+    }
+
+    pub(crate) fn head(&self) -> String {
+        let output = self.git(&["rev-parse", "HEAD"]);
+        output.stdout_text().trim().to_owned()
+    }
+
+    pub(crate) fn status_entries(&self) -> Vec<String> {
+        let output = self.git(&["status", "--porcelain", "-z", "--untracked-files=all"]);
+        output
+            .stdout_text()
+            .split('\0')
+            .filter(|entry| !entry.is_empty())
+            .map(str::to_owned)
+            .collect()
+    }
+}
+
+pub(crate) fn conflicted_repository() -> TestRepository {
+    let repository = empty_repository();
+    repository.make_commit(&[("foo", Some(""))], "commit");
+    repository.git(&["branch", "other-branch"]);
+    repository.make_commit(&[("foo", Some("b1"))], "commit");
+    repository.git(&["checkout", "other-branch"]);
+    repository.make_commit(&[("foo", Some("b2"))], "commit");
+    repository.git_with_conflicts(&["merge", "master"]);
+    repository
+}
+
+pub(crate) fn conflicted_repository_with_multiple_files() -> TestRepository {
+    let repository = empty_repository();
+    repository.make_commit(&[("foo", Some("b0")), ("bar", Some("b0"))], "commit");
+    repository.git(&["branch", "other-branch"]);
+    repository.make_commit(
+        &[
+            ("foo", Some("b1")),
+            ("bar", None),
+            ("baz", Some("b1")),
+            ("cat", Some("b1")),
+        ],
+        "commit",
+    );
+    repository.git(&["checkout", "other-branch"]);
+    repository.make_commit(
+        &[
+            ("foo", Some("b2")),
+            ("bar", Some("b2")),
+            ("baz", Some("b2")),
+            ("cat", Some("b2")),
+        ],
+        "commit",
+    );
+    repository.write("dog", "touch");
+    repository.git_with_conflicts(&["merge", "master"]);
+    repository
+}
+
+pub(crate) fn file_change(path: &str, detail: AppFileStatusDetail) -> WorkingDirectoryFileChange {
+    WorkingDirectoryFileChange::new(
+        path.to_owned(),
+        AppFileStatus::new(detail),
+        DiffSelection::from_initial_selection(InitialSelection::All),
+    )
+}
+
+pub(crate) fn conflict_with_markers(
+    action: UnmergedEntrySummary,
+    conflict_marker_count: usize,
+) -> AppFileStatusDetail {
+    AppFileStatusDetail::Conflicted(ConflictedFileStatus::WithMarkers {
+        entry: UnmergedEntry::new(action, None),
+        conflict_marker_count,
+    })
+}
+
+pub(crate) fn manual_conflict(action: UnmergedEntrySummary) -> AppFileStatusDetail {
+    AppFileStatusDetail::Conflicted(ConflictedFileStatus::Manual {
+        entry: UnmergedEntry::new(action, None),
+    })
+}
