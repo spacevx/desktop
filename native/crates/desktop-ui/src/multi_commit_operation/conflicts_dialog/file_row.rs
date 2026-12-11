@@ -13,10 +13,12 @@ use desktop_state::{
 use desktop_win::context_menu::{self, Availability as MenuAvailability, Entry, MenuOwner};
 use gpui_kit::{
     AnyElement, App, Div, ElementId, Entity, InteractiveElement, IntoElement, ParentElement,
-    RenderOnce, Styled, Window, div,
+    RenderOnce, Stateful, Styled, Window, div,
 };
 
-const OPEN_IN_EDITOR: &str = "Open in editor";
+use crate::integrations::open_in_external_editor;
+
+const DEFAULT_EDITOR: &str = "editor";
 const NO_EDITOR: &str = "No editor configured in Options > Advanced";
 const OPTIONS_LABEL: &str = "File resolution options";
 const RESOLVE_LABEL: &str = "Resolve";
@@ -44,6 +46,7 @@ pub(super) struct FileRowContext {
     pub(super) root: PathBuf,
     pub(super) our_branch: Option<String>,
     pub(super) their_branch: Option<String>,
+    pub(super) editor: Option<String>,
 }
 
 #[derive(IntoElement)]
@@ -173,6 +176,26 @@ impl FileRow {
         ElementId::from((name, self.index))
     }
 
+    fn editor_button(&self) -> Stateful<Div> {
+        let editor = self.context.editor.as_deref();
+        let label = format!("Open in {}", editor.unwrap_or(DEFAULT_EDITOR));
+        let path = self.context.full_path(&self.path);
+        let button = Button::new(self.id("open-in-editor-button"), label)
+            .size(ButtonSize::Small)
+            .availability(if editor.is_some() {
+                Availability::Enabled
+            } else {
+                Availability::Disabled
+            })
+            .on_click(move |_event, _window, cx| open_in_external_editor(&path, cx));
+        let container = div().id(self.id("open-in-editor")).child(button);
+        if editor.is_some() {
+            container
+        } else {
+            container.with_tooltip(NO_EDITOR, TooltipDirection::North)
+        }
+    }
+
     fn menu_button(&self, kind: MenuKind, tokens: &Tokens) -> Button {
         let arrow = icon(octicons::TRIANGLE_DOWN, metrics::ARROW_MENU_ICON_HEIGHT)
             .text_color(tokens.secondary_button_text_color);
@@ -197,14 +220,7 @@ impl FileRow {
             .text_color(tokens.color_conflicted)
             .child(conflict_count_label(count))
             .into_any_element();
-        let editor = div()
-            .id(self.id("open-in-editor"))
-            .with_tooltip(NO_EDITOR, TooltipDirection::North)
-            .child(
-                Button::new(self.id("open-in-editor-button"), OPEN_IN_EDITOR)
-                    .size(ButtonSize::Small)
-                    .availability(Availability::Disabled),
-            );
+        let editor = self.editor_button();
         vec![
             path_column(&self.path, status).into_any_element(),
             div()

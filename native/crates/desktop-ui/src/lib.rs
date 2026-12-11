@@ -9,6 +9,7 @@ mod co_authors;
 mod dialogs;
 mod diff;
 mod history;
+mod integrations;
 mod multi_commit_operation;
 mod popups;
 mod repository;

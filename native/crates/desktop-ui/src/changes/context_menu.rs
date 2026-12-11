@@ -13,6 +13,7 @@ use self::entries::{
     DiscardPrompt, HeaderContext, MenuAction, MenuEntry, MenuFile, file_menu, header_menu,
 };
 use super::selection::{self, Inclusion};
+use crate::integrations::{editor_label, open_in_external_editor};
 
 const END_OF_LINE: &str = "\r\n";
 const GIT_SEPARATOR: char = '/';
@@ -90,6 +91,9 @@ impl MenuTarget {
                 selection::set_selected_files(&self.repository, Inclusion::Excluded, cx);
             }
             MenuAction::RevealInExplorer => cx.reveal_path(&self.full_path(&self.clicked)),
+            MenuAction::OpenInExternalEditor => {
+                open_in_external_editor(&self.full_path(&self.clicked), cx);
+            }
             MenuAction::OpenWithDefaultProgram => {
                 cx.open_with_system(&self.full_path(&self.clicked));
             }
@@ -120,6 +124,7 @@ impl Target {
                 | MenuAction::IncludeSelected
                 | MenuAction::ExcludeSelected
                 | MenuAction::RevealInExplorer
+                | MenuAction::OpenInExternalEditor
                 | MenuAction::OpenWithDefaultProgram
                 | MenuAction::DiscardSelected => {}
             },
@@ -198,7 +203,7 @@ pub(super) fn open_for_file(
         DiscardPrompt::Skip
     };
     show(
-        file_menu(&target.clicked, &target.files, prompt),
+        file_menu(&target.clicked, &target.files, prompt, &editor_label(cx)),
         Target::Files(target),
         window,
         cx,

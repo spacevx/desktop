@@ -13,7 +13,10 @@ use gpui_kit::{
 };
 
 use super::{blank_slates, file_menu};
-use crate::changes::{path_label::PathLabel, status_badge::StatusBadge};
+use crate::{
+    changes::{path_label::PathLabel, status_badge::StatusBadge},
+    integrations::editor_on_double_click,
+};
 
 const LIST_LABEL: &str = "Committed files";
 const ROW_ID: &str = "committed-file";
@@ -78,6 +81,10 @@ fn file_row(source: &RowSource, context: RowContext, window: &Window, cx: &App) 
         .size_full()
         .min_w_0()
         .px(tokens.spacing)
+        .on_mouse_down(
+            MouseButton::Left,
+            editor_on_double_click(source.repository.clone(), file.path.clone()),
+        )
         .on_mouse_down(MouseButton::Right, move |_event, window, cx| {
             file_menu::open(&repository, &clicked, window, cx);
         })

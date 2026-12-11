@@ -8,13 +8,14 @@ use desktop_kit::{
 };
 use gpui_kit::{
     AnyElement, App, ClickEvent, Div, FocusHandle, FontWeight, InteractiveElement, IntoElement,
-    ParentElement, Pixels, RenderOnce, SharedString, StatefulInteractiveElement, Styled, Window,
-    base, div, prelude::FluentBuilder, px, relative,
+    MouseButton, MouseDownEvent, ParentElement, Pixels, RenderOnce, SharedString,
+    StatefulInteractiveElement, Styled, Window, base, div, prelude::FluentBuilder, px, relative,
 };
 
 use self::visuals::{Palette, Tint, disclosure_arrow, leading_icon, progress_bar};
 
 type ClickHandler = Box<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
+type MouseDownHandler = Box<dyn Fn(&MouseDownEvent, &mut Window, &mut App)>;
 
 const OPAQUE: f32 = 1.0;
 
@@ -63,6 +64,7 @@ pub(crate) struct ToolbarButton {
     disclosure: Disclosure,
     focus: Option<FocusHandle>,
     on_click: Option<ClickHandler>,
+    on_context_menu: Option<MouseDownHandler>,
     children: Vec<AnyElement>,
 }
 
@@ -81,6 +83,7 @@ impl ToolbarButton {
             disclosure: Disclosure::default(),
             focus: None,
             on_click: None,
+            on_context_menu: None,
             children: Vec::new(),
         }
     }
@@ -135,6 +138,14 @@ impl ToolbarButton {
         handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
     ) -> Self {
         self.on_click = Some(Box::new(handler));
+        self
+    }
+
+    pub(crate) fn on_context_menu(
+        mut self,
+        handler: impl Fn(&MouseDownEvent, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.on_context_menu = Some(Box::new(handler));
         self
     }
 
@@ -302,6 +313,9 @@ impl RenderOnce for ToolbarButton {
             .size_full()
             .when_some(tooltip, |frame, tooltip| {
                 frame.with_tooltip(tooltip, TooltipDirection::South)
+            })
+            .when_some(self.on_context_menu, |frame, handler| {
+                frame.on_mouse_down(MouseButton::Right, handler)
             })
             .child(button)
     }

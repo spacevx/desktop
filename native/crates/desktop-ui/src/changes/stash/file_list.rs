@@ -8,11 +8,12 @@ use desktop_kit::{
 use desktop_models::CommittedFileChange;
 use desktop_state::{RepositoryState, normalize_path};
 use gpui_kit::{
-    AnyElement, App, Entity, InteractiveElement, IntoElement, ParentElement, Pixels, Rgba,
-    SharedString, Styled, Window, base::ElementExt, div,
+    AnyElement, App, Entity, InteractiveElement, IntoElement, MouseButton, ParentElement, Pixels,
+    Rgba, SharedString, Styled, Window, base::ElementExt, div,
 };
 
 use super::super::{path_label::PathLabel, status_badge::StatusBadge};
+use crate::integrations::editor_on_double_click;
 
 const LIST_LABEL: &str = "Stashed files";
 const HORIZONTAL_PADDING_COUNT: f32 = 2.0;
@@ -88,6 +89,10 @@ fn stashed_row(
         .px(tokens.spacing)
         .border_b(tokens.base_border.width)
         .border_color(tokens.base_border.color)
+        .on_mouse_down(
+            MouseButton::Left,
+            editor_on_double_click(repository.clone(), row.path.clone()),
+        )
         .child(label.render(tokens, window))
         .child(
             div()

@@ -1,3 +1,5 @@
+mod menu;
+
 use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
 use desktop_kit::{
@@ -14,10 +16,11 @@ use desktop_state::{
 use desktop_win::context_menu::{self, Entry, MenuOwner};
 use gpui_kit::{
     AnyElement, App, AppContext, Context, Entity, FontWeight, InteractiveElement, IntoElement,
-    ParentElement, Render, Result, SharedString, Styled, Subscription, TaskExt, WeakEntity, Window,
-    div, prelude::FluentBuilder,
+    MouseButton, ParentElement, Render, Result, SharedString, Styled, Subscription, TaskExt,
+    WeakEntity, Window, div, prelude::FluentBuilder,
 };
 
+pub(in crate::toolbar) use self::menu::open as open_repository_menu;
 use super::{repository_button::repository_icon, row_colors::RowColors};
 
 const FILTER_PLACEHOLDER: &str = "Filter";
@@ -97,6 +100,10 @@ fn row(
         .child(glyph)
         .children(prefix)
         .child(name)
+        .on_mouse_down(MouseButton::Right, {
+            let repository = item.repository.clone();
+            move |_, window, cx| open_repository_menu(repository.clone(), window, cx)
+        })
         .with_tooltip(tooltip_of(&item.repository), TooltipDirection::South)
         .into_any_element()
 }

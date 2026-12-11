@@ -1,4 +1,4 @@
-use desktop_state::{AppState, Popup};
+use desktop_state::{AppState, BranchPopup, OperationPopup, Popup};
 use gpui_kit::{
     AnyElement, App, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement, Render,
     Subscription, Window, div,
@@ -8,7 +8,7 @@ use crate::co_authors::UnknownCoAuthorsDialog;
 use crate::dialogs::{
     AddExistingRepositoryDialog, AppErrorDialog, BranchDialogs, CloneRepositoryDialog,
     CommitOperationDialog, ConfirmCommitFilteredChangesDialog, CreateRepositoryDialog, HooksPopup,
-    PopupDialog, RemoveRepositoryDialog, StashPopup, WorktreePopupView,
+    IntegrationPopupView, PopupDialog, RemoveRepositoryDialog, StashPopup, WorktreePopupView,
 };
 use crate::multi_commit_operation::OperationPopupView;
 
@@ -26,6 +26,7 @@ enum PopupView {
     Branches(BranchDialogs),
     Operation(OperationPopupView),
     UnknownCoAuthors(Entity<UnknownCoAuthorsDialog>),
+    Integration(IntegrationPopupView),
 }
 
 pub(crate) fn focus_default<T: PopupDialog>(view: &Entity<T>, window: &mut Window, cx: &mut App) {
@@ -40,6 +41,29 @@ pub(crate) fn mark_closed<T: PopupDialog>(view: &Entity<T>, cx: &mut App) {
 }
 
 impl PopupView {
+    fn branches(
+        shown: Popup,
+        branches: &BranchPopup,
+        window: &mut Window,
+        cx: &mut Context<'_, PopupLayer>,
+    ) -> Self {
+        Self::Branches(BranchDialogs::new(shown, branches.clone(), window, cx))
+    }
+
+    fn operation(
+        shown: Popup,
+        operation: &OperationPopup,
+        window: &mut Window,
+        cx: &mut Context<'_, PopupLayer>,
+    ) -> Self {
+        Self::Operation(OperationPopupView::new(
+            shown,
+            operation.clone(),
+            window,
+            cx,
+        ))
+    }
+
     fn new(popup: &Popup, window: &mut Window, cx: &mut Context<'_, PopupLayer>) -> Self {
         let shown = popup.clone();
         match popup {
@@ -74,21 +98,14 @@ impl PopupView {
                 Self::Hooks(HooksPopup::new(shown, cx))
             }
             Popup::Worktree(popup) => Self::Worktree(WorktreePopupView::new(popup, window, cx)),
-            Popup::Branches(branches) => Self::Branches(BranchDialogs::new(
-                shown,
-                branches.as_ref().clone(),
-                window,
-                cx,
-            )),
-            Popup::Operation(operation) => Self::Operation(OperationPopupView::new(
-                shown,
-                operation.as_ref().clone(),
-                window,
-                cx,
-            )),
+            Popup::Branches(branches) => Self::branches(shown, branches, window, cx),
+            Popup::Operation(operation) => Self::operation(shown, operation, window, cx),
             Popup::UnknownCoAuthors(request) => Self::UnknownCoAuthors(
                 cx.new(|cx| UnknownCoAuthorsDialog::new(shown, request.as_ref().clone(), cx)),
             ),
+            Popup::Integration(popup) => {
+                Self::Integration(IntegrationPopupView::new(popup, window, cx))
+            }
         }
     }
 
@@ -107,6 +124,7 @@ impl PopupView {
             Self::Branches(view) => view.element(),
             Self::Operation(view) => view.element(),
             Self::UnknownCoAuthors(view) => view.clone().into_any_element(),
+            Self::Integration(view) => view.element(),
         }
     }
 
@@ -125,6 +143,7 @@ impl PopupView {
             Self::Branches(view) => view.focus_default(window, cx),
             Self::Operation(view) => view.focus_default(window, cx),
             Self::UnknownCoAuthors(view) => focus_default(view, window, cx),
+            Self::Integration(view) => view.focus_default(window, cx),
         }
     }
 
@@ -143,6 +162,7 @@ impl PopupView {
             Self::Branches(view) => view.mark_closed(cx),
             Self::Operation(view) => view.mark_closed(cx),
             Self::UnknownCoAuthors(view) => mark_closed(view, cx),
+            Self::Integration(view) => view.mark_closed(cx),
         }
     }
 }

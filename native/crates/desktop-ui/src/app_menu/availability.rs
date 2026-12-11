@@ -2,7 +2,7 @@ use desktop_state::{AppState, ChangesFilterVisibility, RepositoryState, Tip};
 use gpui_kit::App;
 
 pub(crate) use self::{branches::BranchPlacement, compare::ContributionTarget, stash::StashStatus};
-use super::definition::ItemDefinition;
+use super::{definition::ItemDefinition, labels::IntegrationLabels};
 use crate::actions::Command;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -103,6 +103,7 @@ pub(crate) struct MenuContext {
     pub(crate) text_commands: Vec<Command>,
     pub(crate) changes_filter: ChangesFilterVisibility,
     pub(crate) contribution_target: ContributionTarget,
+    pub(crate) integrations: IntegrationLabels,
 }
 
 impl MenuContext {
@@ -115,6 +116,7 @@ impl MenuContext {
             text_commands: text_commands.to_vec(),
             changes_filter: state.changes_filter_visibility(),
             contribution_target: ContributionTarget::read(state, cx),
+            integrations: IntegrationLabels::read(cx),
         }
     }
 

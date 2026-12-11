@@ -9,6 +9,9 @@ use gpui_kit::{
     StatefulInteractiveElement, Styled, div, relative,
 };
 
+mod editor;
+
+use self::editor::{available_editor_text, editor_row};
 use super::{
     inline::InlineBuilder,
     suggested_action::{ActionEmphasis, ActionText, GroupPosition, SuggestedAction},
@@ -228,10 +231,14 @@ fn remote_row(
         })
 }
 
-fn reveal_row(model: &NoChangesModel, repository: &Entity<RepositoryState>) -> SuggestedAction {
+fn reveal_row(
+    model: &NoChangesModel,
+    position: GroupPosition,
+    repository: &Entity<RepositoryState>,
+) -> SuggestedAction {
     let repository = repository.clone();
     SuggestedAction::new("suggested-reveal-action", model.reveal.clone())
-        .position(GroupPosition::of(0, 1))
+        .position(position)
         .on_click(move |_, _, cx| {
             cx.open_with_system(repository.read(cx).repository().path.as_path());
         })
@@ -250,6 +257,14 @@ pub(super) fn render(
             .mb(tokens.spacing)
             .child(remote_row(action, model, repository))
     });
+    let editor = available_editor_text(cx);
+    let count = usize::from(editor.is_some()).saturating_add(1);
+    let editor = editor.map(|text| editor_row(text, GroupPosition::of(0, count), repository));
+    let reveal = reveal_row(
+        model,
+        GroupPosition::of(count.saturating_sub(1), count),
+        repository,
+    );
     let content = div()
         .flex()
         .flex_col()
@@ -257,7 +272,7 @@ pub(super) fn render(
         .max_w(metrics::INTERSTITIAL_CONTENT_MAXIMUM_WIDTH)
         .child(header(tokens))
         .children(primary)
-        .child(div().flex().flex_col().child(reveal_row(model, repository)));
+        .child(div().flex().flex_col().children(editor).child(reveal));
     div()
         .id("no-changes")
         .role(Role::Group)
@@ -286,7 +301,7 @@ mod tests {
                 Inline::Word(text) | Inline::Reference(text) => text.replace('\u{a0}', " "),
                 Inline::Key(key) => format!("[{key}]"),
                 Inline::Separator(text) => (*text).to_owned(),
-                Inline::Alert | Inline::Link { .. } => String::new(),
+                Inline::Alert | Inline::Link { .. } | Inline::DisabledLink(_) => String::new(),
             })
             .collect()
     }

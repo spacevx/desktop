@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use desktop_kit::{
-    LinkButton, Theme,
+    Availability, LinkButton, Theme,
     icons::{icon, octicons},
     style::KitStyled,
     tokens::{Tokens, diff as metrics, typography},
@@ -25,6 +25,7 @@ pub(super) enum Inline {
         label: SharedString,
         uri: SharedString,
     },
+    DisabledLink(SharedString),
 }
 
 #[derive(Default)]
@@ -66,6 +67,12 @@ impl InlineBuilder {
             label: SharedString::new_static(label),
             uri: SharedString::new_static(uri),
         });
+        self
+    }
+
+    pub(super) fn disabled_link(mut self, label: &'static str) -> Self {
+        self.items
+            .push(Inline::DisabledLink(SharedString::new_static(label)));
         self
     }
 
@@ -130,6 +137,9 @@ pub(super) fn item(index: usize, inline: &Inline, tokens: &Tokens) -> AnyElement
             .into_any_element(),
         Inline::Link { label, uri } => LinkButton::new(("inline-link", index), label.clone())
             .uri(uri.clone())
+            .into_any_element(),
+        Inline::DisabledLink(label) => LinkButton::new(("inline-link", index), label.clone())
+            .availability(Availability::Disabled)
             .into_any_element(),
     }
 }

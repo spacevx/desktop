@@ -1,9 +1,12 @@
 use desktop_kit::icons::{IconSymbol, octicons};
 use desktop_models::Repository;
 use desktop_state::{AppState, CloningRepository, repository_display_title};
-use gpui_kit::{App, SharedString};
+use gpui_kit::{App, SharedString, prelude::FluentBuilder};
 
-use super::button::{Disclosure, IconMotion, ToolbarButton};
+use super::{
+    button::{Disclosure, IconMotion, ToolbarButton},
+    repository_list::open_repository_menu,
+};
 
 const DESCRIPTION: &str = "Current repository";
 const SELECT_A_REPOSITORY: &str = "Select a repository";
@@ -82,9 +85,17 @@ pub(crate) fn repository_button(
         Disclosure::Open => None,
         Disclosure::Hidden | Disclosure::Closed => shown.tooltip.map(SharedString::from),
     };
+    let selected = state
+        .selected_repository()
+        .map(|selected| selected.read(cx).repository().clone());
     ToolbarButton::new("repository-toolbar-button", shown.title)
         .description(DESCRIPTION)
         .icon(shown.icon, IconMotion::Still)
         .tooltip(tooltip)
         .disclosure(disclosure)
+        .when_some(selected, |button, repository| {
+            button.on_context_menu(move |_, window, cx| {
+                open_repository_menu(repository.clone(), window, cx);
+            })
+        })
 }

@@ -41,6 +41,7 @@ mod force_push;
 mod history;
 mod hook_events;
 mod image_diff;
+mod integrations;
 mod line_selection;
 mod merge_preview;
 mod multi_commit_operation;
@@ -212,6 +213,17 @@ pub use image_diff::{
     DiffImage, IMAGE_DIFF_TYPES, ImageDiffLayout, ImageDiffSettings, ImageSize, MAXIMUM_BLEND_SIDE,
     SizeChange, SizeChangeKind, aspect_fit_size, byte_count, difference_image, format_bytes,
     image_diff_type_at, image_diff_type_index, max_fit_size, size_change,
+};
+pub use integrations::{
+    ArgumentsProblem, CONFIGURE_CUSTOM_EDITOR_LABEL, CustomIntegration, DEFAULT_EDITOR_LABEL,
+    DEFAULT_SHELL_LABEL, EditorChoice, EditorError, EditorErrorSuggestion, FoundEditor, FoundShell,
+    GitWarning, INSTALL_GIT_URL, INVALID_PATH_MESSAGE, IntegrationPopup, IntegrationPreferences,
+    IntegrationSource, Integrations, LaunchTarget, OpenWithSelection, SUGGESTED_EDITOR_NAME,
+    SUGGESTED_EDITOR_URL, SelectedEditor, Shell, ShellError, TARGET_PATH_ARGUMENT,
+    WINDOWS_EXECUTABLE_EXTENSIONS, arguments_problem, expand_target_path_argument,
+    find_editor_or_default, find_shell_or_default, has_target_path_argument,
+    is_valid_custom_integration, is_valid_custom_integration_path, open_in_editor_label,
+    open_in_shell_label, parse_command_line_arguments, selected_editor_after_detection,
 };
 pub use line_selection::{
     DiffRangeType, LineDrag, discard_label, group_range_type, is_line_shown_selected,

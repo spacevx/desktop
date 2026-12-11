@@ -1,4 +1,5 @@
 use desktop_models::AppFileStatusKind;
+use desktop_state::DEFAULT_EDITOR_LABEL;
 
 use super::{
     DiscardPrompt, HeaderContext, MenuAction, MenuEntry, MenuFile, file_menu, header_menu,
@@ -31,7 +32,12 @@ fn labels(entries: &[MenuEntry]) -> Vec<String> {
 #[test]
 fn lists_the_entries_of_a_single_file_in_order() {
     let clicked = file("src/ui/app.rs", AppFileStatusKind::Modified);
-    let entries = file_menu(&clicked, std::slice::from_ref(&clicked), DiscardPrompt::Ask);
+    let entries = file_menu(
+        &clicked,
+        std::slice::from_ref(&clicked),
+        DiscardPrompt::Ask,
+        DEFAULT_EDITOR_LABEL,
+    );
     assert_eq!(
         labels(&entries),
         [
@@ -45,7 +51,7 @@ fn lists_the_entries_of_a_single_file_in_order() {
             "Copy relative file path",
             "---",
             "Show in Explorer",
-            "(Open in external editor)",
+            "Open in external editor",
             "Open with default program",
         ]
     );
@@ -54,7 +60,12 @@ fn lists_the_entries_of_a_single_file_in_order() {
 #[test]
 fn leaves_out_the_folder_and_extension_entries_that_do_not_apply() {
     let clicked = file("LICENSE", AppFileStatusKind::Untracked);
-    let entries = file_menu(&clicked, std::slice::from_ref(&clicked), DiscardPrompt::Ask);
+    let entries = file_menu(
+        &clicked,
+        std::slice::from_ref(&clicked),
+        DiscardPrompt::Ask,
+        DEFAULT_EDITOR_LABEL,
+    );
     assert_eq!(
         labels(&entries).get(2..5),
         Some(
@@ -73,7 +84,12 @@ fn leaves_out_the_folder_and_extension_entries_that_do_not_apply() {
 #[test]
 fn a_deleted_file_cannot_be_revealed_or_opened() {
     let clicked = file("docs/guide.md", AppFileStatusKind::Deleted);
-    let entries = file_menu(&clicked, std::slice::from_ref(&clicked), DiscardPrompt::Ask);
+    let entries = file_menu(
+        &clicked,
+        std::slice::from_ref(&clicked),
+        DiscardPrompt::Ask,
+        DEFAULT_EDITOR_LABEL,
+    );
     let tail: Vec<String> = labels(&entries).into_iter().rev().take(3).collect();
     assert_eq!(
         tail,
@@ -88,7 +104,12 @@ fn a_deleted_file_cannot_be_revealed_or_opened() {
 #[test]
 fn executables_are_not_opened_with_the_default_program() {
     let clicked = file("tools/build.CMD", AppFileStatusKind::Modified);
-    let entries = file_menu(&clicked, std::slice::from_ref(&clicked), DiscardPrompt::Ask);
+    let entries = file_menu(
+        &clicked,
+        std::slice::from_ref(&clicked),
+        DiscardPrompt::Ask,
+        DEFAULT_EDITOR_LABEL,
+    );
     assert_eq!(
         entries.last(),
         Some(&MenuEntry::disabled("Open with default program"))
@@ -106,7 +127,12 @@ fn lists_the_entries_of_several_files_in_order() {
         file("src/b.rs", AppFileStatusKind::New),
         file("README.md", AppFileStatusKind::Modified),
     ];
-    let entries = file_menu(files.first().unwrap(), &files, DiscardPrompt::Ask);
+    let entries = file_menu(
+        files.first().unwrap(),
+        &files,
+        DiscardPrompt::Ask,
+        DEFAULT_EDITOR_LABEL,
+    );
     assert_eq!(
         labels(&entries),
         [
@@ -123,7 +149,7 @@ fn lists_the_entries_of_several_files_in_order() {
             "Copy relative paths",
             "---",
             "Show in Explorer",
-            "(Open in external editor)",
+            "Open in external editor",
             "Open with default program",
         ]
     );
@@ -135,7 +161,12 @@ fn offers_at_most_five_extensions() {
         .into_iter()
         .map(|path| file(path, AppFileStatusKind::Modified))
         .collect();
-    let entries = file_menu(files.first().unwrap(), &files, DiscardPrompt::Ask);
+    let entries = file_menu(
+        files.first().unwrap(),
+        &files,
+        DiscardPrompt::Ask,
+        DEFAULT_EDITOR_LABEL,
+    );
     let extension_entries = labels(&entries)
         .iter()
         .filter(|label| label.starts_with("(Ignore all"))
@@ -150,6 +181,7 @@ fn the_discard_entry_drops_its_ellipsis_without_confirmation() {
         &clicked,
         std::slice::from_ref(&clicked),
         DiscardPrompt::Skip,
+        DEFAULT_EDITOR_LABEL,
     );
     assert_eq!(
         entries.first(),

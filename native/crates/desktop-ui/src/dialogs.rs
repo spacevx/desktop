@@ -8,12 +8,17 @@ mod commit_operation_text;
 mod commit_progress;
 mod confirm_commit_filtered_changes;
 mod create_repository;
+mod custom_integration_form;
 mod delete_worktree;
 mod delete_worktree_failed;
 mod discard_changes;
 mod discard_selection;
 mod hook_failed;
 mod hooks_popup;
+mod install_git;
+mod integration_errors;
+mod integration_popup;
+mod open_with_external_editor;
 pub(crate) mod parts;
 mod remove_repository;
 mod rename_worktree;
@@ -37,6 +42,7 @@ pub(crate) use self::{
     confirm_commit_filtered_changes::ConfirmCommitFilteredChangesDialog,
     create_repository::CreateRepositoryDialog,
     hooks_popup::HooksPopup,
+    integration_popup::IntegrationPopupView,
     remove_repository::RemoveRepositoryDialog,
     stash_popup::StashPopup,
     worktree_popup::WorktreePopupView,

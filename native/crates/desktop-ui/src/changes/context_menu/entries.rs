@@ -16,7 +16,6 @@ const COPY_RELATIVE_PATH_LABEL: &str = "Copy relative file path";
 const COPY_PATHS_LABEL: &str = "Copy paths";
 const COPY_RELATIVE_PATHS_LABEL: &str = "Copy relative paths";
 const REVEAL_LABEL: &str = "Show in Explorer";
-const EXTERNAL_EDITOR_LABEL: &str = "Open in external editor";
 const DEFAULT_PROGRAM_LABEL: &str = "Open with default program";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -26,6 +25,7 @@ pub(super) enum MenuAction {
     IncludeSelected,
     ExcludeSelected,
     RevealInExplorer,
+    OpenInExternalEditor,
     OpenWithDefaultProgram,
     DiscardSelected,
     DiscardAll,
@@ -191,6 +191,7 @@ pub(super) fn file_menu(
     clicked: &MenuFile,
     files: &[MenuFile],
     prompt: DiscardPrompt,
+    editor_label: &str,
 ) -> Vec<MenuEntry> {
     let discard = MenuEntry::Item {
         label: discard_label(files.len(), prompt),
@@ -207,7 +208,12 @@ pub(super) fn file_menu(
             REVEAL_LABEL,
             clicked.is_on_disk().then_some(MenuAction::RevealInExplorer),
         ),
-        MenuEntry::disabled(EXTERNAL_EDITOR_LABEL),
+        MenuEntry::item(
+            editor_label,
+            clicked
+                .is_on_disk()
+                .then_some(MenuAction::OpenInExternalEditor),
+        ),
         MenuEntry::item(
             DEFAULT_PROGRAM_LABEL,
             can_open.then_some(MenuAction::OpenWithDefaultProgram),

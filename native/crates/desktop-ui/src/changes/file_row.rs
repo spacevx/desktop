@@ -15,6 +15,7 @@ use gpui_kit::{
 };
 
 use super::{context_menu, path_label::PathLabel, selection, status_badge::StatusBadge};
+use crate::integrations::editor_on_double_click;
 
 const ROW_ID: &str = "changed-file";
 const CHECKBOX_ID: &str = "include-file";
@@ -242,6 +243,10 @@ pub(super) fn file_row(
         .border_color(tokens.base_border.color);
     row.when(!context.is_selected, |row| emphasis.painted(row, tokens))
         .on_mouse_down(MouseButton::Left, modified_click(source, visible_row))
+        .on_mouse_down(
+            MouseButton::Left,
+            editor_on_double_click(source.repository.clone(), file.path.clone()),
+        )
         .on_mouse_down(MouseButton::Right, menu_click(source, index))
         .child(checkbox(source, index, &file))
         .child(label.render(tokens, window))

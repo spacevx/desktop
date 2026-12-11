@@ -1,15 +1,18 @@
 mod file_row;
 
+use std::path::PathBuf;
+
 use desktop_kit::{
-    Availability, LinkButton, OkCancelButtonGroup, Theme,
+    LinkButton, OkCancelButtonGroup, Theme,
     icons::{icon, octicons},
     scroll::{ScrollbarVisibility, scrollbar},
     tokens::{Tokens, merge as metrics},
 };
 use desktop_models::WorkingDirectoryFileChange;
 use desktop_state::{
-    ManualResolutions, MultiCommitOperationKind, Popup, RepositoryState, conflicted_files,
-    conflicted_files_summary, resolution_banner_message, resolved_files, unmerged_files,
+    Integrations, ManualResolutions, MultiCommitOperationKind, Popup, RepositoryState,
+    conflicted_files, conflicted_files_summary, resolution_banner_message, resolved_files,
+    unmerged_files,
 };
 use gpui_kit::{
     AnyElement, App, ClickEvent, Context, Entity, FocusHandle, FontWeight, InteractiveElement,
@@ -19,7 +22,10 @@ use gpui_kit::{
 
 use self::file_row::{FileRow, FileRowContext};
 use super::availability_of;
-use crate::dialogs::{DialogShell, PopupDialog, action};
+use crate::{
+    dialogs::{DialogShell, PopupDialog, action},
+    integrations::{open_in_shell, resolved_editor},
+};
 
 const ALL_RESOLVED: &str = "All conflicts resolved";
 const SHELL_LINK: &str = "Open in command line,";
@@ -44,7 +50,7 @@ pub(crate) struct ConflictsDialog {
     resolved_seen: ResolvedFilesSeen,
     default_focus: FocusHandle,
     scroll: ScrollHandle,
-    _subscription: Subscription,
+    _subscriptions: Vec<Subscription>,
 }
 
 fn snapshot(repository: &Entity<RepositoryState>, cx: &App) -> Snapshot {
@@ -66,6 +72,7 @@ fn snapshot(repository: &Entity<RepositoryState>, cx: &App) -> Snapshot {
             root: state.repository().path.as_path().to_path_buf(),
             our_branch: conflicts.and_then(|step| step.our_branch.clone()),
             their_branch: conflicts.and_then(|step| step.their_branch.clone()),
+            editor: resolved_editor(cx),
         },
     }
 }
@@ -120,7 +127,7 @@ fn all_resolved(tokens: &Tokens) -> AnyElement {
         .into_any_element()
 }
 
-fn shell_link(tokens: &Tokens) -> AnyElement {
+fn shell_link(root: PathBuf, tokens: &Tokens) -> AnyElement {
     div()
         .flex()
         .flex_row()
@@ -128,7 +135,7 @@ fn shell_link(tokens: &Tokens) -> AnyElement {
         .gap(tokens.spacing_third)
         .child(
             LinkButton::new("open-in-command-line", SHELL_LINK)
-                .availability(Availability::Disabled),
+                .on_click(move |_, _, cx| open_in_shell(&root, cx)),
         )
         .child(SHELL_HINT)
         .into_any_element()
@@ -140,14 +147,18 @@ impl ConflictsDialog {
         repository: Entity<RepositoryState>,
         cx: &mut Context<'_, Self>,
     ) -> Self {
-        let subscription = cx.observe(&repository, |_, _, cx| cx.notify());
+        let mut subscriptions = vec![cx.observe(&repository, |_, _, cx| cx.notify())];
+        subscriptions.extend(
+            Integrations::try_global(cx)
+                .map(|integrations| cx.observe(&integrations, |_, _, cx| cx.notify())),
+        );
         Self {
             shell: DialogShell::new(popup, cx),
             repository,
             resolved_seen: ResolvedFilesSeen::Never,
             default_focus: cx.focus_handle(),
             scroll: ScrollHandle::new(),
-            _subscription: subscription,
+            _subscriptions: subscriptions,
         }
     }
 
@@ -218,7 +229,7 @@ impl ConflictsDialog {
         vec![
             summary,
             self.file_list(snapshot, tokens),
-            shell_link(tokens),
+            shell_link(snapshot.context.root.clone(), tokens),
         ]
     }
 }

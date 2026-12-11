@@ -8,7 +8,7 @@ mod model;
 mod navigation;
 mod render;
 
-use desktop_state::{AppState, Foldout};
+use desktop_state::{AppState, Foldout, Integrations};
 use gpui_kit::{
     AnyWindowHandle, App, Context, Entity, EntityId, FocusHandle, Subscription, Window,
 };
@@ -32,7 +32,7 @@ pub(crate) struct AppMenuBar {
     stolen_focus: Option<FocusHandle>,
     text_commands: Vec<Command>,
     followed_repository: Option<FollowedRepository>,
-    _subscriptions: [Subscription; 4],
+    _subscriptions: [Subscription; 5],
 }
 
 impl AppMenuBar {
@@ -50,6 +50,9 @@ impl AppMenuBar {
             _subscriptions: [
                 cx.observe_in(&app_state, window, |this, _, window, cx| {
                     this.app_state_changed(window, cx);
+                }),
+                cx.observe(&Integrations::global(cx), |this, _, cx| {
+                    this.rebuild_menus(cx);
                 }),
                 cx.observe_window_activation(window, Self::window_activation_changed),
                 cx.on_focus_out(&focus_handle, window, |this, _, window, cx| {

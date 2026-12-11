@@ -5,11 +5,13 @@ use desktop_state::{RepositoryState, commit_url, normalize_path, view_on_github_
 use desktop_win::context_menu::{self, Availability, Entry, MenuOwner};
 use gpui_kit::{App, AppContext, ClipboardItem, Entity, Window};
 
-use crate::diff::panels::absolute_path;
+use crate::{
+    diff::panels::absolute_path,
+    integrations::{editor_label, open_in_external_editor},
+};
 
 const MISSING_LABEL: &str = "File does not exist on disk";
 const REVEAL_LABEL: &str = "Show in Explorer";
-const EXTERNAL_EDITOR_LABEL: &str = "Open in external editor";
 const DEFAULT_PROGRAM_LABEL: &str = "Open with default program";
 const COPY_PATH_LABEL: &str = "Copy file path";
 const COPY_RELATIVE_PATH_LABEL: &str = "Copy relative file path";
@@ -18,6 +20,7 @@ const RESTRICTED_EXTENSIONS: [&str; 5] = [".cmd", ".exe", ".bat", ".sh", ".lnk"]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum FileAction {
     Reveal,
+    OpenInExternalEditor,
     OpenWithDefaultProgram,
     Copy(String),
     Open(String),
@@ -58,6 +61,7 @@ impl MenuEntry {
 pub(super) struct MenuFile {
     pub(super) relative: String,
     pub(super) full: String,
+    pub(super) editor_label: String,
     pub(super) github_label: &'static str,
     pub(super) github_url: Option<String>,
 }
@@ -75,7 +79,7 @@ pub(super) fn file_menu(file: &MenuFile, is_on_disk: bool) -> Vec<MenuEntry> {
     }
     vec![
         MenuEntry::item(REVEAL_LABEL, Some(FileAction::Reveal)),
-        MenuEntry::item(EXTERNAL_EDITOR_LABEL, None),
+        MenuEntry::item(&file.editor_label, Some(FileAction::OpenInExternalEditor)),
         MenuEntry::item(
             DEFAULT_PROGRAM_LABEL,
             can_open_with_default_program(&file.relative)
@@ -98,6 +102,7 @@ pub(super) fn file_menu(file: &MenuFile, is_on_disk: bool) -> Vec<MenuEntry> {
 fn perform(action: FileAction, path: &Path, cx: &mut App) {
     match action {
         FileAction::Reveal => cx.reveal_path(path),
+        FileAction::OpenInExternalEditor => open_in_external_editor(path, cx),
         FileAction::OpenWithDefaultProgram => cx.open_with_system(path),
         FileAction::Copy(text) => cx.write_to_clipboard(ClipboardItem::new_string(text)),
         FileAction::Open(url) => cx.open_url(&url),
@@ -134,6 +139,7 @@ pub(super) fn open(
     let target = MenuFile {
         relative: file.path.clone(),
         full: path.to_string_lossy().into_owned(),
+        editor_label: editor_label(cx),
         github_label: view_on_github_label(state.repository()),
         github_url: github_url(state, file),
     };
@@ -170,6 +176,7 @@ mod tests {
         MenuFile {
             relative: relative.to_owned(),
             full: format!(r"C:\repo\{relative}"),
+            editor_label: "Open in Visual Studio Code".to_owned(),
             github_label: "View on GitHub",
             github_url: None,
         }
@@ -204,7 +211,7 @@ mod tests {
             labels(&entries),
             [
                 "Show in Explorer",
-                "Open in external editor",
+                "Open in Visual Studio Code",
                 "Open with default program",
                 "-",
                 "Copy file path",

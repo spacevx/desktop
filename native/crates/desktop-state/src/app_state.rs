@@ -19,8 +19,8 @@ pub use self::{
 };
 
 use crate::{
-    Banner, Confirmations, DiffOptions, Foldout, Popup, RepositoryState, Services, StateError,
-    Storage, last_selected_repository_id, load_confirmations, load_repositories,
+    Banner, Confirmations, DiffOptions, Foldout, Integrations, Popup, RepositoryState, Services,
+    StateError, Storage, last_selected_repository_id, load_confirmations, load_repositories,
     remember_selected_repository,
 };
 
@@ -66,6 +66,7 @@ fn logged<T: Default>(result: Result<T, StateError>, action: &str) -> T {
 impl AppState {
     pub fn install(cx: &mut App) -> Entity<Self> {
         DiffOptions::install(cx);
+        Integrations::install(cx);
         let services = Services::get(cx);
         let state = cx.new(|cx| {
             let mut state = Self::load(services);

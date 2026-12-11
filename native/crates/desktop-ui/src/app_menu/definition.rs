@@ -191,22 +191,29 @@ const REPOSITORY: &[EntryDefinition] = &[
         Command::ViewRepositoryOnGitHub,
         "CmdOrCtrl+Shift+G",
     ),
-    unported("O&pen in shell", Command::OpenInShell, "Ctrl+`"),
+    item(
+        "O&pen in shell",
+        Command::OpenInShell,
+        "Ctrl+`",
+        Rule::Repository,
+    ),
     item(
         "Show in E&xplorer",
         Command::ShowInExplorer,
         "CmdOrCtrl+Shift+F",
         Rule::Repository,
     ),
-    unported(
+    item(
         "&Open in external editor",
         Command::OpenInExternalEditor,
         "CmdOrCtrl+Shift+A",
+        Rule::Repository,
     ),
-    unported(
+    item(
         "Open &with…",
         Command::OpenWithExternalEditor,
         "CmdOrCtrl+Shift+Alt+A",
+        Rule::Repository,
     ),
     SEPARATOR,
     unported(

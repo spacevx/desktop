@@ -124,7 +124,8 @@ mod tests {
                 | Inline::Key(_)
                 | Inline::Separator(_)
                 | Inline::Alert
-                | Inline::Link { .. } => None,
+                | Inline::Link { .. }
+                | Inline::DisabledLink(_) => None,
             })
             .collect();
         assert!(words.contains(&"'LF'\u{a0}"));

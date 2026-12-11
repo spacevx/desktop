@@ -32,7 +32,8 @@ use std::{cell::Cell, rc::Rc, sync::Arc};
 use desktop_kit::{Theme, tokens::diff as metrics};
 use desktop_models::{Diff, WorkingDirectoryFileChange};
 use desktop_state::{
-    ChangesContent, DiffBody, DiffExpansion, DiffOptions, DiffSyntax, LargeDiffs, RepositoryState,
+    ChangesContent, DiffBody, DiffExpansion, DiffOptions, DiffSyntax, Integrations, LargeDiffs,
+    RepositoryState,
 };
 use gpui_kit::{
     AnyElement, AnyView, App, AppContext, Context, Entity, FocusHandle, IntoElement, ListAlignment,
@@ -99,6 +100,7 @@ pub(crate) struct ChangesPane {
     expansion_task: Option<Task<()>>,
     _subscription: Subscription,
     _options_subscription: Subscription,
+    _integrations_subscription: Option<Subscription>,
 }
 
 impl ChangesPane {
@@ -110,6 +112,8 @@ impl ChangesPane {
         let mut this = Self {
             _subscription: cx.observe(&repository, |this, _, cx| this.synchronize(cx)),
             _options_subscription: cx.observe_global::<DiffOptions>(Self::apply_options),
+            _integrations_subscription: Integrations::try_global(cx)
+                .map(|integrations| cx.observe(&integrations, |_, _, cx| cx.notify())),
             interaction: Interaction {
                 options: DiffOptions::get(cx),
                 ..Interaction::default()

@@ -13,6 +13,7 @@ mod generated;
 pub mod history;
 pub mod hooks;
 pub mod image_diff;
+pub mod integrations;
 pub mod layout;
 pub mod merge;
 pub mod motion;
