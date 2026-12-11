@@ -6,6 +6,7 @@ mod changes;
 mod cloning;
 mod dialogs;
 mod diff;
+mod history;
 mod popups;
 mod repository;
 mod toolbar;
@@ -18,5 +19,6 @@ pub fn init(cx: &mut gpui_kit::App) {
     toolbar::init(cx);
     changes::init(cx);
     diff::init(cx);
+    history::init(cx);
     popups::init(cx);
 }

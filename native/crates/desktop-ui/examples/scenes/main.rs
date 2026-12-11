@@ -1,6 +1,11 @@
 mod changes;
+mod diff_options_scenes;
 mod diff_scenes;
+mod filter_scenes;
 mod fixture;
+mod history_scenes;
+mod image_scenes;
+mod stash_scenes;
 
 use std::{env, path::PathBuf, time::Duration};
 
@@ -136,7 +141,16 @@ fn apply_scene(scene: &str, requests: Requests, cx: &mut App) {
                     });
                 }
             }
-            other => diff_scenes::apply(other, state, cx),
+            other => {
+                let is_applied = history_scenes::apply(other, state, cx)
+                    || diff_options_scenes::apply(other, state, cx)
+                    || image_scenes::apply(other, state, cx)
+                    || stash_scenes::apply(other, state, cx)
+                    || filter_scenes::apply(other, state, cx);
+                if !is_applied {
+                    diff_scenes::apply(other, state, cx);
+                }
+            }
         }
     });
 }

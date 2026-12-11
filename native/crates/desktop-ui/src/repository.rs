@@ -5,7 +5,11 @@ use gpui_kit::{
     Subscription, Window, div, px,
 };
 
-use crate::{changes::ChangesSidebar, diff::ChangesPane};
+use crate::{
+    changes::ChangesSidebar,
+    diff::ChangesPane,
+    history::{HistoryPane, HistorySidebar},
+};
 
 const SECTIONS: [RepositorySection; 2] = [RepositorySection::Changes, RepositorySection::History];
 
@@ -29,6 +33,8 @@ pub(crate) struct RepositoryView {
     repository: Entity<RepositoryState>,
     changes_sidebar: Entity<ChangesSidebar>,
     changes_pane: Entity<ChangesPane>,
+    history_sidebar: Entity<HistorySidebar>,
+    history_pane: Entity<HistoryPane>,
     _subscriptions: [Subscription; 2],
 }
 
@@ -42,6 +48,8 @@ impl RepositoryView {
         Self {
             changes_sidebar: cx.new(|cx| ChangesSidebar::new(repository.clone(), window, cx)),
             changes_pane: cx.new(|cx| ChangesPane::new(repository.clone(), window, cx)),
+            history_sidebar: cx.new(|cx| HistorySidebar::new(repository.clone(), window, cx)),
+            history_pane: cx.new(|cx| HistoryPane::new(repository.clone(), window, cx)),
             _subscriptions: [
                 cx.observe(&repository, |_, _, cx| cx.notify()),
                 cx.observe(&app_state, |_, _, cx| cx.notify()),
@@ -86,7 +94,7 @@ impl RepositoryView {
             .child(self.tabs(selected, cx));
         let content = match selected {
             RepositorySection::Changes => content.child(self.changes_sidebar.clone()),
-            RepositorySection::History => content,
+            RepositorySection::History => content.child(self.history_sidebar.clone()),
         };
         Resizable::new("repository-sidebar", width)
             .minimum_width(layout::SIDEBAR_MINIMUM_WIDTH)
@@ -114,7 +122,7 @@ impl Render for RepositoryView {
         let content = div().flex().flex_col().flex_1().min_w_0().h_full();
         let content = match selected {
             RepositorySection::Changes => content.child(self.changes_pane.clone()),
-            RepositorySection::History => content,
+            RepositorySection::History => content.child(self.history_pane.clone()),
         };
         div()
             .flex()

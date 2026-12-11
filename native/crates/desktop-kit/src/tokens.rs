@@ -1,12 +1,16 @@
 pub mod app_menu;
 pub mod changes;
+pub mod changes_filter;
 pub mod dialogs;
 pub mod diff;
 pub mod form;
 mod generated;
+pub mod history;
+pub mod image_diff;
 pub mod layout;
 pub mod motion;
 pub mod repository;
+pub mod stash;
 pub mod toolbar;
 pub mod typography;
 pub mod window;
