@@ -16,13 +16,13 @@ use gpui_kit::{
 };
 
 use crate::{
-    multi_commit_operation::{MergeButton, OptionsPopover},
+    multi_commit_operation::{MergeButton, MergeOption, OptionsPopover},
     rich_text::rich_text_with_strong_color,
 };
 
 pub(super) struct MergeCallToAction {
     repository: Entity<RepositoryState>,
-    method: MergeMethod,
+    option: MergeOption,
     options: OptionsPopover,
     _subscription: Subscription,
 }
@@ -78,7 +78,7 @@ impl MergeCallToAction {
         Self {
             _subscription: cx.observe(&repository, |_, _, cx| cx.notify()),
             repository,
-            method: MergeMethod::MergeCommit,
+            option: MergeOption::Merge(MergeMethod::MergeCommit),
             options: OptionsPopover::Closed,
         }
     }
@@ -88,20 +88,21 @@ impl MergeCallToAction {
         let sidebar = px(AppState::global(cx).read(cx).sidebar_width());
         let options_width = sidebar - tokens.spacing * 2.0 - tokens.base_border.width;
         let start = cx.weak_entity();
-        let on_method = start.clone();
+        let on_option = start.clone();
         let on_options = start.clone();
         MergeButton {
-            method: self.method,
+            checked: self.option,
             availability: availability(is_enabled),
+            tooltip: None,
             options: self.options,
             options_width,
             on_start: Rc::new(move |_window, cx| {
                 start.update(cx, Self::start).ok();
             }),
-            on_method: Rc::new(move |method, _window, cx| {
-                on_method
+            on_option: Rc::new(move |option, _window, cx| {
+                on_option
                     .update(cx, |this, cx| {
-                        this.method = method;
+                        this.option = option;
                         this.options = OptionsPopover::Closed;
                         cx.notify();
                     })
@@ -119,9 +120,10 @@ impl MergeCallToAction {
     }
 
     fn start(&mut self, cx: &mut Context<'_, Self>) {
-        let method = self.method;
-        self.repository.update(cx, |repository, cx| {
-            repository.merge_compared_branch(method, cx);
+        let option = self.option;
+        self.repository.update(cx, |repository, cx| match option {
+            MergeOption::Merge(method) => repository.merge_compared_branch(method, cx),
+            MergeOption::Rebase => repository.rebase_compared_branch(cx),
         });
     }
 }
@@ -149,15 +151,22 @@ impl Render for MergeCallToAction {
         let behind = comparison.ahead_behind.behind;
         let status = compare.merge_status;
         let is_invalid = status.is_some_and(|status| status.status() == PreviewStatus::Invalid);
-        let details = status.filter(|_| behind > 0).map(|status| {
-            merge_status(
-                status,
-                self.method,
-                comparison.branch.name.as_str(),
-                current.name.as_str(),
-                tokens,
-            )
-        });
+        let method = match self.option {
+            MergeOption::Merge(method) => Some(method),
+            MergeOption::Rebase => None,
+        };
+        let details = status
+            .filter(|_| behind > 0)
+            .zip(method)
+            .map(|(status, method)| {
+                merge_status(
+                    status,
+                    method,
+                    comparison.branch.name.as_str(),
+                    current.name.as_str(),
+                    tokens,
+                )
+            });
         let button = self.merge_button(behind > 0 && !is_invalid, cx);
         call_to_action(tokens).children(details).child(button)
     }

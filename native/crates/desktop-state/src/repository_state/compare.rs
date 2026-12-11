@@ -225,6 +225,15 @@ impl RepositoryState {
         self.view_history(cx);
     }
 
+    pub fn rebase_compared_branch(&mut self, cx: &mut Context<'_, Self>) {
+        let Some(comparison) = self.compare.state.form.comparison() else {
+            return;
+        };
+        let branch = comparison.branch.clone();
+        self.start_rebase_operation(Some(branch), cx);
+        self.view_history(cx);
+    }
+
     pub fn update_from_default_branch(&mut self, cx: &mut Context<'_, Self>) {
         let Some(default_branch) = self.default_branch.clone() else {
             return;

@@ -76,6 +76,7 @@ impl RepositoryState {
         cx: &mut Context<'_, Self>,
     ) {
         let original_tip = target_branch.as_ref().map(|branch| branch.tip.clone());
+        self.operation.progress = None;
         self.operation.state = Some(MultiCommitOperationState::new(
             detail,
             target_branch,
@@ -210,9 +211,8 @@ impl RepositoryState {
             OperationDetail::CherryPick { source_branch, .. } => {
                 self.abort_cherry_pick_operation(source_branch, cx);
             }
-            OperationDetail::Rebase { .. }
-            | OperationDetail::Squash { .. }
-            | OperationDetail::Reorder { .. } => {
+            OperationDetail::Rebase { .. } => self.abort_rebase_with(cx),
+            OperationDetail::Squash { .. } | OperationDetail::Reorder { .. } => {
                 log::error!("Aborting a {} is not supported yet", detail.kind().label());
             }
         }
@@ -231,9 +231,8 @@ impl RepositoryState {
                 self.finish_conflicted_merge(method, their_branch, cx);
             }
             OperationDetail::CherryPick { .. } => self.continue_cherry_pick_operation(cx),
-            detail @ (OperationDetail::Rebase { .. }
-            | OperationDetail::Squash { .. }
-            | OperationDetail::Reorder { .. }) => {
+            OperationDetail::Rebase { .. } => self.continue_rebase_operation(cx),
+            detail @ (OperationDetail::Squash { .. } | OperationDetail::Reorder { .. }) => {
                 log::error!(
                     "Continuing a {} is not supported yet",
                     detail.kind().label()

@@ -149,6 +149,7 @@ pub struct CreateBranchStep {
 pub enum OperationStep {
     ChooseBranch(Box<ChooseBranchStep>),
     CreateBranch(CreateBranchStep),
+    WarnForcePush,
     ShowProgress,
     ShowConflicts(ConflictsStep),
     HideConflicts(ConflictsStep),
@@ -163,7 +164,10 @@ impl OperationStep {
     pub const fn is_starting_step(&self) -> bool {
         matches!(
             self,
-            Self::ChooseBranch(_) | Self::CreateBranch(_) | Self::ShowProgress
+            Self::ChooseBranch(_)
+                | Self::CreateBranch(_)
+                | Self::WarnForcePush
+                | Self::ShowProgress
         )
     }
 
@@ -172,7 +176,10 @@ impl OperationStep {
             Self::ShowConflicts(step) | Self::HideConflicts(step) | Self::ConfirmAbort(step) => {
                 Some(step)
             }
-            Self::ChooseBranch(_) | Self::CreateBranch(_) | Self::ShowProgress => None,
+            Self::ChooseBranch(_)
+            | Self::CreateBranch(_)
+            | Self::WarnForcePush
+            | Self::ShowProgress => None,
         }
     }
 }

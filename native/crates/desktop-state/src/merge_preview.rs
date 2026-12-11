@@ -60,11 +60,11 @@ pub enum MessagePart {
     Strong(String),
 }
 
-fn text(value: &str) -> MessagePart {
+pub(crate) fn text(value: &str) -> MessagePart {
     MessagePart::Text(value.to_owned())
 }
 
-fn strong(value: &str) -> MessagePart {
+pub(crate) fn strong(value: &str) -> MessagePart {
     MessagePart::Strong(value.to_owned())
 }
 
@@ -142,10 +142,10 @@ impl MergePreview {
     }
 }
 
-const TITLE_BRANCH_LENGTH: usize = 40;
+pub(crate) const TITLE_BRANCH_LENGTH: usize = 40;
 const ELLIPSIS: char = '\u{2026}';
 
-fn truncated_with_ellipsis(value: &str, length: usize) -> String {
+pub(crate) fn truncated_with_ellipsis(value: &str, length: usize) -> String {
     if value.chars().count() <= length {
         return value.to_owned();
     }

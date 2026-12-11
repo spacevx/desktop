@@ -286,10 +286,11 @@ const BRANCH: &[EntryDefinition] = &[
         "CmdOrCtrl+Shift+H",
         Rule::MergeIntoBranch,
     ),
-    unported(
+    item(
         "R&ebase current branch…",
         Command::RebaseBranch,
         "CmdOrCtrl+Shift+E",
+        Rule::MergeIntoBranch,
     ),
     SEPARATOR,
     unported(

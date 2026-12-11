@@ -2,6 +2,7 @@ mod changes_filter;
 mod commits;
 mod confirmations;
 mod dialogs;
+mod force_push;
 mod interface;
 mod operations;
 mod repositories;

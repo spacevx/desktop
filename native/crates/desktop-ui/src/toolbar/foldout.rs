@@ -11,6 +11,10 @@ fn close(foldout: Foldout, cx: &mut App) {
     AppState::global(cx).update(cx, |state, cx| state.close_foldout(foldout, cx));
 }
 
+pub(super) fn toggle(foldout: Foldout, cx: &mut App) {
+    AppState::global(cx).update(cx, |state, cx| state.toggle_foldout(foldout, cx));
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct FoldoutPlacement {
     pub(crate) top: Pixels,

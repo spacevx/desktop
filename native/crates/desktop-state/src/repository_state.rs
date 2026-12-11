@@ -7,11 +7,15 @@ mod conflicts;
 mod diff_options;
 mod discard;
 mod filter;
+mod force_push;
 mod history;
 mod hooks;
 mod merge;
 mod network;
 mod operation;
+mod operation_progress;
+mod rebase;
+mod rebase_conflicts;
 mod stash;
 mod syntax;
 mod worktrees;
@@ -27,6 +31,7 @@ use gpui_kit::{AppContext, Context, EventEmitter, Task};
 pub use self::{
     discard::SelectionConfirmation,
     operation::OperationEvent,
+    rebase::ForcePushWarning,
     stash::{OverwriteConfirmation, StashOperation},
 };
 
@@ -100,6 +105,7 @@ pub struct RepositoryState {
     worktrees: worktrees::WorktreeSlot,
     operation: operation::OperationSlot,
     compare: compare::CompareSlot,
+    force_push: force_push::ForcePushSlot,
 }
 
 impl EventEmitter<RepositoryEvent> for RepositoryState {}
@@ -137,6 +143,7 @@ impl RepositoryState {
             worktrees: worktrees::WorktreeSlot::default(),
             operation: operation::OperationSlot::default(),
             compare: compare::CompareSlot::default(),
+            force_push: force_push::ForcePushSlot::default(),
         }
     }
 

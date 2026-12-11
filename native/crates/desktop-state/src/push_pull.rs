@@ -1,6 +1,6 @@
 use desktop_models::{AheadBehind, Branch, ProgressStep, Remote};
 
-use crate::{NetworkActivity, NetworkOperation, Tip};
+use crate::{ForcePushBranchState, NetworkActivity, NetworkOperation, Tip};
 
 const PROGRESS_FALLBACK_DESCRIPTION: &str = "Hang on…";
 const PUBLISH_REPOSITORY_TITLE: &str = "Publish repository";
@@ -9,6 +9,7 @@ const PUBLISH_BRANCH_TITLE: &str = "Publish branch";
 const PUBLISH_TO_GITHUB: &str = "Publish this branch to GitHub";
 const PUBLISH_TO_REMOTE: &str = "Publish this branch to the remote";
 const DETACHED_HEAD_DESCRIPTION: &str = "Cannot publish detached HEAD";
+const REBASE_IN_PROGRESS_DESCRIPTION: &str = "Rebase in progress";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RepositoryHost {
@@ -23,6 +24,8 @@ pub struct PushPullInput<'a> {
     pub ahead_behind: Option<AheadBehind>,
     pub activity: Option<&'a NetworkActivity>,
     pub host: RepositoryHost,
+    pub force_push: ForcePushBranchState,
+    pub is_rebase_in_progress: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -31,6 +34,7 @@ pub enum PushPullIcon {
     Upload,
     ArrowDown,
     ArrowUp,
+    ForcePush,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -52,6 +56,7 @@ pub enum PushPullButtonState {
         remote: String,
     },
     DetachedHead,
+    RebaseInProgress,
     PublishBranch {
         host: RepositoryHost,
     },
@@ -60,6 +65,10 @@ pub enum PushPullButtonState {
         ahead_behind: AheadBehind,
     },
     Push {
+        remote: String,
+        ahead_behind: AheadBehind,
+    },
+    ForcePush {
         remote: String,
         ahead_behind: AheadBehind,
     },
@@ -114,12 +123,21 @@ pub fn push_pull_button_state(input: &PushPullInput<'_>) -> PushPullButtonState 
     let remote = displayed_remote_name(remote, input.tip.branch());
     match input.tip {
         Tip::Unborn { .. } => return PushPullButtonState::Fetch { remote },
+        Tip::Detached { .. } if input.is_rebase_in_progress => {
+            return PushPullButtonState::RebaseInProgress;
+        }
         Tip::Detached { .. } => return PushPullButtonState::DetachedHead,
         Tip::Unknown | Tip::Valid(_) => {}
     }
     let Some(ahead_behind) = input.ahead_behind else {
         return PushPullButtonState::PublishBranch { host: input.host };
     };
+    if input.force_push == ForcePushBranchState::Recommended {
+        return PushPullButtonState::ForcePush {
+            remote,
+            ahead_behind,
+        };
+    }
     match (ahead_behind.ahead, ahead_behind.behind) {
         (0, 0) => PushPullButtonState::Fetch { remote },
         (_, 1..) => PushPullButtonState::Pull {
@@ -139,9 +157,12 @@ impl PushPullButtonState {
             Self::Progress { title, .. } => title.clone(),
             Self::PublishRepository => PUBLISH_REPOSITORY_TITLE.to_owned(),
             Self::Fetch { remote } => format!("Fetch {remote}"),
-            Self::DetachedHead | Self::PublishBranch { .. } => PUBLISH_BRANCH_TITLE.to_owned(),
+            Self::DetachedHead | Self::RebaseInProgress | Self::PublishBranch { .. } => {
+                PUBLISH_BRANCH_TITLE.to_owned()
+            }
             Self::Pull { remote, .. } => format!("Pull {remote}"),
             Self::Push { remote, .. } => format!("Push {remote}"),
+            Self::ForcePush { remote, .. } => format!("Force push {remote}"),
         }
     }
 
@@ -150,13 +171,14 @@ impl PushPullButtonState {
             Self::Progress { description, .. } => description.as_str(),
             Self::PublishRepository => PUBLISH_REPOSITORY_DESCRIPTION,
             Self::DetachedHead => DETACHED_HEAD_DESCRIPTION,
+            Self::RebaseInProgress => REBASE_IN_PROGRESS_DESCRIPTION,
             Self::PublishBranch {
                 host: RepositoryHost::GitHub,
             } => PUBLISH_TO_GITHUB,
             Self::PublishBranch {
                 host: RepositoryHost::Other,
             } => PUBLISH_TO_REMOTE,
-            Self::Fetch { .. } | Self::Pull { .. } | Self::Push { .. } => {
+            Self::Fetch { .. } | Self::Pull { .. } | Self::Push { .. } | Self::ForcePush { .. } => {
                 return PushPullDescription::LastFetched;
             }
         };
@@ -166,32 +188,40 @@ impl PushPullButtonState {
     pub const fn icon(&self) -> PushPullIcon {
         match self {
             Self::Progress { .. } | Self::Fetch { .. } => PushPullIcon::Sync,
-            Self::PublishRepository | Self::DetachedHead | Self::PublishBranch { .. } => {
-                PushPullIcon::Upload
-            }
+            Self::PublishRepository
+            | Self::DetachedHead
+            | Self::RebaseInProgress
+            | Self::PublishBranch { .. } => PushPullIcon::Upload,
             Self::Pull { .. } => PushPullIcon::ArrowDown,
             Self::Push { .. } => PushPullIcon::ArrowUp,
+            Self::ForcePush { .. } => PushPullIcon::ForcePush,
         }
     }
 
     pub const fn operation(&self) -> Option<NetworkOperation> {
         match self {
-            Self::Progress { .. } | Self::PublishRepository | Self::DetachedHead => None,
+            Self::Progress { .. }
+            | Self::PublishRepository
+            | Self::DetachedHead
+            | Self::RebaseInProgress => None,
             Self::Fetch { .. } => Some(NetworkOperation::Fetch),
             Self::Pull { .. } => Some(NetworkOperation::Pull),
-            Self::PublishBranch { .. } | Self::Push { .. } => Some(NetworkOperation::Push),
+            Self::PublishBranch { .. } | Self::Push { .. } | Self::ForcePush { .. } => {
+                Some(NetworkOperation::Push)
+            }
         }
     }
 
     pub const fn ahead_behind(&self) -> Option<AheadBehind> {
         match self {
-            Self::Pull { ahead_behind, .. } | Self::Push { ahead_behind, .. } => {
-                Some(*ahead_behind)
-            }
+            Self::Pull { ahead_behind, .. }
+            | Self::Push { ahead_behind, .. }
+            | Self::ForcePush { ahead_behind, .. } => Some(*ahead_behind),
             Self::Progress { .. }
             | Self::PublishRepository
             | Self::Fetch { .. }
             | Self::DetachedHead
+            | Self::RebaseInProgress
             | Self::PublishBranch { .. } => None,
         }
     }
@@ -202,9 +232,11 @@ impl PushPullButtonState {
             Self::PublishRepository
             | Self::Fetch { .. }
             | Self::DetachedHead
+            | Self::RebaseInProgress
             | Self::PublishBranch { .. }
             | Self::Pull { .. }
-            | Self::Push { .. } => None,
+            | Self::Push { .. }
+            | Self::ForcePush { .. } => None,
         }
     }
 
@@ -214,10 +246,16 @@ impl PushPullButtonState {
             Self::PublishRepository
             | Self::Fetch { .. }
             | Self::DetachedHead
+            | Self::RebaseInProgress
             | Self::PublishBranch { .. }
             | Self::Pull { .. }
-            | Self::Push { .. } => None,
+            | Self::Push { .. }
+            | Self::ForcePush { .. } => None,
         }
+    }
+
+    pub const fn is_force_push(&self) -> bool {
+        matches!(self, Self::ForcePush { .. })
     }
 }
 

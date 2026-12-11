@@ -2,7 +2,7 @@ use desktop_kit::{
     icons::{IconSymbol, icon, octicons},
     tokens::{Tokens, merge as metrics},
 };
-use desktop_state::{MergePreview, PreviewStatus};
+use desktop_state::{MergePreview, MessagePart, PreviewStatus, RebasePreview};
 use gpui_kit::{IntoElement, ParentElement, Rgba, Styled, div};
 
 use crate::rich_text::rich_text_with_strong_color;
@@ -16,8 +16,30 @@ const fn status_icon(status: PreviewStatus, tokens: &Tokens) -> (IconSymbol, Rgb
     }
 }
 
-pub(super) fn merge_preview(
-    preview: MergePreview,
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) enum BranchPreview {
+    Merge(MergePreview),
+    Rebase(RebasePreview),
+}
+
+impl BranchPreview {
+    fn status(&self) -> PreviewStatus {
+        match self {
+            Self::Merge(preview) => preview.status(),
+            Self::Rebase(preview) => preview.status(),
+        }
+    }
+
+    fn message(&self, branch: &str, current: &str) -> Vec<MessagePart> {
+        match self {
+            Self::Merge(preview) => preview.message(branch, current),
+            Self::Rebase(preview) => preview.message(branch, current),
+        }
+    }
+}
+
+pub(super) fn branch_preview(
+    preview: &BranchPreview,
     branch: &str,
     current: &str,
     tokens: &Tokens,

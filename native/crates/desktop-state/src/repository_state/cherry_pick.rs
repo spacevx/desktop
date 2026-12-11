@@ -4,8 +4,7 @@ mod undo;
 
 use std::time::Duration;
 
-use async_channel::Receiver;
-use desktop_models::{Branch, CommitOneLine, MultiCommitOperationProgress};
+use desktop_models::{Branch, CommitOneLine};
 use gpui_kit::{AppContext, Context};
 
 use super::{RepositoryEvent, RepositoryState};
@@ -19,21 +18,6 @@ use crate::{
 const PROGRESS_DELAY: Duration = Duration::from_millis(500);
 
 impl RepositoryState {
-    pub const fn operation_progress(&self) -> Option<&MultiCommitOperationProgress> {
-        self.operation.progress.as_ref()
-    }
-
-    pub fn set_operation_progress(
-        &mut self,
-        progress: MultiCommitOperationProgress,
-        cx: &mut Context<'_, Self>,
-    ) {
-        if self.operation.state.is_some() {
-            self.operation.progress = Some(progress);
-            cx.notify();
-        }
-    }
-
     pub fn selected_commits_to_cherry_pick(&self) -> Vec<CommitOneLine> {
         let history = self.history();
         history
@@ -254,25 +238,5 @@ impl RepositoryState {
             })
             .ok();
         }));
-    }
-
-    fn follow_operation_progress(
-        receiver: Receiver<MultiCommitOperationProgress>,
-        cx: &mut Context<'_, Self>,
-    ) {
-        cx.spawn(async move |this, cx| {
-            while let Ok(progress) = receiver.recv().await {
-                let updated = this.update(cx, |this, cx| {
-                    if this.operation.state.is_some() {
-                        this.operation.progress = Some(progress);
-                        cx.notify();
-                    }
-                });
-                if updated.is_err() {
-                    break;
-                }
-            }
-        })
-        .detach();
     }
 }

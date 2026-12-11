@@ -2,7 +2,7 @@ use std::path::Path;
 
 use async_channel::Sender;
 use desktop_git::{
-    CheckoutOptions, CommitFlag, Git, GitError, HookCallbacks, PullOptions, PushOptions,
+    CheckoutOptions, CommitFlag, ForcePush, Git, GitError, HookCallbacks, PullOptions, PushOptions,
     PushTarget, TaskOrigin, WhitespaceChanges, checkout_branch, clone, create_commit, fetch,
     format_commit_message, get_working_directory_diff, pull, push,
 };
@@ -32,6 +32,7 @@ pub struct NetworkRequest {
     pub tip: Tip,
     pub hooks: HookCallbacks,
     pub tags: Vec<String>,
+    pub force: ForcePush,
 }
 
 pub type ProgressSender = Sender<ProgressStep>;
@@ -101,6 +102,7 @@ async fn push_current_branch(
         &target,
         &PushOptions {
             hooks: request.hooks.clone(),
+            force: request.force,
             ..PushOptions::default()
         },
         Some(progress),

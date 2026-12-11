@@ -19,7 +19,7 @@ use desktop_kit::{
 };
 use desktop_state::{
     AppState, BranchButtonState, Foldout, FoldoutAccess, RepositoryState, branch_button_state,
-    relative_time,
+    rebasing_branch_button, relative_time,
 };
 use gpui_kit::{
     AnyElement, App, AppContext, Bounds, Context, Entity, FocusHandle, InteractiveElement,
@@ -32,7 +32,7 @@ use self::{
     branch_button::{branch_button, branch_disclosure},
     branch_list::BranchList,
     button::{Disclosure, ToolbarButton},
-    foldout::{FoldoutLayer, FoldoutPlacement},
+    foldout::{FoldoutLayer, FoldoutPlacement, toggle},
     push_pull_button::push_pull_button,
     repository_button::repository_button,
     repository_list::RepositoryList,
@@ -62,10 +62,6 @@ pub(crate) struct Toolbar {
     bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
     clock: Option<(Option<SystemTime>, Task<()>)>,
     _subscriptions: [Subscription; 2],
-}
-
-fn toggle(foldout: Foldout, cx: &mut App) {
-    AppState::global(cx).update(cx, |state, cx| state.toggle_foldout(foldout, cx));
 }
 
 fn sidebar_width(window: &Window, cx: &App) -> Pixels {
@@ -173,6 +169,7 @@ impl Toolbar {
             repository.branches(),
             repository.checkout_progress(),
         )
+        .map(|state| rebasing_branch_button(state, repository.rebase_target_branch()))
     }
 
     fn shown_foldout(&self, cx: &App) -> Option<Foldout> {

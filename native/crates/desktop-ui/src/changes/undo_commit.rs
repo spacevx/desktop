@@ -15,6 +15,9 @@ const UNDO: &str = "Undo";
 const DISABLED_TOOLTIP: &str = "Undo is disabled while the repository is being updated";
 
 fn undoable_commit(repository: &RepositoryState) -> Option<Arc<Commit>> {
+    if repository.is_rebase_in_progress() {
+        return None;
+    }
     let history = repository.history();
     let sha = history.local_commit_shas().first()?;
     let commit = history.commit(sha)?;

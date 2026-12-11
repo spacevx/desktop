@@ -4,6 +4,16 @@ use desktop_models::{CommitSha, RebaseInternalState, Repository};
 
 use crate::git_dir;
 
+mod operation;
+mod progress;
+mod snapshot;
+
+pub use self::{
+    operation::{REBASE_BACKEND_ARGUMENTS, RebaseResult, abort_rebase, continue_rebase, rebase},
+    progress::{RebaseProgressCallback, format_rebase_value, multi_commit_progress},
+    snapshot::{RebaseSnapshot, get_rebase_snapshot},
+};
+
 const REBASE_HEAD: &str = "REBASE_HEAD";
 const REBASE_DIRECTORY: &str = "rebase-merge";
 const ORIGINAL_HEAD_FILE: &str = "orig-head";
@@ -42,5 +52,7 @@ pub async fn get_rebase_internal_state(repository: &Repository) -> Option<Rebase
     })
 }
 
+#[cfg(test)]
+mod operation_tests;
 #[cfg(test)]
 mod tests;

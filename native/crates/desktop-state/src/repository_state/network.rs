@@ -1,5 +1,5 @@
 use async_channel::Receiver;
-use desktop_git::HookCallbacks;
+use desktop_git::{ForcePush, HookCallbacks};
 use desktop_models::{CheckoutProgress, ProgressStep};
 use gpui_kit::{AppContext, Context};
 
@@ -13,18 +13,23 @@ const NO_REMOTE: &str = "The repository has no remotes.";
 
 impl RepositoryState {
     pub fn fetch(&mut self, cx: &mut Context<'_, Self>) {
-        self.start_network_operation(NetworkOperation::Fetch, cx);
+        self.start_network_operation(NetworkOperation::Fetch, ForcePush::Never, cx);
     }
 
     pub fn pull(&mut self, cx: &mut Context<'_, Self>) {
-        self.start_network_operation(NetworkOperation::Pull, cx);
+        self.start_network_operation(NetworkOperation::Pull, ForcePush::Never, cx);
     }
 
     pub fn push(&mut self, cx: &mut Context<'_, Self>) {
-        self.start_network_operation(NetworkOperation::Push, cx);
+        self.start_network_operation(NetworkOperation::Push, ForcePush::Never, cx);
     }
 
-    fn start_network_operation(&mut self, operation: NetworkOperation, cx: &mut Context<'_, Self>) {
+    pub(super) fn start_network_operation(
+        &mut self,
+        operation: NetworkOperation,
+        force: ForcePush,
+        cx: &mut Context<'_, Self>,
+    ) {
         if self.network_activity.is_some() {
             return;
         }
@@ -48,6 +53,7 @@ impl RepositoryState {
             tip: self.tip.clone(),
             hooks,
             tags: Vec::new(),
+            force,
         };
         let git = self.services.git.clone();
         let repository = self.repository.clone();
@@ -87,13 +93,14 @@ impl RepositoryState {
         result: Result<(), StateError>,
         cx: &mut Context<'_, Self>,
     ) {
-        let is_aborted = self
+        let operation = self
             .network_activity
             .take()
-            .is_some_and(|activity| activity.operation == NetworkOperation::Push)
-            && self.is_push_aborted();
+            .map(|activity| activity.operation);
+        let is_aborted = operation == Some(NetworkOperation::Push) && self.is_push_aborted();
         if let Err(error) = result
             && !is_aborted
+            && !Self::is_pull_stopped_by_rebase_conflicts(operation, &error)
         {
             Self::report(error, cx);
         }

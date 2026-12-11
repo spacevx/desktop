@@ -10,6 +10,16 @@ pub const DEFAULT_AVATAR: IconSymbol = IconSymbol::new(
     )],
 );
 
+pub const FORCE_PUSH: IconSymbol = IconSymbol::new(
+    "force-push",
+    &[IconVariant::new(
+        16,
+        10,
+        "icons/force-push-16.svg",
+        r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 16"><path d="M0 6a.75.75 0 0 0 .974.714L4.469 3.22a.75.75 0 0 1 1.06 0l3.478 3.478a.75.75 0 0 0 .772-1.228L5.53 1.22a.75.75 0 0 0-1.06 0L.22 5.47A.75.75 0 0 0 0 6zm0 3a.75.75 0 0 0 1.28.53l2.97-2.97V14a.75.75 0 1 0 1.5 0V6.56l2.97 2.97a.75.75 0 0 0 1.06-1.06L5.53 4.22a.75.75 0 0 0-1.06 0L.22 8.47A.75.75 0 0 0 0 9z"/></svg>"#,
+    )],
+);
+
 pub const STASH: IconSymbol = IconSymbol::new(
     "stash",
     &[IconVariant::new(
@@ -84,6 +94,7 @@ pub(crate) const ALL: &[IconSymbol] = &[
     DEFAULT_AVATAR,
     DIFF_CHECK,
     DIFF_DASH,
+    FORCE_PUSH,
     NO_NEWLINE,
     STASH,
     SYNC_CLOCKWISE,

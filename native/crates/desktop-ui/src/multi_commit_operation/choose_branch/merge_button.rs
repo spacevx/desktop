@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use desktop_git::MergeMethod;
 use desktop_kit::{
-    Availability, Popover, PopoverPlacement, Theme,
+    Availability, Popover, PopoverPlacement, Theme, TooltipDirection, TooltipExt,
     icons::{icon, octicons},
     style::{KitStyled, RingOffset},
     tokens::{Tokens, form, merge as metrics},
@@ -15,7 +15,7 @@ use gpui_kit::{
 const DROPDOWN_LABEL: &str = "Merge options";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum MergeOption {
+pub(crate) enum MergeOption {
     Merge(MergeMethod),
     Rebase,
 }
@@ -27,7 +27,7 @@ impl MergeOption {
         Self::Rebase,
     ];
 
-    pub(super) const fn label(self) -> &'static str {
+    pub(crate) const fn label(self) -> &'static str {
         match self {
             Self::Merge(MergeMethod::MergeCommit) => "Create a merge commit",
             Self::Merge(MergeMethod::Squash) => "Squash and merge",
@@ -49,13 +49,6 @@ impl MergeOption {
         }
     }
 
-    const fn availability(self) -> Availability {
-        match self {
-            Self::Merge(_) => Availability::Enabled,
-            Self::Rebase => Availability::Disabled,
-        }
-    }
-
     const fn id(self) -> &'static str {
         match self {
             Self::Merge(MergeMethod::MergeCommit) => "merge-option-merge",
@@ -73,31 +66,30 @@ pub(crate) enum OptionsPopover {
 }
 
 type StartHandler = Rc<dyn Fn(&mut Window, &mut App)>;
-type MethodHandler = Rc<dyn Fn(MergeMethod, &mut Window, &mut App)>;
+type OptionHandler = Rc<dyn Fn(MergeOption, &mut Window, &mut App)>;
 type OpenHandler = Rc<dyn Fn(OptionsPopover, &mut Window, &mut App)>;
 
 #[derive(IntoElement)]
 pub(crate) struct MergeButton {
-    pub(crate) method: MergeMethod,
+    pub(crate) checked: MergeOption,
     pub(crate) availability: Availability,
+    pub(crate) tooltip: Option<&'static str>,
     pub(crate) options: OptionsPopover,
     pub(crate) options_width: Pixels,
     pub(crate) on_start: StartHandler,
-    pub(crate) on_method: MethodHandler,
+    pub(crate) on_option: OptionHandler,
     pub(crate) on_options: OpenHandler,
 }
 
 fn option_row(
     option: MergeOption,
-    checked: MergeMethod,
-    on_method: MethodHandler,
+    checked: MergeOption,
+    on_option: OptionHandler,
     tokens: &Tokens,
 ) -> impl IntoElement + use<> {
-    let is_enabled = option.availability().is_enabled();
-    let is_checked = option == MergeOption::Merge(checked);
+    let is_checked = option == checked;
     let hover = tokens.list_item_hover_background_color;
     base::Button::new(option.id())
-        .disabled(!is_enabled)
         .relative()
         .flex()
         .flex_col()
@@ -109,8 +101,7 @@ fn option_row(
         .border_b(metrics::DROPDOWN_OPTIONS_BORDER_WIDTH)
         .border_color(tokens.box_border_color)
         .accessibility_label(option.label())
-        .when(is_enabled, |row| row.hover(move |style| style.bg(hover)))
-        .styles(|styles| styles.disabled(|style| style.opacity(form::DISABLED_OPACITY)))
+        .hover(move |style| style.bg(hover))
         .when(is_checked, |row| {
             row.child(
                 icon(octicons::CHECK, metrics::DROPDOWN_OPTION_CHECK_HEIGHT)
@@ -127,15 +118,11 @@ fn option_row(
                 .text_color(tokens.text_secondary_color)
                 .child(option.description()),
         )
-        .on_click(move |_event, window, cx| {
-            if let MergeOption::Merge(method) = option {
-                on_method(method, window, cx);
-            }
-        })
+        .on_click(move |_event, window, cx| on_option(option, window, cx))
 }
 
 fn invoke_button(
-    method: MergeMethod,
+    checked: MergeOption,
     availability: Availability,
     on_start: StartHandler,
     tokens: &'static Tokens,
@@ -166,8 +153,8 @@ fn invoke_button(
             )
         })
         .styles(|styles| styles.disabled(|style| style.opacity(form::DISABLED_OPACITY)))
-        .accessibility_label(MergeOption::Merge(method).label())
-        .child(MergeOption::Merge(method).label())
+        .accessibility_label(checked.label())
+        .child(checked.label())
         .on_click(move |_event, window, cx| on_start(window, cx))
 }
 
@@ -200,11 +187,22 @@ fn dropdown_trigger(tokens: &'static Tokens) -> impl IntoElement {
         )
 }
 
+fn invoke_area(button: impl IntoElement, tooltip: Option<&'static str>) -> impl IntoElement {
+    div()
+        .id("merge-invoke-tooltip")
+        .flex()
+        .flex_1()
+        .child(button)
+        .when_some(tooltip, |wrapper, tooltip| {
+            wrapper.with_tooltip(tooltip, TooltipDirection::South)
+        })
+}
+
 impl RenderOnce for MergeButton {
     fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
         let tokens = Theme::tokens(cx);
-        let method = self.method;
-        let on_method = Rc::clone(&self.on_method);
+        let checked = self.checked;
+        let on_option = Rc::clone(&self.on_option);
         let on_options = Rc::clone(&self.on_options);
         let options_width = self.options_width;
         let dropdown =
@@ -230,18 +228,16 @@ impl RenderOnce for MergeButton {
                         .w(options_width)
                         .bg(tokens.box_alt_background_color)
                         .children(MergeOption::ALL.into_iter().map(|option| {
-                            option_row(option, method, Rc::clone(&on_method), tokens)
+                            option_row(option, checked, Rc::clone(&on_option), tokens)
                         }))
                 });
         div()
             .flex()
             .flex_row()
             .w_full()
-            .child(invoke_button(
-                method,
-                self.availability,
-                self.on_start,
-                tokens,
+            .child(invoke_area(
+                invoke_button(checked, self.availability, self.on_start, tokens),
+                self.tooltip,
             ))
             .child(dropdown)
     }

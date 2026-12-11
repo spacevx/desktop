@@ -32,6 +32,7 @@ mod discard;
 mod error;
 mod file_selection;
 mod foldout;
+mod force_push;
 mod history;
 mod hook_events;
 mod image_diff;
@@ -44,6 +45,8 @@ mod path_highlights;
 mod path_text;
 mod popup;
 mod push_pull;
+mod rebase_operations;
+mod rebase_preview;
 mod ref_name;
 mod relative_time;
 mod repositories;
@@ -171,6 +174,7 @@ pub use file_selection::{
     SelectionDirection, SelectionGesture, selection_after_click, selection_after_extension,
 };
 pub use foldout::Foldout;
+pub use force_push::{ForcePushBranchState, ForcePushBranches, force_push_branch_state};
 pub use history::{
     COMMIT_BATCH_SIZE, CommitSelection, HistoryBatch, HistoryGeneration, HistoryReload,
     HistoryState, LocalHistory, NextBatch, SelectionChange, is_contiguous, load_commit_batch,
@@ -208,6 +212,13 @@ pub use push_pull::{
     PushPullButtonState, PushPullDescription, PushPullIcon, PushPullInput, RepositoryHost,
     last_fetched_text, push_pull_button_state,
 };
+pub use rebase_operations::{
+    initial_operation_progress, rebasing_branch_button, warn_about_remote_commits,
+};
+pub use rebase_preview::{
+    RebasePreview, can_start_rebase, load_rebase_preview, rebase_button_tooltip,
+    rebase_dialog_title,
+};
 pub use ref_name::{
     RefNameNotice, has_invalid_ref_characters, ref_name_notice, sanitized_ref_name,
 };
@@ -229,8 +240,8 @@ pub use repository_paths::{
     unquoted_path,
 };
 pub use repository_state::{
-    CommitMessage, NetworkActivity, OperationEvent, OverwriteConfirmation, RepositoryEvent,
-    RepositorySection, RepositoryState, SelectionConfirmation, StashOperation,
+    CommitMessage, ForcePushWarning, NetworkActivity, OperationEvent, OverwriteConfirmation,
+    RepositoryEvent, RepositorySection, RepositoryState, SelectionConfirmation, StashOperation,
 };
 pub use services::{Services, Storage};
 pub use snapshot::{RepositorySnapshot, find_default_branch, find_default_remote, load_snapshot};

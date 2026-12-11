@@ -19,6 +19,10 @@ pub enum Banner {
     },
     ConflictsFound(OperationDescription),
     CherryPick(CherryPickBanner),
+    SuccessfulRebase {
+        target_branch: String,
+        base_branch: Option<String>,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -28,6 +32,7 @@ pub enum BannerKind {
     BranchAlreadyUpToDate,
     ConflictsFound,
     CherryPick,
+    SuccessfulRebase,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -51,16 +56,17 @@ impl Banner {
             Self::BranchAlreadyUpToDate { .. } => BannerKind::BranchAlreadyUpToDate,
             Self::ConflictsFound(_) => BannerKind::ConflictsFound,
             Self::CherryPick(_) => BannerKind::CherryPick,
+            Self::SuccessfulRebase { .. } => BannerKind::SuccessfulRebase,
         }
     }
 
     pub const fn dismissal(&self) -> BannerDismissal {
         match self {
-            Self::SuccessfulMerge { .. } | Self::BranchAlreadyUpToDate { .. } => {
-                BannerDismissal::Dismissable {
-                    timeout: Some(SUCCESS_TIMEOUT),
-                }
-            }
+            Self::SuccessfulMerge { .. }
+            | Self::BranchAlreadyUpToDate { .. }
+            | Self::SuccessfulRebase { .. } => BannerDismissal::Dismissable {
+                timeout: Some(SUCCESS_TIMEOUT),
+            },
             Self::MergeConflictsFound { .. } | Self::ConflictsFound(_) => {
                 BannerDismissal::OnlyByAction
             }

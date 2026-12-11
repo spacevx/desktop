@@ -6,7 +6,7 @@ use super::{
     PushPullButtonState, PushPullDescription, PushPullIcon, PushPullInput, RepositoryHost,
     last_fetched_text, push_pull_button_state,
 };
-use crate::{NetworkActivity, NetworkOperation, Tip};
+use crate::{ForcePushBranchState, NetworkActivity, NetworkOperation, Tip};
 
 const SHA: &str = "0123456789abcdef0123456789abcdef01234567";
 
@@ -34,6 +34,8 @@ fn state(tip: &Tip, remote: Option<&Remote>, counts: Option<(u32, u32)>) -> Push
         ahead_behind: counts.map(|(ahead, behind)| AheadBehind { ahead, behind }),
         activity: None,
         host: RepositoryHost::Other,
+        force_push: ForcePushBranchState::NotAvailable,
+        is_rebase_in_progress: false,
     })
 }
 
@@ -106,6 +108,8 @@ fn publishes_a_branch_without_an_upstream() {
         ahead_behind: None,
         activity: None,
         host: RepositoryHost::GitHub,
+        force_push: ForcePushBranchState::NotAvailable,
+        is_rebase_in_progress: false,
     });
     assert_eq!(
         on_github.description(),
@@ -176,6 +180,8 @@ fn shows_progress_while_an_operation_runs() {
             }),
             activity: Some(activity),
             host: RepositoryHost::Other,
+            force_push: ForcePushBranchState::NotAvailable,
+            is_rebase_in_progress: false,
         })
     };
     let starting = input(&activity);
@@ -206,4 +212,53 @@ fn describes_the_last_fetch() {
         last_fetched_text(Some("2 minutes ago")),
         "Last fetched 2 minutes ago"
     );
+}
+
+#[test]
+fn recommends_a_force_push_after_rewriting_published_commits() {
+    let tip = tip("feature", Some("origin/feature"));
+    let input = |force_push| {
+        push_pull_button_state(&PushPullInput {
+            tip: &tip,
+            remote: Some(&remote()),
+            ahead_behind: Some(AheadBehind {
+                ahead: 2,
+                behind: 1,
+            }),
+            activity: None,
+            host: RepositoryHost::Other,
+            force_push,
+            is_rebase_in_progress: false,
+        })
+    };
+    let recommended = input(ForcePushBranchState::Recommended);
+    assert_eq!(recommended.title(), "Force push origin");
+    assert_eq!(recommended.icon(), PushPullIcon::ForcePush);
+    assert_eq!(recommended.operation(), Some(NetworkOperation::Push));
+    assert!(recommended.is_force_push());
+    let available = input(ForcePushBranchState::Available);
+    assert_eq!(available.title(), "Pull origin");
+    assert!(!available.is_force_push());
+}
+
+#[test]
+fn explains_a_detached_head_during_a_rebase() {
+    let tip = Tip::Detached {
+        sha: CommitSha::new(SHA).unwrap(),
+    };
+    let state = push_pull_button_state(&PushPullInput {
+        tip: &tip,
+        remote: Some(&remote()),
+        ahead_behind: None,
+        activity: None,
+        host: RepositoryHost::Other,
+        force_push: ForcePushBranchState::NotAvailable,
+        is_rebase_in_progress: true,
+    });
+    assert_eq!(state.title(), "Publish branch");
+    assert_eq!(
+        state.description(),
+        PushPullDescription::Text("Rebase in progress".to_owned())
+    );
+    assert_eq!(state.operation(), None);
 }

@@ -1,19 +1,23 @@
+use desktop_git::format_rebase_value;
 use desktop_kit::{
     DialogDismissal, Theme,
     icons::{icon, octicons},
-    tokens::{Tokens, cherry_pick as metrics},
+    tokens::{Tokens, dialogs, merge as metrics},
 };
 use desktop_models::MultiCommitOperationProgress;
 use desktop_state::{Popup, RepositoryState, progress_position, progress_title};
 use gpui_kit::{
-    Context, Div, FontWeight, IntoElement, ParentElement, Render, Styled, Window, div, relative,
+    Context, Div, Entity, FocusHandle, FontWeight, InteractiveElement, IntoElement, ParentElement,
+    Render, Styled, Subscription, Window, div, relative,
 };
 
 use crate::dialogs::{DialogShell, PopupDialog};
 
 pub(crate) struct ProgressDialog {
     shell: DialogShell,
-    repository: gpui_kit::Entity<RepositoryState>,
+    repository: Entity<RepositoryState>,
+    focus: FocusHandle,
+    _subscription: Subscription,
 }
 
 #[expect(
@@ -21,14 +25,14 @@ pub(crate) struct ProgressDialog {
     clippy::cast_possible_truncation,
     reason = "a progress fraction is clamped between zero and one, which an f32 represents"
 )]
-const fn fraction(value: f64) -> f32 {
-    value.clamp(0.0, 1.0) as f32
+fn fraction(value: f64) -> f32 {
+    format_rebase_value(value) as f32
 }
 
 fn progress_bar(value: f64, tokens: &Tokens) -> Div {
     div()
         .w_full()
-        .h(metrics::PROGRESS_HEIGHT)
+        .h(dialogs::PROGRESS_HEIGHT)
         .mb(tokens.spacing)
         .bg(tokens.box_alt_background_color)
         .child(
@@ -39,8 +43,8 @@ fn progress_bar(value: f64, tokens: &Tokens) -> Div {
         )
 }
 
-fn details(progress: &MultiCommitOperationProgress, tokens: &Tokens) -> Div {
-    let circle = div()
+fn green_circle(tokens: &Tokens) -> Div {
+    div()
         .flex()
         .flex_none()
         .items_center()
@@ -51,37 +55,46 @@ fn details(progress: &MultiCommitOperationProgress, tokens: &Tokens) -> Div {
         .child(
             icon(octicons::CHECK, metrics::GREEN_CIRCLE_ICON_HEIGHT)
                 .text_color(tokens.background_color),
-        );
-    let summary = div()
-        .flex()
-        .flex_col()
-        .min_w_0()
-        .pl(tokens.spacing)
-        .child(
-            div()
-                .font_weight(FontWeight::BOLD)
-                .child(progress_position(progress)),
         )
-        .child(div().child(progress.current_commit_summary.clone()));
+}
+
+fn details(progress: &MultiCommitOperationProgress, tokens: &Tokens) -> Div {
     div()
         .flex()
         .flex_row()
         .pt(tokens.spacing)
         .pb(tokens.spacing_double)
-        .child(circle)
-        .child(summary)
+        .child(green_circle(tokens))
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .min_w_0()
+                .pl(tokens.spacing)
+                .child(
+                    div()
+                        .font_weight(FontWeight::BOLD)
+                        .child(progress_position(progress)),
+                )
+                .child(
+                    div()
+                        .truncate()
+                        .child(progress.current_commit_summary.clone()),
+                ),
+        )
 }
 
 impl ProgressDialog {
     pub(crate) fn new(
         popup: Popup,
-        repository: gpui_kit::Entity<RepositoryState>,
+        repository: Entity<RepositoryState>,
         cx: &mut Context<'_, Self>,
     ) -> Self {
-        cx.observe(&repository, |_, _, cx| cx.notify()).detach();
         Self {
             shell: DialogShell::new(popup, cx),
+            _subscription: cx.observe(&repository, |_, _, cx| cx.notify()),
             repository,
+            focus: cx.focus_handle(),
         }
     }
 }
@@ -91,7 +104,9 @@ impl PopupDialog for ProgressDialog {
         &mut self.shell
     }
 
-    fn focus_default(&mut self, _window: &mut Window, _cx: &mut Context<'_, Self>) {}
+    fn focus_default(&mut self, window: &mut Window, cx: &mut Context<'_, Self>) {
+        self.focus.focus(window, cx);
+    }
 }
 
 impl Render for ProgressDialog {
@@ -112,6 +127,7 @@ impl Render for ProgressDialog {
                 div()
                     .flex()
                     .flex_col()
+                    .track_focus(&self.focus)
                     .child(progress_bar(value, tokens))
                     .children(progress.map(|progress| details(&progress, tokens))),
             )

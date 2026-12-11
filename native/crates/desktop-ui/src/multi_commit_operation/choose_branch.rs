@@ -1,27 +1,25 @@
 mod merge_button;
+mod operation;
 mod preview;
 mod rows;
 
 use std::rc::Rc;
 
-use desktop_git::MergeMethod;
 use desktop_kit::{
     FilterList, FilterListEvent, HeaderSeparator, RowClick, Theme,
     tokens::{merge as metrics, toolbar},
 };
 use desktop_models::Branch;
-use desktop_state::{
-    ChooseBranchStep, MergePreview, Popup, RepositoryState, Services, can_start_merge,
-    choose_branch_title, group_branches, load_merge_preview,
-};
+use desktop_state::{ChooseBranchStep, Popup, RepositoryState, group_branches};
 use gpui_kit::{
     AppContext, Context, Entity, FontWeight, IntoElement, ParentElement, Render, SharedString,
     Styled, Subscription, Task, Window, div,
 };
 
-pub(crate) use self::merge_button::{MergeButton, OptionsPopover};
+pub(crate) use self::merge_button::{MergeButton, MergeOption, OptionsPopover};
 use self::{
-    preview::merge_preview,
+    operation::option_of,
+    preview::{BranchPreview, branch_preview},
     rows::{BranchRows, SharedRows, branch_id, filter_groups, row},
 };
 use super::availability_of;
@@ -36,21 +34,13 @@ pub(crate) struct MergeChooseBranchDialog {
     shell: DialogShell,
     repository: Entity<RepositoryState>,
     step: ChooseBranchStep,
-    method: MergeMethod,
+    option: MergeOption,
     filter_list: Entity<FilterList>,
     selected: Option<Branch>,
-    preview: Option<MergePreview>,
+    preview: Option<BranchPreview>,
     options: OptionsPopover,
     preview_task: Option<Task<()>>,
     _subscriptions: [Subscription; 2],
-}
-
-fn method_of(repository: &Entity<RepositoryState>, cx: &gpui_kit::App) -> MergeMethod {
-    repository
-        .read(cx)
-        .multi_commit_operation()
-        .and_then(|state| state.detail.merge_method())
-        .unwrap_or(MergeMethod::MergeCommit)
 }
 
 impl MergeChooseBranchDialog {
@@ -73,7 +63,12 @@ impl MergeChooseBranchDialog {
         });
         let subscriptions = [
             cx.observe(&repository, |this, repository, cx| {
-                this.method = method_of(&repository, cx);
+                let option = option_of(&repository, cx);
+                if option != this.option {
+                    this.option = option;
+                    let selected = this.selected.take();
+                    this.select(selected, cx);
+                }
                 cx.notify();
             }),
             cx.subscribe(&filter_list, move |this, _, event, cx| {
@@ -82,7 +77,7 @@ impl MergeChooseBranchDialog {
         ];
         let mut this = Self {
             shell: DialogShell::new(popup, cx),
-            method: method_of(&repository, cx),
+            option: option_of(&repository, cx),
             repository,
             filter_list,
             selected: None,
@@ -157,18 +152,15 @@ impl MergeChooseBranchDialog {
         self.preview_task = None;
         let current = self.step.current_branch.clone();
         if let Some(branch) = branch.filter(|branch| branch.name != current.name) {
-            self.preview = Some(MergePreview::Loading);
+            self.preview = Some(operation::loading(self.option));
             self.load_preview(current, branch, cx);
         }
         cx.notify();
     }
 
     fn load_preview(&mut self, current: Branch, branch: Branch, cx: &mut Context<'_, Self>) {
-        let git = Services::get(cx).git;
         let repository = self.repository.read(cx).repository().clone();
-        let work = cx.background_spawn(async move {
-            load_merge_preview(&git, &repository, &current, &branch).await
-        });
+        let work = operation::load_preview(self.option, repository, current, branch, cx);
         self.preview_task = Some(cx.spawn(async move |this, cx| {
             let preview = work.await;
             this.update(cx, |this, cx| {
@@ -180,10 +172,10 @@ impl MergeChooseBranchDialog {
     }
 
     fn can_start(&self) -> bool {
-        can_start_merge(
+        operation::can_start(
             self.selected.as_ref(),
             &self.step.current_branch,
-            self.preview,
+            self.preview.as_ref(),
         )
     }
 
@@ -194,38 +186,46 @@ impl MergeChooseBranchDialog {
         let Some(branch) = self.selected.clone() else {
             return;
         };
-        let method = self.method;
-        self.repository.update(cx, |repository, cx| {
-            repository.merge_branch(branch, method, cx);
-        });
-        self.shell.dismiss(cx);
+        operation::start(
+            self.option,
+            &self.repository,
+            branch,
+            self.preview.as_ref(),
+            cx,
+        );
+        if self.option != MergeOption::Rebase {
+            self.shell.dismiss(cx);
+        }
     }
 
-    fn change_method(&mut self, method: MergeMethod, cx: &mut Context<'_, Self>) {
+    fn change_option(&mut self, option: MergeOption, cx: &mut Context<'_, Self>) {
         self.options = OptionsPopover::Closed;
-        let selected = self.selected.clone();
-        self.repository.update(cx, |repository, cx| {
-            repository.start_merge_operation(method, selected, cx);
-        });
+        operation::change(option, &self.repository, self.selected.clone(), cx);
         cx.notify();
     }
 
     fn merge_button(&self, cx: &Context<'_, Self>) -> MergeButton {
         let tokens = Theme::tokens(cx);
         let entity = cx.weak_entity();
-        let on_method = entity.clone();
+        let on_option = entity.clone();
         let on_options = entity.clone();
         MergeButton {
-            method: self.method,
+            checked: self.option,
             availability: availability_of(self.can_start()),
+            tooltip: operation::tooltip(
+                self.option,
+                self.selected.as_ref(),
+                &self.step.current_branch,
+                self.preview.as_ref(),
+            ),
             options: self.options,
             options_width: metrics::CHOOSE_BRANCH_DIALOG_WIDTH - tokens.spacing_double * 2.0,
             on_start: Rc::new(move |_window, cx| {
                 entity.update(cx, Self::start).ok();
             }),
-            on_method: Rc::new(move |method, _window, cx| {
-                on_method
-                    .update(cx, |this, cx| this.change_method(method, cx))
+            on_option: Rc::new(move |option, _window, cx| {
+                on_option
+                    .update(cx, |this, cx| this.change_option(option, cx))
                     .ok();
             }),
             on_options: Rc::new(move |options, _window, cx| {
@@ -259,14 +259,14 @@ impl PopupDialog for MergeChooseBranchDialog {
 impl Render for MergeChooseBranchDialog {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<'_, Self>) -> impl IntoElement {
         let tokens = Theme::tokens(cx);
-        let title = choose_branch_title(self.method, self.step.current_branch.name.as_str());
+        let title = operation::title(self.option, self.step.current_branch.name.as_str());
         let footer = self.merge_button(cx);
         let preview = self
             .selected
             .as_ref()
-            .zip(self.preview)
+            .zip(self.preview.as_ref())
             .map(|(branch, preview)| {
-                merge_preview(
+                branch_preview(
                     preview,
                     branch.name.as_str(),
                     self.step.current_branch.name.as_str(),

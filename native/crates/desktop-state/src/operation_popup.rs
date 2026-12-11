@@ -13,6 +13,9 @@ pub enum OperationPopup {
     CommitConflictsWarning {
         files: Vec<WorkingDirectoryFileChange>,
     },
+    ConfirmForcePush {
+        upstream_branch: String,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -22,6 +25,10 @@ pub enum RetryAction {
         method: MergeMethod,
     },
     CherryPick(Box<CherryPickRetry>),
+    Rebase {
+        base_branch: Box<Branch>,
+        target_branch: Box<Branch>,
+    },
 }
 
 impl RetryAction {
@@ -29,6 +36,7 @@ impl RetryAction {
         match self {
             Self::Merge { .. } => "merge",
             Self::CherryPick(_) => "cherry-pick",
+            Self::Rebase { .. } => "rebase",
         }
     }
 }

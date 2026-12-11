@@ -7,7 +7,7 @@ use gpui_kit::{
 use super::{
     cherry_pick::CherryPickChooseBranchDialog, choose_branch::MergeChooseBranchDialog,
     confirm_abort::ConfirmAbortDialog, conflicts_dialog::ConflictsDialog,
-    progress_dialog::ProgressDialog,
+    progress_dialog::ProgressDialog, warn_force_push::WarnForcePushDialog,
 };
 use crate::{
     dialogs::{CreateBranchDialog, CreateBranchPurpose},
@@ -21,6 +21,7 @@ enum StepKey {
     Progress,
     Conflicts,
     ConfirmAbort,
+    WarnForcePush,
     Hidden,
 }
 
@@ -32,6 +33,7 @@ impl StepKey {
             Some(OperationStep::ShowProgress) if has_progress => Self::Progress,
             Some(OperationStep::ShowConflicts(_)) => Self::Conflicts,
             Some(OperationStep::ConfirmAbort(_)) => Self::ConfirmAbort,
+            Some(OperationStep::WarnForcePush) => Self::WarnForcePush,
             Some(OperationStep::ShowProgress | OperationStep::HideConflicts(_)) | None => {
                 Self::Hidden
             }
@@ -46,6 +48,7 @@ enum StepView {
     Progress(Entity<ProgressDialog>),
     Conflicts(Entity<ConflictsDialog>),
     ConfirmAbort(Entity<ConfirmAbortDialog>),
+    WarnForcePush(Entity<WarnForcePushDialog>),
     Hidden,
 }
 
@@ -137,6 +140,9 @@ impl MultiCommitOperationPopup {
             OperationStep::ConfirmAbort(_) => {
                 StepView::ConfirmAbort(cx.new(|cx| ConfirmAbortDialog::new(popup, repository, cx)))
             }
+            OperationStep::WarnForcePush => StepView::WarnForcePush(
+                cx.new(|cx| WarnForcePushDialog::new(popup, repository, cx)),
+            ),
             OperationStep::ShowProgress | OperationStep::HideConflicts(_) => StepView::Hidden,
         }
     }
@@ -158,6 +164,7 @@ impl MultiCommitOperationPopup {
             StepView::Progress(view) => focus_default(view, window, cx),
             StepView::Conflicts(view) => focus_default(view, window, cx),
             StepView::ConfirmAbort(view) => focus_default(view, window, cx),
+            StepView::WarnForcePush(view) => focus_default(view, window, cx),
             StepView::Hidden => {}
         }
     }
@@ -171,6 +178,7 @@ impl MultiCommitOperationPopup {
             StepView::Progress(view) => mark_closed(view, cx),
             StepView::Conflicts(view) => mark_closed(view, cx),
             StepView::ConfirmAbort(view) => mark_closed(view, cx),
+            StepView::WarnForcePush(view) => mark_closed(view, cx),
             StepView::Hidden => {}
         }
     }
@@ -183,6 +191,7 @@ impl MultiCommitOperationPopup {
             StepView::Progress(view) => view.clone().into_any_element(),
             StepView::Conflicts(view) => view.clone().into_any_element(),
             StepView::ConfirmAbort(view) => view.clone().into_any_element(),
+            StepView::WarnForcePush(view) => view.clone().into_any_element(),
             StepView::Hidden => div().into_any_element(),
         }
     }

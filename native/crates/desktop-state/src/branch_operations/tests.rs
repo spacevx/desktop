@@ -193,6 +193,7 @@ fn remembers_created_tags_until_they_are_pushed() {
         tip: snapshot.tip,
         hooks: desktop_git::HookCallbacks::default(),
         tags: Vec::new(),
+        force: desktop_git::ForcePush::Never,
     };
     let (sender, _receiver) = async_channel::unbounded();
     block_on(run_network_operation_with_tags(

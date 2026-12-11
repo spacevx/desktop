@@ -32,7 +32,7 @@ pub(super) fn conflicts_step(
             their_branch: source_branch_name(state),
         },
         ConflictKind::Rebase { target_branch, .. } => ConflictsStep {
-            our_branch: None,
+            our_branch: source_branch_name(state),
             their_branch: Some(target_branch.clone()),
         },
         ConflictKind::CherryPick { target_branch_name } => ConflictsStep {
@@ -96,7 +96,7 @@ impl RepositoryState {
                 return;
             }
             ConflictKind::Rebase { .. } => {
-                log::info!("Conflicts of a rebase are not handled yet");
+                self.initialize_rebase_from_conflicts(cx);
                 return;
             }
         };

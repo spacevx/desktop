@@ -139,7 +139,11 @@ pub use progress::{
 };
 pub use pull::{HookVerification, PullOptions, PullProgressCallback, pull};
 pub use push::{ForcePush, PushOptions, PushProgressCallback, PushTarget, push};
-pub use rebase::get_rebase_internal_state;
+pub use rebase::{
+    REBASE_BACKEND_ARGUMENTS, RebaseProgressCallback, RebaseResult, RebaseSnapshot, abort_rebase,
+    continue_rebase, format_rebase_value, get_rebase_internal_state, get_rebase_snapshot,
+    multi_commit_progress, rebase,
+};
 pub use refs::{format_as_local_ref, get_symbolic_ref};
 pub use remote::{
     add_remote, get_remote_head, get_remote_url, get_remotes, remove_remote, set_remote_url,

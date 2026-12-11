@@ -8,6 +8,7 @@ use gpui_kit::{
     AnyElement, App, IntoElement, ParentElement, RenderOnce, Rgba, Styled, Window, div,
 };
 
+use super::rebase::successful_rebase_message;
 use crate::rich_text::{rich_text, strong, text};
 
 #[derive(IntoElement)]
@@ -96,6 +97,17 @@ pub(super) fn conflicts_row(parts: &[MessagePart], tokens: &Tokens) -> Vec<AnyEl
     ]
 }
 
+fn rebase_success_row(
+    target_branch: &str,
+    base_branch: Option<&str>,
+    tokens: &Tokens,
+) -> Vec<AnyElement> {
+    vec![
+        glyph(octicons::CHECK_CIRCLE_FILL, tokens.color_new, tokens),
+        message(&successful_rebase_message(target_branch, base_branch)),
+    ]
+}
+
 impl RenderOnce for BannerContent {
     fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
         let tokens = Theme::tokens(cx);
@@ -114,6 +126,10 @@ impl RenderOnce for BannerContent {
                     )))
                     .into_any_element(),
             ],
+            Banner::SuccessfulRebase {
+                target_branch,
+                base_branch,
+            } => rebase_success_row(target_branch, base_branch.as_deref(), tokens),
             Banner::BranchAlreadyUpToDate {
                 our_branch,
                 their_branch,

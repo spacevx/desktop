@@ -5,8 +5,9 @@ use desktop_kit::{
     icons::{IconSymbol, custom, octicons},
 };
 use desktop_state::{
-    NetworkOperation, PushPullButtonState, PushPullDescription, PushPullIcon, PushPullInput,
-    RepositoryHost, RepositoryState, last_fetched_text, push_pull_button_state, relative_time,
+    AppState, NetworkOperation, PushPullButtonState, PushPullDescription, PushPullIcon,
+    PushPullInput, RepositoryHost, RepositoryState, last_fetched_text, push_pull_button_state,
+    relative_time,
 };
 use gpui_kit::{App, Entity, ParentElement, SharedString};
 
@@ -22,6 +23,7 @@ const fn icon_of(state: &PushPullButtonState) -> (IconSymbol, IconMotion) {
         (PushPullIcon::Upload, _) => (octicons::UPLOAD, IconMotion::Still),
         (PushPullIcon::ArrowDown, _) => (octicons::ARROW_DOWN, IconMotion::Still),
         (PushPullIcon::ArrowUp, _) => (octicons::ARROW_UP, IconMotion::Still),
+        (PushPullIcon::ForcePush, _) => (custom::FORCE_PUSH, IconMotion::Still),
     }
 }
 
@@ -46,6 +48,8 @@ pub(crate) fn push_pull_state(repository: &RepositoryState) -> PushPullButtonSta
         ahead_behind: repository.ahead_behind(),
         activity: repository.network_activity(),
         host,
+        force_push: repository.force_push_branch_state(),
+        is_rebase_in_progress: repository.is_rebase_in_progress(),
     })
 }
 
@@ -82,7 +86,15 @@ pub(crate) fn push_pull_button(repository: &Entity<RepositoryState>, cx: &App) -
         .availability(availability)
         .progress(state.progress())
         .children(badge);
+    let is_force_push = state.is_force_push();
     match operation {
+        Some(_) if is_force_push => {
+            let repository = repository.clone();
+            button.on_click(move |_event, _window, cx| {
+                AppState::global(cx)
+                    .update(cx, |state, cx| state.confirm_or_force_push(&repository, cx));
+            })
+        }
         Some(operation) => {
             let repository = repository.clone();
             button.on_click(move |_event, _window, cx| run(operation, &repository, cx))
