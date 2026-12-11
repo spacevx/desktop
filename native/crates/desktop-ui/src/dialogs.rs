@@ -1,6 +1,7 @@
 mod add_existing_repository;
 mod add_worktree;
 mod app_error;
+mod branches;
 mod clone_repository;
 mod commit_operation;
 mod commit_operation_text;
@@ -29,7 +30,8 @@ use gpui_kit::{App, ClickEvent, Context, SharedString, Window};
 
 pub(crate) use self::{
     add_existing_repository::AddExistingRepositoryDialog, app_error::AppErrorDialog,
-    clone_repository::CloneRepositoryDialog, commit_operation::CommitOperationDialog,
+    branches::BranchDialogs, clone_repository::CloneRepositoryDialog,
+    commit_operation::CommitOperationDialog,
     confirm_commit_filtered_changes::ConfirmCommitFilteredChangesDialog,
     create_repository::CreateRepositoryDialog, hooks_popup::HooksPopup,
     remove_repository::RemoveRepositoryDialog, stash_popup::StashPopup,

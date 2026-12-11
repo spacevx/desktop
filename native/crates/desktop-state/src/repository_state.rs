@@ -1,3 +1,4 @@
+mod branches;
 mod changes;
 mod commits;
 mod diff_options;

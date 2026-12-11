@@ -1,7 +1,10 @@
 mod app_state;
 mod branch_button;
 mod branch_dates;
+mod branch_dialogs;
 mod branch_groups;
+mod branch_operations;
+mod branch_popup;
 mod changes;
 mod changes_filter;
 mod changes_labels;
@@ -33,6 +36,7 @@ mod path_highlights;
 mod path_text;
 mod popup;
 mod push_pull;
+mod ref_name;
 mod relative_time;
 mod repositories;
 mod repository_creation;
@@ -46,6 +50,7 @@ mod stash_view;
 mod submodule_view;
 mod suggested_actions;
 mod syntax_highlighting;
+mod tags_to_push;
 mod terminal_output;
 mod terminal_screen;
 #[cfg(test)]
@@ -59,7 +64,17 @@ pub use app_state::{
 };
 pub use branch_button::{BranchButtonIcon, BranchButtonState, FoldoutAccess, branch_button_state};
 pub use branch_dates::{BranchTipDates, load_branch_tip_dates, unique_tips};
+pub use branch_dialogs::{
+    BranchBase, BranchCreation, MAXIMUM_TAG_NAME_LENGTH, TagNameProblem, branch_base,
+    branch_creation, branch_to_checkout_after_delete, can_create_branch, existing_branch_error,
+    exists_on_remote, initial_start_point, tag_name_problem,
+};
 pub use branch_groups::{BranchGroup, BranchGroupKind, group_branches};
+pub use branch_operations::{
+    BranchDeletion, UpstreamDeletion, create_branch_from, create_tag_to_push, delete_branch,
+    delete_tag_to_push, rename_branch_with_stash,
+};
+pub use branch_popup::{BranchPopup, RemoteBranchPresence, TargetCommit};
 pub use changes::{ChangesState, PartialSelections};
 pub use changes_filter::{
     ChangesFilterVisibility, FileFilterOption, FileListFilter, FilteredFile, FilteredFiles,
@@ -150,6 +165,9 @@ pub use push_pull::{
     PushPullButtonState, PushPullDescription, PushPullIcon, PushPullInput, RepositoryHost,
     last_fetched_text, push_pull_button_state,
 };
+pub use ref_name::{
+    RefNameNotice, has_invalid_ref_characters, ref_name_notice, sanitized_ref_name,
+};
 pub use relative_time::{RelativeTime, TimeDirection, format_relative, relative_time};
 pub use repositories::{
     AddedRepositories, add_repositories, last_selected_repository_id, load_repositories,
@@ -186,6 +204,10 @@ pub use suggested_actions::{RemoteSuggestion, format_count};
 pub use syntax_highlighting::{
     DiffSyntax, FileVersion, LineStyle, SyntaxSpan, TokenClass, VersionSyntax, styled_ranges,
 };
+pub use tags_to_push::{
+    add_tag_to_push, clear_tags_to_push, remove_tag_to_push, run_network_operation_with_tags,
+    store_tags_to_push, stored_tags_to_push,
+};
 pub use terminal_output::{TERMINAL_OUTPUT_CAPACITY, TerminalChunk, TerminalOutput};
 pub use terminal_screen::{
     TerminalAttribute, TerminalAttributes, TerminalChange, TerminalColor, TerminalLine,
@@ -198,6 +220,5 @@ pub use worktrees::{
     WorktreePresence, add_worktree_and_switch, add_worktree_options, can_rename_worktree,
     canonical_mutation_path, current_worktree, delete_worktree_folder, effective_branch_name,
     existing_branch, group_worktrees, is_still_missing, main_and_current, move_worktree_folder,
-    renamed_worktree_path, sanitized_ref_name, switch_worktree, worktree_dropdown,
-    worktree_tooltip,
+    renamed_worktree_path, switch_worktree, worktree_dropdown, worktree_tooltip,
 };

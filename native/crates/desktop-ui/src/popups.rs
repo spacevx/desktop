@@ -5,9 +5,9 @@ use gpui_kit::{
 };
 
 use crate::dialogs::{
-    AddExistingRepositoryDialog, AppErrorDialog, CloneRepositoryDialog, CommitOperationDialog,
-    ConfirmCommitFilteredChangesDialog, CreateRepositoryDialog, HooksPopup, PopupDialog,
-    RemoveRepositoryDialog, StashPopup, WorktreePopupView,
+    AddExistingRepositoryDialog, AppErrorDialog, BranchDialogs, CloneRepositoryDialog,
+    CommitOperationDialog, ConfirmCommitFilteredChangesDialog, CreateRepositoryDialog, HooksPopup,
+    PopupDialog, RemoveRepositoryDialog, StashPopup, WorktreePopupView,
 };
 
 enum PopupView {
@@ -21,6 +21,7 @@ enum PopupView {
     Commit(Entity<CommitOperationDialog>),
     Hooks(HooksPopup),
     Worktree(WorktreePopupView),
+    Branches(BranchDialogs),
 }
 
 pub(crate) fn focus_default<T: PopupDialog>(view: &Entity<T>, window: &mut Window, cx: &mut App) {
@@ -69,6 +70,12 @@ impl PopupView {
                 Self::Hooks(HooksPopup::new(shown, cx))
             }
             Popup::Worktree(popup) => Self::Worktree(WorktreePopupView::new(popup, window, cx)),
+            Popup::Branches(branches) => Self::Branches(BranchDialogs::new(
+                shown,
+                branches.as_ref().clone(),
+                window,
+                cx,
+            )),
         }
     }
 
@@ -84,6 +91,7 @@ impl PopupView {
             Self::Commit(view) => view.clone().into_any_element(),
             Self::Hooks(view) => view.element(),
             Self::Worktree(view) => view.element(),
+            Self::Branches(view) => view.element(),
         }
     }
 
@@ -99,6 +107,7 @@ impl PopupView {
             Self::Commit(view) => focus_default(view, window, cx),
             Self::Hooks(view) => view.focus_default(window, cx),
             Self::Worktree(view) => view.focus_default(window, cx),
+            Self::Branches(view) => view.focus_default(window, cx),
         }
     }
 
@@ -114,6 +123,7 @@ impl PopupView {
             Self::Commit(view) => mark_closed(view, cx),
             Self::Hooks(view) => view.mark_closed(cx),
             Self::Worktree(view) => view.mark_closed(cx),
+            Self::Branches(view) => view.mark_closed(cx),
         }
     }
 }

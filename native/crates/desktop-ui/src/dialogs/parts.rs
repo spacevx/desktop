@@ -81,6 +81,10 @@ pub(crate) fn input_description(
 }
 
 pub(crate) fn dialog_error(message: impl Into<SharedString>, tokens: &Tokens) -> Div {
+    dialog_error_content(message.into(), tokens)
+}
+
+pub(crate) fn dialog_error_content(content: impl IntoElement, tokens: &Tokens) -> Div {
     div()
         .flex()
         .flex_row()
@@ -96,7 +100,7 @@ pub(crate) fn dialog_error(message: impl Into<SharedString>, tokens: &Tokens) ->
                 .mr(tokens.spacing)
                 .text_color(tokens.form_error_text_color),
         )
-        .child(div().flex_1().min_w_0().child(message.into()))
+        .child(div().flex_1().min_w_0().child(content))
 }
 
 pub(crate) fn choose_directory(cx: &App) -> impl Future<Output = Option<PathBuf>> + use<> {

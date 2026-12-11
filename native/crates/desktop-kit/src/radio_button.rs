@@ -77,7 +77,7 @@ impl RadioButton {
     }
 }
 
-fn indicator(
+pub(crate) fn indicator(
     selection: RadioSelection,
     is_enabled: bool,
     tokens: &Tokens,

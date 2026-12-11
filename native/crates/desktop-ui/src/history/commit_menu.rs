@@ -20,6 +20,9 @@ pub(super) enum CommitAction {
     Reset,
     Checkout,
     Revert,
+    CreateBranch,
+    CreateTag,
+    DeleteTag(String),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -67,6 +70,7 @@ pub(super) struct MenuCommit<'a> {
     pub(super) local_commit_count: usize,
     pub(super) github_label: &'static str,
     pub(super) github_url: Option<String>,
+    pub(super) unpushed_tags: Vec<String>,
 }
 
 impl MenuCommit<'_> {
@@ -83,10 +87,14 @@ impl MenuCommit<'_> {
     }
 }
 
-fn delete_tags_entry(tags: &[String]) -> Option<MenuEntry> {
+fn delete_tags_entry(tags: &[String], unpushed_tags: &[String]) -> Option<MenuEntry> {
     match tags {
         [] => None,
-        [tag] => Some(MenuEntry::disabled(format!("Delete tag {tag}"))),
+        [tag] => Some(MenuEntry::enabled_when(
+            &format!("Delete tag {tag}"),
+            unpushed_tags.contains(tag),
+            CommitAction::DeleteTag(tag.clone()),
+        )),
         [_, _, ..] => Some(MenuEntry::disabled("Delete tag…")),
     }
 }
@@ -126,10 +134,14 @@ pub(super) fn single_commit_menu(target: &MenuCommit<'_>) -> Vec<MenuEntry> {
     entries.extend(operation_entries(target));
     entries.extend([
         MenuEntry::Separator,
-        MenuEntry::disabled("Create branch from commit"),
-        MenuEntry::disabled("Create Tag…"),
+        MenuEntry::enabled_when(
+            "Create branch from commit",
+            true,
+            CommitAction::CreateBranch,
+        ),
+        MenuEntry::enabled_when("Create Tag…", true, CommitAction::CreateTag),
     ]);
-    if let Some(delete) = delete_tags_entry(tags) {
+    if let Some(delete) = delete_tags_entry(tags, &target.unpushed_tags) {
         entries.extend([MenuEntry::Separator, delete]);
     }
     let copy_tags = if tags.len() > 1 {
@@ -195,6 +207,7 @@ pub(super) fn open(
                 .github_repository
                 .as_ref()
                 .and_then(|github| commit_url(github, commit.sha.as_str(), None)),
+            unpushed_tags: state.tags_to_push(),
         };
         single_commit_menu(&target)
     };

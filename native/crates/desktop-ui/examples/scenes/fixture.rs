@@ -1,3 +1,4 @@
+mod branches;
 mod commits;
 mod diff_samples;
 mod diffopts;
@@ -209,6 +210,7 @@ impl Fixture {
         repositories.extend(commits::repositories(&git, &root)?);
         repositories.extend(hooks::repositories(&git, &root)?);
         repositories.extend(worktrees::repositories(&git, &root)?);
+        repositories.extend(branches::repositories(&git, &root)?);
         Ok(Self {
             git,
             root,

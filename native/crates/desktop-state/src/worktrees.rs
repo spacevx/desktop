@@ -1,4 +1,3 @@
-mod branch_name;
 mod operations;
 mod popup;
 
@@ -7,10 +6,9 @@ use std::path::{Path, PathBuf};
 use desktop_git::AddWorktreeOptions;
 use desktop_models::{Branch, BranchKind, WorktreeEntry, WorktreeKind};
 
-use crate::Foldout;
+use crate::{Foldout, sanitized_ref_name};
 
 pub use self::{
-    branch_name::sanitized_ref_name,
     operations::{
         WorktreeChange, add_worktree_and_switch, canonical_mutation_path, delete_worktree_folder,
         is_still_missing, main_and_current, move_worktree_folder, switch_worktree,

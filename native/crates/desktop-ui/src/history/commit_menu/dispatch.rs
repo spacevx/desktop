@@ -1,5 +1,5 @@
 use desktop_models::Commit;
-use desktop_state::{AppState, RepositoryState, one_line};
+use desktop_state::{AppState, BranchPopup, Popup, RepositoryState, TargetCommit, one_line};
 use desktop_win::context_menu::{self, Entry, MenuOwner};
 use gpui_kit::{App, ClipboardItem, Entity, Window};
 
@@ -30,7 +30,22 @@ fn perform(
         CommitAction::Revert => repository
             .update(cx, |repository, cx| repository.revert_commit(commit, cx))
             .detach(),
+        CommitAction::CreateBranch => {
+            let target = TargetCommit {
+                sha: commit.sha,
+                summary: commit.summary,
+            };
+            show_branch_popup(BranchPopup::create_branch_from_commit(target), cx);
+        }
+        CommitAction::CreateTag => show_branch_popup(BranchPopup::create_tag(commit.sha), cx),
+        CommitAction::DeleteTag(name) => show_branch_popup(BranchPopup::DeleteTag { name }, cx),
     }
+}
+
+fn show_branch_popup(popup: BranchPopup, cx: &mut App) {
+    AppState::global(cx).update(cx, |state, cx| {
+        state.show_popup(Popup::Branches(Box::new(popup)), cx);
+    });
 }
 
 pub(super) fn show(

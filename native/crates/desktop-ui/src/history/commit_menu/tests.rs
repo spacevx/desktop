@@ -28,6 +28,7 @@ fn target(commit: &Commit, row: usize, is_local: bool, local: usize) -> MenuComm
         local_commit_count: local,
         github_label: "View on GitHub",
         github_url: Some(GITHUB_URL.to_owned()),
+        unpushed_tags: vec!["v2".to_owned()],
     }
 }
 
@@ -164,4 +165,25 @@ fn offers_only_disabled_actions_for_several_commits() {
             .iter()
             .all(|entry| matches!(entry, MenuEntry::Item { action: None, .. }))
     );
+}
+
+#[test]
+fn offers_to_create_a_branch_or_a_tag_and_to_delete_an_unpushed_tag() {
+    let unpushed = commit(&["v2"]);
+    let entries = single_commit_menu(&target(&unpushed, 1, true, 2));
+    assert_eq!(
+        action_of(&entries, "Create branch from commit"),
+        Some(&CommitAction::CreateBranch)
+    );
+    assert_eq!(
+        action_of(&entries, "Create Tag…"),
+        Some(&CommitAction::CreateTag)
+    );
+    assert_eq!(
+        action_of(&entries, "Delete tag v2"),
+        Some(&CommitAction::DeleteTag("v2".to_owned()))
+    );
+    let pushed = commit(&["v1"]);
+    let entries = single_commit_menu(&target(&pushed, 1, false, 0));
+    assert_eq!(action_of(&entries, "Delete tag v1"), None);
 }

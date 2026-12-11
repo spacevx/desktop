@@ -31,6 +31,7 @@ pub struct NetworkRequest {
     pub remote: Remote,
     pub tip: Tip,
     pub hooks: HookCallbacks,
+    pub tags: Vec<String>,
 }
 
 pub type ProgressSender = Sender<ProgressStep>;
@@ -89,7 +90,7 @@ async fn push_current_branch(
         remote: &request.remote,
         local_branch: &branch.name,
         remote_branch: remote_branch.as_ref(),
-        tags: &[],
+        tags: &request.tags,
     };
     let progress = Box::new(move |progress: desktop_models::PushProgress| {
         report(&sender, progress.step);

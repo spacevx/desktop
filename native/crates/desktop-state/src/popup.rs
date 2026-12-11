@@ -6,8 +6,8 @@ use desktop_models::{Branch, Repository, WorkingDirectoryFileChange};
 use gpui_kit::Entity;
 
 use crate::{
-    CommitPopup, DiscardRequest, DiscardSelectionRequest, ErrorNotice, HookFailedRequest,
-    TerminalOutput, WorktreePopup,
+    BranchPopup, CommitPopup, DiscardRequest, DiscardSelectionRequest, ErrorNotice,
+    HookFailedRequest, TerminalOutput, WorktreePopup,
 };
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -40,6 +40,7 @@ pub enum Popup {
     StashAndSwitchBranch {
         branch: Box<Branch>,
     },
+    Branches(Box<BranchPopup>),
     Commit(Box<CommitPopup>),
     CommitProgress(Entity<TerminalOutput>),
     HookFailed(Box<HookFailedRequest>),

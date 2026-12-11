@@ -1,7 +1,7 @@
 use desktop_state::{AppState, ChangesFilterVisibility, RepositoryState, Tip};
 use gpui_kit::App;
 
-pub(crate) use self::stash::StashStatus;
+pub(crate) use self::{branches::BranchPlacement, stash::StashStatus};
 use super::definition::ItemDefinition;
 use crate::actions::Command;
 
@@ -20,6 +20,9 @@ pub(crate) enum Rule {
     DiscardAllChanges,
     StashAllChanges,
     ToggleStashedChanges,
+    CreateBranch,
+    RenameBranch,
+    DeleteBranch,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -49,6 +52,7 @@ pub(crate) struct RepositoryStatus {
     pub(crate) has_remote: bool,
     pub(crate) is_network_action_in_progress: bool,
     pub(crate) stash: StashStatus,
+    pub(crate) branch: BranchPlacement,
 }
 
 impl RepositoryStatus {
@@ -58,6 +62,7 @@ impl RepositoryStatus {
             has_remote: repository.current_remote().is_some(),
             is_network_action_in_progress: repository.network_activity().is_some(),
             stash: StashStatus::of(repository),
+            branch: BranchPlacement::of(repository),
         }
     }
 }
@@ -150,6 +155,15 @@ impl MenuContext {
             Rule::ToggleStashedChanges => {
                 self.stash(|stash| stash.presence != stash::StashPresence::Absent)
             }
+            Rule::CreateBranch => self
+                .repository()
+                .is_some_and(|status| branches::can_create_branch(status.tip)),
+            Rule::RenameBranch => self
+                .repository()
+                .is_some_and(|status| branches::can_rename_branch(status.tip, status.branch)),
+            Rule::DeleteBranch => self
+                .repository()
+                .is_some_and(|status| branches::can_delete_branch(status.tip, status.branch)),
         }
     }
 
@@ -165,6 +179,7 @@ impl MenuContext {
     }
 }
 
+mod branches;
 mod stash;
 #[cfg(test)]
 mod tests;

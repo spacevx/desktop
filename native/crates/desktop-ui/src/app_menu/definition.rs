@@ -230,9 +230,24 @@ const REPOSITORY: &[EntryDefinition] = &[
 ];
 
 const BRANCH: &[EntryDefinition] = &[
-    unported("New &branch…", Command::NewBranch, "CmdOrCtrl+Shift+N"),
-    unported("&Rename…", Command::RenameBranch, "CmdOrCtrl+Shift+R"),
-    unported("&Delete…", Command::DeleteBranch, "CmdOrCtrl+Shift+D"),
+    item(
+        "New &branch…",
+        Command::NewBranch,
+        "CmdOrCtrl+Shift+N",
+        Rule::CreateBranch,
+    ),
+    item(
+        "&Rename…",
+        Command::RenameBranch,
+        "CmdOrCtrl+Shift+R",
+        Rule::RenameBranch,
+    ),
+    item(
+        "&Delete…",
+        Command::DeleteBranch,
+        "CmdOrCtrl+Shift+D",
+        Rule::DeleteBranch,
+    ),
     SEPARATOR,
     item(
         "Discard all changes…",

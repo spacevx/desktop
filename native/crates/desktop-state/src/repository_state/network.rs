@@ -6,7 +6,7 @@ use gpui_kit::{AppContext, Context};
 use super::{NetworkActivity, RepositoryState};
 use crate::{
     NetworkOperation, NetworkRequest, StateError, StrategicCheckout, checkout_with_strategy,
-    run_network_operation,
+    run_network_operation_with_tags,
 };
 
 const NO_REMOTE: &str = "The repository has no remotes.";
@@ -47,12 +47,14 @@ impl RepositoryState {
             remote,
             tip: self.tip.clone(),
             hooks,
+            tags: Vec::new(),
         };
         let git = self.services.git.clone();
         let repository = self.repository.clone();
+        let storage = self.services.storage.clone();
         let (sender, receiver) = async_channel::unbounded();
         let work = cx.background_spawn(async move {
-            run_network_operation(&git, &repository, &request, sender).await
+            run_network_operation_with_tags(&git, &storage, &repository, request, sender).await
         });
         Self::follow_network_progress(receiver, cx);
         cx.spawn(async move |this, cx| {

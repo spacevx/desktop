@@ -1,26 +1,30 @@
+mod context_menu;
+mod no_branches;
+
 use std::{cell::RefCell, collections::HashMap, rc::Rc, time::SystemTime};
 
 use desktop_kit::{
-    Availability, Button, FilterList, FilterListEvent, FilterListGroup, FilterListItem,
-    FilteredItem, RowContext, Theme, highlighted_text,
+    Button, FilterList, FilterListEvent, FilterListGroup, FilterListItem, FilteredItem, RowContext,
+    Theme, highlighted_text,
     icons::{icon, octicons},
     tokens::{Tokens, toolbar as metrics},
 };
 use desktop_models::{Branch, BranchKind, CommitSha};
 use desktop_state::{
-    AppState, BranchGroup, BranchTipDates, Foldout, RepositoryState, Services, group_branches,
-    load_branch_tip_dates, relative_time, unique_tips,
+    AppState, BranchGroup, BranchPopup, BranchTipDates, Foldout, Popup, RepositoryState, Services,
+    group_branches, load_branch_tip_dates, relative_time, unique_tips,
 };
 use gpui_kit::{
-    AnyElement, App, AppContext, Context, Entity, IntoElement, ParentElement, Render, SharedString,
-    Styled, Subscription, Task, Window, div, relative,
+    AnyElement, App, AppContext, ClickEvent, Context, Div, Entity, InteractiveElement, IntoElement,
+    MouseButton, MouseDownEvent, ParentElement, Render, SharedString, Styled, Subscription, Task,
+    WeakEntity, Window, div, relative,
 };
 
+use self::no_branches::no_branches;
 use super::row_colors::RowColors;
 
 const FILTER_PLACEHOLDER: &str = "Filter";
 const NEW_BRANCH_LABEL: &str = "New branch";
-const NO_RESULTS: &str = "Sorry, I can't find that branch";
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 struct Shown {
@@ -54,13 +58,11 @@ fn is_current(branch: &Branch, current: Option<&Branch>) -> bool {
 
 fn row(
     rows: &RowData,
+    branch: &Branch,
     filtered: &FilteredItem,
     context: RowContext,
     tokens: &Tokens,
-) -> AnyElement {
-    let Some(branch) = rows.branches.get(&filtered.item.id) else {
-        return div().into_any_element();
-    };
+) -> Div {
     let RowColors { text, secondary } = RowColors::of(context, tokens);
     let symbol = if is_current(branch, rows.current.as_ref()) {
         octicons::CHECK
@@ -101,23 +103,41 @@ fn row(
         .child(glyph)
         .child(name)
         .child(description)
-        .into_any_element()
 }
 
-fn no_results(tokens: &Tokens) -> AnyElement {
-    div()
-        .w_full()
-        .m(tokens.spacing)
-        .p(tokens.spacing)
-        .text_center()
-        .child(NO_RESULTS)
-        .into_any_element()
+fn create_branch_click(
+    list: WeakEntity<BranchList>,
+) -> impl Fn(&ClickEvent, &mut Window, &mut App) + 'static {
+    move |_, _, cx| {
+        list.update(cx, |list, cx| list.create_branch(cx)).ok();
+    }
 }
 
-fn new_branch_button() -> AnyElement {
-    Button::new("new-branch-button", NEW_BRANCH_LABEL)
-        .availability(Availability::Disabled)
-        .into_any_element()
+fn menu_click(
+    list: WeakEntity<BranchList>,
+    branch: Branch,
+) -> impl Fn(&MouseDownEvent, &mut Window, &mut App) + 'static {
+    move |_, window, cx| {
+        if let Some(list) = list.upgrade() {
+            let repository = list.read(cx).repository.clone();
+            context_menu::open(&branch, repository, window, cx);
+        }
+    }
+}
+
+fn item_renderer(
+    rows: Rows,
+    list: WeakEntity<BranchList>,
+) -> impl Fn(&FilteredItem, RowContext, &mut Window, &mut App) -> AnyElement + 'static {
+    move |filtered, context, _, cx| {
+        let rows = rows.borrow();
+        let Some(branch) = rows.branches.get(&filtered.item.id) else {
+            return div().into_any_element();
+        };
+        row(&rows, branch, filtered, context, Theme::tokens(cx))
+            .on_mouse_down(MouseButton::Right, menu_click(list.clone(), branch.clone()))
+            .into_any_element()
+    }
 }
 
 fn filter_groups(groups: &[BranchGroup]) -> Vec<FilterListGroup> {
@@ -147,13 +167,19 @@ impl BranchList {
         let rows = Rows::default();
         let filter_list = cx
             .new(|cx| FilterList::new(FILTER_PLACEHOLDER, metrics::BRANCH_ROW_HEIGHT, window, cx));
-        let shown_rows = Rc::clone(&rows);
+        let this = cx.weak_entity();
+        let renderer = item_renderer(Rc::clone(&rows), this.clone());
         filter_list.update(cx, |list, _| {
-            list.set_item_renderer(move |filtered, context, _, cx| {
-                row(&shown_rows.borrow(), filtered, context, Theme::tokens(cx))
+            list.set_item_renderer(renderer);
+            let blank_slate = this.clone();
+            list.set_no_results_renderer(move |_, cx| {
+                no_branches(create_branch_click(blank_slate.clone()), Theme::tokens(cx))
             });
-            list.set_no_results_renderer(|_, cx| no_results(Theme::tokens(cx)));
-            list.set_post_filter(|_, _| new_branch_button());
+            list.set_post_filter(move |_, _| {
+                Button::new("new-branch-button", NEW_BRANCH_LABEL)
+                    .on_click(create_branch_click(this.clone()))
+                    .into_any_element()
+            });
         });
         let mut list = Self {
             _subscriptions: [
@@ -188,6 +214,17 @@ impl BranchList {
         let reference = SharedString::from(current.reference.clone());
         self.filter_list
             .update(cx, |list, cx| list.select_item(&reference, cx));
+    }
+
+    fn create_branch(&self, cx: &mut Context<'_, Self>) {
+        let initial_name = self.filter_list.read(cx).filter_text(cx).to_string();
+        let popup = BranchPopup::CreateBranch {
+            initial_name,
+            target: None,
+        };
+        AppState::global(cx).update(cx, |state, cx| {
+            state.show_popup(Popup::Branches(Box::new(popup)), cx);
+        });
     }
 
     fn sync(&mut self, cx: &mut Context<'_, Self>) {

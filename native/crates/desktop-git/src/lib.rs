@@ -47,6 +47,7 @@ mod stash;
 mod status;
 mod status_parser;
 mod submodule;
+mod tag;
 mod trampoline;
 mod transfer_progress;
 mod update_index;
@@ -169,6 +170,7 @@ pub use submodule::{
     FileProtocol, ProgressStepListener, SubmoduleEntry, SubmoduleProgress, SubmoduleUpdate,
     list_submodules, reset_submodule_paths, update_submodules_after_operation,
 };
+pub use tag::{create_tag, delete_tag, fetch_tags_to_push, get_all_tags};
 pub use trampoline::{
     accounts::{
         AccountStore, CredentialLease, GitAccount, LeaseError, LeasedAccount, is_same_account,
