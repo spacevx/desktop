@@ -1,12 +1,15 @@
 mod branches;
 mod changes;
 mod commits;
+mod conflicts;
 mod diff_options;
 mod discard;
 mod filter;
 mod history;
 mod hooks;
+mod merge;
 mod network;
+mod operation;
 mod stash;
 mod syntax;
 mod worktrees;
@@ -21,6 +24,7 @@ use gpui_kit::{AppContext, Context, EventEmitter, Task};
 
 pub use self::{
     discard::SelectionConfirmation,
+    operation::OperationEvent,
     stash::{OverwriteConfirmation, StashOperation},
 };
 
@@ -35,6 +39,7 @@ pub enum RepositoryEvent {
     Error(ErrorNotice),
     Committed,
     ShowPopup(Box<Popup>),
+    Operation(OperationEvent),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -91,6 +96,7 @@ pub struct RepositoryState {
     commits: commits::CommitWork,
     hooks: hooks::HookSlot,
     worktrees: worktrees::WorktreeSlot,
+    operation: operation::OperationSlot,
 }
 
 impl EventEmitter<RepositoryEvent> for RepositoryState {}
@@ -126,6 +132,7 @@ impl RepositoryState {
             commits: commits::CommitWork::default(),
             hooks: hooks::HookSlot::default(),
             worktrees: worktrees::WorktreeSlot::default(),
+            operation: operation::OperationSlot::default(),
         }
     }
 
@@ -239,7 +246,9 @@ impl RepositoryState {
     ) {
         match result {
             Ok(snapshot) => {
+                let status = snapshot.status.clone();
                 self.apply_snapshot(snapshot, partial_selections);
+                self.update_conflicts(status.as_ref(), cx);
                 self.load_selected_diff(cx);
                 self.refresh_history(cx);
                 self.load_stash(cx);

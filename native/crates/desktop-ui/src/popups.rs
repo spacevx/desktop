@@ -9,6 +9,7 @@ use crate::dialogs::{
     CommitOperationDialog, ConfirmCommitFilteredChangesDialog, CreateRepositoryDialog, HooksPopup,
     PopupDialog, RemoveRepositoryDialog, StashPopup, WorktreePopupView,
 };
+use crate::multi_commit_operation::OperationPopupView;
 
 enum PopupView {
     Add(Entity<AddExistingRepositoryDialog>),
@@ -22,6 +23,7 @@ enum PopupView {
     Hooks(HooksPopup),
     Worktree(WorktreePopupView),
     Branches(BranchDialogs),
+    Operation(OperationPopupView),
 }
 
 pub(crate) fn focus_default<T: PopupDialog>(view: &Entity<T>, window: &mut Window, cx: &mut App) {
@@ -76,6 +78,12 @@ impl PopupView {
                 window,
                 cx,
             )),
+            Popup::Operation(operation) => Self::Operation(OperationPopupView::new(
+                shown,
+                operation.as_ref().clone(),
+                window,
+                cx,
+            )),
         }
     }
 
@@ -92,6 +100,7 @@ impl PopupView {
             Self::Hooks(view) => view.element(),
             Self::Worktree(view) => view.element(),
             Self::Branches(view) => view.element(),
+            Self::Operation(view) => view.element(),
         }
     }
 
@@ -108,6 +117,7 @@ impl PopupView {
             Self::Hooks(view) => view.focus_default(window, cx),
             Self::Worktree(view) => view.focus_default(window, cx),
             Self::Branches(view) => view.focus_default(window, cx),
+            Self::Operation(view) => view.focus_default(window, cx),
         }
     }
 
@@ -124,6 +134,7 @@ impl PopupView {
             Self::Hooks(view) => view.mark_closed(cx),
             Self::Worktree(view) => view.mark_closed(cx),
             Self::Branches(view) => view.mark_closed(cx),
+            Self::Operation(view) => view.mark_closed(cx),
         }
     }
 }

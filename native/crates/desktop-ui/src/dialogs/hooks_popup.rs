@@ -34,7 +34,8 @@ impl HooksPopup {
             | Popup::StashAndSwitchBranch { .. }
             | Popup::Commit(_)
             | Popup::Worktree(_)
-            | Popup::Branches(_) => Self::Unsupported,
+            | Popup::Branches(_)
+            | Popup::Operation(_) => Self::Unsupported,
         }
     }
 

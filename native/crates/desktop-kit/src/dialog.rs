@@ -12,7 +12,8 @@ use gpui_kit::{
     px, relative,
 };
 
-use self::header::{DialogAction, header};
+pub use self::header::HeaderSeparator;
+use self::header::{DialogAction, HeaderTitle, header};
 pub use self::ok_cancel_button_group::{CancelButton, OkAction, OkCancelButtonGroup};
 use crate::{
     Theme,
@@ -73,6 +74,8 @@ pub struct Dialog {
     id: ElementId,
     handle: DialogHandle,
     title: SharedString,
+    title_content: Option<AnyElement>,
+    header_separator: HeaderSeparator,
     kind: DialogKind,
     presence: DialogPresence,
     dismissal: DialogDismissal,
@@ -96,6 +99,8 @@ impl Dialog {
             id: id.into(),
             handle: handle.clone(),
             title: title.into(),
+            title_content: None,
+            header_separator: HeaderSeparator::default(),
             kind: DialogKind::default(),
             presence: DialogPresence::default(),
             dismissal: DialogDismissal::default(),
@@ -108,6 +113,18 @@ impl Dialog {
             footer: None,
             children: Vec::new(),
         }
+    }
+
+    #[must_use]
+    pub fn title_content(mut self, content: impl IntoElement) -> Self {
+        self.title_content = Some(content.into_any_element());
+        self
+    }
+
+    #[must_use]
+    pub const fn header_separator(mut self, separator: HeaderSeparator) -> Self {
+        self.header_separator = separator;
+        self
     }
 
     #[must_use]
@@ -221,7 +238,7 @@ fn footer(footer: AnyElement, tokens: &Tokens) -> Div {
 }
 
 struct Surface {
-    title: SharedString,
+    title: HeaderTitle,
     kind: DialogKind,
     width: Option<Pixels>,
     maximum_width: Pixels,
@@ -300,7 +317,11 @@ impl RenderOnce for Dialog {
         let cancel = dismiss.clone();
 
         let surface = Surface {
-            title: self.title.clone(),
+            title: HeaderTitle {
+                text: self.title.clone(),
+                content: self.title_content,
+                separator: self.header_separator,
+            },
             kind: self.kind,
             width: self.width,
             maximum_width: self.maximum_width,

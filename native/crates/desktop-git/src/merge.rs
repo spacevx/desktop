@@ -1,11 +1,67 @@
 use desktop_models::{CommitSha, Repository};
 
-use crate::{Git, GitCommand, GitError, git_dir};
+use crate::{Git, GitCommand, GitError, GitErrorKind, git_dir};
 
 const MERGE_HEAD: &str = "MERGE_HEAD";
 const SQUASH_MESSAGE: &str = "SQUASH_MSG";
 const NO_COMMON_ANCESTOR_EXIT_CODE: i32 = 1;
 const MISSING_REF_EXIT_CODE: i32 = 128;
+const NOOP_MERGE_MESSAGE: &[u8] = b"Already up to date.\n";
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum MergeResult {
+    Success,
+    AlreadyUpToDate,
+    Failed,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum MergeMethod {
+    MergeCommit,
+    Squash,
+}
+
+impl MergeMethod {
+    const fn argument(self) -> Option<&'static str> {
+        match self {
+            Self::MergeCommit => None,
+            Self::Squash => Some("--squash"),
+        }
+    }
+}
+
+pub async fn merge(
+    git: &Git,
+    repository: &Repository,
+    branch: &str,
+    method: MergeMethod,
+) -> Result<MergeResult, GitError> {
+    let command = GitCommand::new("merge", &repository.path)
+        .arg("merge")
+        .args(method.argument())
+        .args(["--", branch])
+        .expected_errors(&[GitErrorKind::MergeConflicts]);
+    let output = git.run(command).await?;
+    if output.exit_code != 0 {
+        return Ok(MergeResult::Failed);
+    }
+    if method == MergeMethod::Squash {
+        let commit = GitCommand::new("createSquashMergeCommit", &repository.path)
+            .args(["commit", "--no-edit"]);
+        git.run(commit).await?;
+    }
+    if output.stdout == NOOP_MERGE_MESSAGE {
+        Ok(MergeResult::AlreadyUpToDate)
+    } else {
+        Ok(MergeResult::Success)
+    }
+}
+
+pub async fn abort_merge(git: &Git, repository: &Repository) -> Result<(), GitError> {
+    let command = GitCommand::new("abortMerge", &repository.path).args(["merge", "--abort"]);
+    git.run(command).await?;
+    Ok(())
+}
 
 pub async fn get_merge_base(
     git: &Git,
@@ -30,6 +86,9 @@ pub async fn is_merge_head_set(repository: &Repository) -> bool {
 pub async fn is_squash_msg_set(repository: &Repository) -> bool {
     git_dir::contains(repository, SQUASH_MESSAGE).await
 }
+
+#[cfg(test)]
+mod merge_tests;
 
 #[cfg(test)]
 mod tests {

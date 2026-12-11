@@ -136,7 +136,9 @@ impl CommitMessageView {
                     description.set_value(SharedString::default(), window, cx);
                 });
             }
-            RepositoryEvent::Error(_) | RepositoryEvent::ShowPopup(_) => {}
+            RepositoryEvent::Error(_)
+            | RepositoryEvent::ShowPopup(_)
+            | RepositoryEvent::Operation(_) => {}
         }
     }
 

@@ -6,6 +6,7 @@ mod highlight;
 mod history;
 mod hooks;
 mod image;
+mod merge;
 mod stash;
 mod worktrees;
 
@@ -211,6 +212,7 @@ impl Fixture {
         repositories.extend(hooks::repositories(&git, &root)?);
         repositories.extend(worktrees::repositories(&git, &root)?);
         repositories.extend(branches::repositories(&git, &root)?);
+        repositories.extend(merge::repositories(&git, &root)?);
         Ok(Self {
             git,
             root,

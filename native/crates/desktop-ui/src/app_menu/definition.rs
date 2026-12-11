@@ -272,15 +272,17 @@ const BRANCH: &[EntryDefinition] = &[
         Command::CompareToBranch,
         "CmdOrCtrl+Shift+B",
     ),
-    unported(
+    item(
         "&Merge into current branch…",
         Command::MergeBranch,
         "CmdOrCtrl+Shift+M",
+        Rule::MergeIntoBranch,
     ),
-    unported(
+    item(
         "Squas&h and merge into current branch…",
         Command::SquashAndMergeBranch,
         "CmdOrCtrl+Shift+H",
+        Rule::MergeIntoBranch,
     ),
     unported(
         "R&ebase current branch…",

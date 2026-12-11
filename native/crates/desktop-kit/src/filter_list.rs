@@ -32,6 +32,13 @@ pub enum FilterListEvent {
     SelectionChanged(Option<SharedString>),
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum RowClick {
+    #[default]
+    Activates,
+    Selects,
+}
+
 pub struct FilterList {
     label: SharedString,
     filter: Entity<InputState>,
@@ -41,6 +48,7 @@ pub struct FilterList {
     selected_row: Option<usize>,
     resting_item: Option<SharedString>,
     row_height: Pixels,
+    row_click: RowClick,
     render_item: Option<ItemRenderer>,
     render_group_header: Option<HeaderRenderer>,
     render_post_filter: Option<SlotRenderer>,
@@ -69,6 +77,7 @@ impl FilterList {
             selected_row: None,
             resting_item: None,
             row_height,
+            row_click: RowClick::default(),
             render_item: None,
             render_group_header: None,
             render_post_filter: None,
@@ -80,6 +89,10 @@ impl FilterList {
     pub fn set_groups(&mut self, groups: Vec<FilterListGroup>, cx: &mut Context<'_, Self>) {
         self.groups = groups;
         self.refilter(cx);
+    }
+
+    pub const fn set_row_click(&mut self, row_click: RowClick) {
+        self.row_click = row_click;
     }
 
     pub fn set_item_renderer(
@@ -275,7 +288,13 @@ impl FilterList {
                 .ok();
         })
         .on_row_clicked(move |row, _window, cx| {
-            click.update(cx, |this, cx| this.activate_row(row, cx)).ok();
+            click
+                .update(cx, |this, cx| {
+                    if this.row_click == RowClick::Activates {
+                        this.activate_row(row, cx);
+                    }
+                })
+                .ok();
         })
     }
 }

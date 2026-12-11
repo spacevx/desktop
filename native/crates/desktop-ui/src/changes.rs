@@ -26,7 +26,10 @@ use self::{
     commit_message::CommitMessageView, file_list::FileList, filter_bar::ChangesFilterView,
     stash::stashed_changes_row, undo_commit::undo_commit_row,
 };
-pub(crate) use self::{filtering::commit_included_files, stash::StashPane};
+pub(crate) use self::{
+    filtering::{commit_included_files, commit_now},
+    stash::StashPane,
+};
 
 pub(crate) struct ChangesSidebar {
     repository: Entity<RepositoryState>,

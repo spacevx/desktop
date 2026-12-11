@@ -7,7 +7,7 @@ use gpui_kit::Entity;
 
 use crate::{
     BranchPopup, CommitPopup, DiscardRequest, DiscardSelectionRequest, ErrorNotice,
-    HookFailedRequest, TerminalOutput, WorktreePopup,
+    HookFailedRequest, OperationPopup, TerminalOutput, WorktreePopup,
 };
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -45,4 +45,5 @@ pub enum Popup {
     CommitProgress(Entity<TerminalOutput>),
     HookFailed(Box<HookFailedRequest>),
     Worktree(Box<WorktreePopup>),
+    Operation(Box<OperationPopup>),
 }

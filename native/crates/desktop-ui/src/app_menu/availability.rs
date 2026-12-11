@@ -23,6 +23,7 @@ pub(crate) enum Rule {
     CreateBranch,
     RenameBranch,
     DeleteBranch,
+    MergeIntoBranch,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -164,6 +165,9 @@ impl MenuContext {
             Rule::DeleteBranch => self
                 .repository()
                 .is_some_and(|status| branches::can_delete_branch(status.tip, status.branch)),
+            Rule::MergeIntoBranch => self.repository().is_some_and(|status| {
+                matches!(status.tip, TipKind::Unpublished | TipKind::Published)
+            }),
         }
     }
 

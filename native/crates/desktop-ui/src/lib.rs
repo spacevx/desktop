@@ -1,14 +1,17 @@
 mod actions;
 mod app_menu;
 mod app_window;
+mod banners;
 mod blank_slate;
 mod changes;
 mod cloning;
 mod dialogs;
 mod diff;
 mod history;
+mod multi_commit_operation;
 mod popups;
 mod repository;
+mod rich_text;
 mod terminal;
 mod toolbar;
 mod window;

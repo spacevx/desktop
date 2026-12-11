@@ -11,8 +11,9 @@ use gpui_kit::{
 };
 
 use crate::{
-    app_menu::AppMenuBar, blank_slate::BlankSlate, cloning::CloningRepositoryView,
-    popups::PopupLayer, repository::RepositoryView, toolbar::Toolbar, window::TitleBar,
+    app_menu::AppMenuBar, banners::BannerArea, blank_slate::BlankSlate,
+    cloning::CloningRepositoryView, popups::PopupLayer, repository::RepositoryView,
+    toolbar::Toolbar, window::TitleBar,
 };
 
 struct ShownRepository {
@@ -24,6 +25,7 @@ struct AppWindow {
     app_state: Entity<AppState>,
     menu_bar: Entity<AppMenuBar>,
     toolbar: Entity<Toolbar>,
+    banners: Entity<BannerArea>,
     blank_slate: Entity<BlankSlate>,
     cloning: Entity<CloningRepositoryView>,
     popups: Entity<PopupLayer>,
@@ -37,6 +39,7 @@ impl AppWindow {
         let mut this = Self {
             menu_bar: cx.new(|cx| AppMenuBar::new(window, cx)),
             toolbar: cx.new(|cx| Toolbar::new(window, cx)),
+            banners: cx.new(BannerArea::new),
             blank_slate: cx.new(|cx| BlankSlate::new(window, cx)),
             cloning: cx.new(|cx| CloningRepositoryView::new(window, cx)),
             popups: cx.new(|cx| PopupLayer::new(window, cx)),
@@ -120,6 +123,7 @@ impl Render for AppWindow {
                 root.child(TitleBar::new(self.menu_bar.clone()))
             })
             .child(self.toolbar.clone())
+            .child(self.banners.clone())
             .child(
                 div()
                     .flex()

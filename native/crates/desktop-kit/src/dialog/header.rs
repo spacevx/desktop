@@ -1,7 +1,8 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    Div, FontWeight, ParentElement, SharedString, Styled, Window, div, prelude::FluentBuilder,
+    AnyElement, Div, FontWeight, IntoElement, ParentElement, SharedString, Styled, Window, div,
+    prelude::FluentBuilder,
 };
 
 use crate::{
@@ -11,19 +12,38 @@ use crate::{
 
 pub(super) type DialogAction = Rc<dyn Fn(&mut Window, &mut gpui_kit::App)>;
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum HeaderSeparator {
+    #[default]
+    Border,
+    None,
+}
+
+pub(super) struct HeaderTitle {
+    pub(super) text: SharedString,
+    pub(super) content: Option<AnyElement>,
+    pub(super) separator: HeaderSeparator,
+}
+
 pub(super) fn header(
-    title: SharedString,
+    title: HeaderTitle,
     on_close: Option<DialogAction>,
     tokens: &'static Tokens,
 ) -> Div {
+    let content = title
+        .content
+        .unwrap_or_else(|| title.text.into_any_element());
     div()
         .flex()
         .flex_none()
         .items_center()
         .h(layout::DIALOG_HEADER_HEIGHT)
         .p(tokens.spacing_double)
-        .border_b(tokens.base_border.width)
-        .border_color(tokens.base_border.color)
+        .when(title.separator == HeaderSeparator::Border, |header| {
+            header
+                .border_b(tokens.base_border.width)
+                .border_color(tokens.base_border.color)
+        })
         .child(
             div()
                 .flex_1()
@@ -31,7 +51,7 @@ pub(super) fn header(
                 .truncate()
                 .text_size(tokens.font_size_md)
                 .font_weight(FontWeight(f32::from(tokens.font_weight_semibold)))
-                .child(title),
+                .child(content),
         )
         .when_some(on_close, |header, on_close| {
             header.child(

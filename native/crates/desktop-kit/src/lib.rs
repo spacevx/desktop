@@ -36,11 +36,12 @@ pub use button::{Button, ButtonKind, ButtonSize};
 pub use checkbox::{Checkbox, CheckboxValue};
 pub use dialog::{
     CancelButton, DefaultAction, Dialog, DialogDismissal, DialogHandle, DialogKind, DialogPresence,
-    OkAction, OkCancelButtonGroup,
+    HeaderSeparator, OkAction, OkCancelButtonGroup,
 };
 pub use drag_and_drop::{DraggableExt, DropTargetExt, InsertionEdge, insertion_indicator};
 pub use filter_list::{
-    FilterList, FilterListEvent, FilterListGroup, FilterListItem, FilteredItem, highlighted_text,
+    FilterList, FilterListEvent, FilterListGroup, FilterListItem, FilteredItem, RowClick,
+    highlighted_text,
 };
 pub use fuzzy::{FuzzyMatch, fuzzy_match};
 pub use init::init;

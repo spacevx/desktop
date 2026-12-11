@@ -1,4 +1,5 @@
 mod app_state;
+mod banner;
 mod branch_button;
 mod branch_dates;
 mod branch_dialogs;
@@ -18,6 +19,7 @@ mod commit_summary_width;
 mod commit_url;
 mod compact_number;
 mod confirmations;
+mod conflicts;
 mod default_directory;
 mod diff_expansion;
 mod diff_options;
@@ -31,6 +33,9 @@ mod history;
 mod hook_events;
 mod image_diff;
 mod line_selection;
+mod merge_preview;
+mod multi_commit_operation;
+mod operation_popup;
 mod operations;
 mod path_highlights;
 mod path_text;
@@ -62,6 +67,7 @@ pub use app_state::{
     AppState, CloningRepository, CreationStatus, DEFAULT_SIDEBAR_WIDTH, DiscardOrigin,
     FilteredCommitConfirmation,
 };
+pub use banner::{Banner, BannerDismissal, BannerKind, OperationDescription};
 pub use branch_button::{BranchButtonIcon, BranchButtonState, FoldoutAccess, branch_button_state};
 pub use branch_dates::{BranchTipDates, load_branch_tip_dates, unique_tips};
 pub use branch_dialogs::{
@@ -112,6 +118,13 @@ pub use compact_number::format_compact_number;
 pub use confirmations::{
     CommitConfirmations, Confirmation, Confirmations, load_confirmations, save_confirmation,
 };
+pub use conflicts::{
+    CommitConflicts, ConflictKind, ConflictState, ManualResolutions, ResolvedFileSummary,
+    commit_conflicts, conflict_count, conflict_count_label, conflicted_files,
+    conflicted_files_summary, has_conflicted_files, has_unresolved_conflicts,
+    manual_conflict_message, manual_resolution_label, resolution_banner_message,
+    resolved_file_summary, resolved_files, unmerged_files,
+};
 pub use default_directory::{default_directory, remember_default_directory};
 pub use diff_expansion::{
     DiffExpansion, DiffFileContents, ExpansionDirection, expand_text_diff_hunk,
@@ -152,6 +165,15 @@ pub use image_diff::{
 pub use line_selection::{
     DiffRangeType, LineDrag, discard_label, group_range_type, is_line_shown_selected,
 };
+pub use merge_preview::{
+    MergePreview, MessagePart, PreviewStatus, can_start_merge, choose_branch_title,
+    load_merge_preview,
+};
+pub use multi_commit_operation::{
+    ChooseBranchStep, ConflictResolutionHistory, ConflictsStep, MultiCommitOperationKind,
+    MultiCommitOperationState, OperationDetail, OperationStep,
+};
+pub use operation_popup::{OperationPopup, RetryAction, parse_files_to_be_overwritten};
 pub use operations::{
     NetworkOperation, NetworkRequest, ProgressSender, clone_repository, commit_changes,
     load_working_directory_diff, run_network_operation, switch_branch,
@@ -186,8 +208,8 @@ pub use repository_paths::{
     unquoted_path,
 };
 pub use repository_state::{
-    CommitMessage, NetworkActivity, OverwriteConfirmation, RepositoryEvent, RepositorySection,
-    RepositoryState, SelectionConfirmation, StashOperation,
+    CommitMessage, NetworkActivity, OperationEvent, OverwriteConfirmation, RepositoryEvent,
+    RepositorySection, RepositoryState, SelectionConfirmation, StashOperation,
 };
 pub use services::{Services, Storage};
 pub use snapshot::{RepositorySnapshot, find_default_branch, find_default_remote, load_snapshot};

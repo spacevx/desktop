@@ -51,7 +51,8 @@ impl StashPopup {
             | Popup::CommitProgress(_)
             | Popup::HookFailed(_)
             | Popup::Worktree(_)
-            | Popup::Branches(_) => Self::Unsupported,
+            | Popup::Branches(_)
+            | Popup::Operation(_) => Self::Unsupported,
         }
     }
 

@@ -3,6 +3,7 @@ mod commits;
 mod confirmations;
 mod dialogs;
 mod interface;
+mod operations;
 mod repositories;
 mod worktrees;
 
@@ -17,8 +18,8 @@ pub use self::{
 };
 
 use crate::{
-    Confirmations, DiffOptions, Foldout, Popup, RepositoryEvent, RepositoryState, Services,
-    StateError, Storage, last_selected_repository_id, load_confirmations, load_repositories,
+    Banner, Confirmations, DiffOptions, Foldout, Popup, RepositoryState, Services, StateError,
+    Storage, last_selected_repository_id, load_confirmations, load_repositories,
     remember_selected_repository,
 };
 
@@ -47,6 +48,7 @@ pub struct AppState {
     sidebar_width: f32,
     changes_filter: changes_filter::ChangesFilterPreferences,
     confirmations: Confirmations,
+    banner: Option<Banner>,
 }
 
 struct GlobalAppState(Entity<AppState>);
@@ -96,6 +98,7 @@ impl AppState {
             sidebar_width: sidebar_width.unwrap_or(DEFAULT_SIDEBAR_WIDTH),
             changes_filter,
             confirmations: logged(load_confirmations(storage), "read the confirmations"),
+            banner: None,
             services,
         }
     }
@@ -170,12 +173,9 @@ impl AppState {
         let id = repository.id;
         let services = self.services.clone();
         let state = cx.new(|_| RepositoryState::new(repository, services));
-        let subscription =
-            cx.subscribe(&state, |this, _, event: &RepositoryEvent, cx| match event {
-                RepositoryEvent::Error(notice) => this.show_popup(Popup::Error(notice.clone()), cx),
-                RepositoryEvent::Committed => {}
-                RepositoryEvent::ShowPopup(popup) => this.show_popup(popup.as_ref().clone(), cx),
-            });
+        let subscription = cx.subscribe(&state, |this, repository, event, cx| {
+            this.on_repository_event(&repository, event, cx);
+        });
         let tracked = TrackedRepository {
             state: state.clone(),
             _subscription: subscription,

@@ -1,0 +1,79 @@
+mod choose_branch;
+mod commit_conflicts_warning;
+mod confirm_abort;
+mod conflicts_dialog;
+mod file_list;
+mod flow;
+mod local_changes_overwritten;
+
+use desktop_kit::Availability;
+use desktop_state::{OperationPopup, Popup};
+use gpui_kit::{AnyElement, App, AppContext, Context, Entity, IntoElement, Window};
+
+pub(crate) use self::commit_conflicts_warning::{CommitCheck, confirm_conflicted_commit};
+use self::{
+    commit_conflicts_warning::CommitConflictsWarningDialog, flow::MultiCommitOperationPopup,
+    local_changes_overwritten::LocalChangesOverwrittenDialog,
+};
+use crate::popups::{PopupLayer, focus_default, mark_closed};
+
+const fn availability_of(is_enabled: bool) -> Availability {
+    if is_enabled {
+        Availability::Enabled
+    } else {
+        Availability::Disabled
+    }
+}
+
+pub(crate) enum OperationPopupView {
+    Flow(Entity<MultiCommitOperationPopup>),
+    LocalChangesOverwritten(Entity<LocalChangesOverwrittenDialog>),
+    CommitConflictsWarning(Entity<CommitConflictsWarningDialog>),
+}
+
+impl OperationPopupView {
+    pub(crate) fn new(
+        popup: Popup,
+        operation: OperationPopup,
+        window: &mut Window,
+        cx: &mut Context<'_, PopupLayer>,
+    ) -> Self {
+        match operation {
+            OperationPopup::MultiCommitOperation => {
+                Self::Flow(cx.new(|cx| MultiCommitOperationPopup::new(popup, window, cx)))
+            }
+            OperationPopup::LocalChangesOverwritten { retry, files } => {
+                Self::LocalChangesOverwritten(
+                    cx.new(|cx| LocalChangesOverwrittenDialog::new(popup, retry, files, cx)),
+                )
+            }
+            OperationPopup::CommitConflictsWarning { files } => Self::CommitConflictsWarning(
+                cx.new(|cx| CommitConflictsWarningDialog::new(popup, files, cx)),
+            ),
+        }
+    }
+
+    pub(crate) fn element(&self) -> AnyElement {
+        match self {
+            Self::Flow(view) => view.clone().into_any_element(),
+            Self::LocalChangesOverwritten(view) => view.clone().into_any_element(),
+            Self::CommitConflictsWarning(view) => view.clone().into_any_element(),
+        }
+    }
+
+    pub(crate) fn focus_default(&self, window: &mut Window, cx: &mut App) {
+        match self {
+            Self::Flow(view) => view.update(cx, |flow, cx| flow.focus_default(window, cx)),
+            Self::LocalChangesOverwritten(view) => focus_default(view, window, cx),
+            Self::CommitConflictsWarning(view) => focus_default(view, window, cx),
+        }
+    }
+
+    pub(crate) fn mark_closed(&self, cx: &mut App) {
+        match self {
+            Self::Flow(view) => view.update(cx, |flow, cx| flow.mark_closed(cx)),
+            Self::LocalChangesOverwritten(view) => mark_closed(view, cx),
+            Self::CommitConflictsWarning(view) => mark_closed(view, cx),
+        }
+    }
+}

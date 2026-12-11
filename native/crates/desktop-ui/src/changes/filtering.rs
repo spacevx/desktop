@@ -5,6 +5,8 @@ use desktop_state::{
 };
 use gpui_kit::{App, Entity};
 
+use crate::multi_commit_operation::{CommitCheck, confirm_conflicted_commit};
+
 fn path_match(query: &str, path: &str) -> Option<PathMatch> {
     fuzzy_match(query, path).map(|found| PathMatch {
         score: found.score,
@@ -48,6 +50,12 @@ pub(super) fn request_commit(repository: &Entity<RepositoryState>, cx: &mut App)
 }
 
 pub(crate) fn commit_included_files(repository: &Entity<RepositoryState>, cx: &mut App) {
+    if confirm_conflicted_commit(repository, cx) == CommitCheck::Proceed {
+        commit_now(repository, cx);
+    }
+}
+
+pub(crate) fn commit_now(repository: &Entity<RepositoryState>, cx: &mut App) {
     repository.update(cx, |repository, cx| {
         if let Some(context) = CommitForm::of(repository).context() {
             repository.commit(context, cx);

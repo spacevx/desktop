@@ -26,6 +26,7 @@ mod init;
 mod interpret_trailers;
 mod log;
 mod merge;
+mod merge_tree;
 mod patch_formatter;
 mod paths;
 mod progress;
@@ -123,7 +124,11 @@ pub use interpret_trailers::{
     parse_single_unfolded_trailer, parse_trailers,
 };
 pub use log::{LogOptions, get_authors, get_commit, get_commits};
-pub use merge::{get_merge_base, is_merge_head_set, is_squash_msg_set};
+pub use merge::{
+    MergeMethod, MergeResult, abort_merge, get_merge_base, is_merge_head_set, is_squash_msg_set,
+    merge,
+};
+pub use merge_tree::{MergeTreeResult, determine_mergeability};
 pub use patch_formatter::{format_patch, format_patch_to_discard_changes};
 pub use progress::{
     CHECKOUT_STEPS, CLONE_STEPS, FETCH_STEPS, GitProgressEvent, GitProgressInfo, GitProgressParser,
