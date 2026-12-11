@@ -1,10 +1,13 @@
 use desktop_models::{
-    AppFileStatus, AppFileStatusDetail, DiffSelection, InitialSelection, WorkingDirectoryFileChange,
+    AppFileStatus, AppFileStatusDetail, CommittedFileChange, DiffSelection, InitialSelection,
+    WorkingDirectoryFileChange,
 };
 use futures_lite::future::block_on;
 
 use crate::{
-    syntax_highlighting::{HighlightContents, load_highlight_contents},
+    syntax_highlighting::{
+        HighlightContents, load_committed_highlight_contents, load_highlight_contents,
+    },
     test_support::TestRepository,
 };
 
@@ -68,4 +71,42 @@ fn loads_nothing_from_an_unborn_repository() {
     let test = TestRepository::empty();
     let contents = load(&test, &change("a.rs", AppFileStatusDetail::Modified));
     assert_eq!(contents, HighlightContents::default());
+}
+
+fn committed_change(path: &str, detail: AppFileStatusDetail) -> CommittedFileChange {
+    CommittedFileChange {
+        path: path.to_owned(),
+        status: AppFileStatus::new(detail),
+        commitish: "HEAD".to_owned(),
+        parent_commitish: "HEAD^".to_owned(),
+    }
+}
+
+fn load_committed(test: &TestRepository, file: &CommittedFileChange) -> HighlightContents {
+    block_on(load_committed_highlight_contents(
+        &test.git,
+        &test.repository,
+        file,
+    ))
+}
+
+#[test]
+fn reads_both_versions_of_a_committed_file_from_the_commit_and_its_parent() {
+    let test = committed();
+    test.write("src/main.rs", "fn main() { run(); }\n");
+    test.write("src/lib.rs", "pub mod app;\n");
+    test.commit_all("Second commit");
+    test.write("src/main.rs", "fn main() { work(); }\n");
+    let modified = load_committed(
+        &test,
+        &committed_change("src/main.rs", AppFileStatusDetail::Modified),
+    );
+    assert_eq!(modified.old.as_deref(), Some("fn main() {}\n"));
+    assert_eq!(modified.new.as_deref(), Some("fn main() { run(); }\n"));
+    let added = load_committed(
+        &test,
+        &committed_change("src/lib.rs", AppFileStatusDetail::New),
+    );
+    assert_eq!(added.old, None);
+    assert_eq!(added.new.as_deref(), Some("pub mod app;\n"));
 }

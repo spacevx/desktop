@@ -8,7 +8,7 @@ use desktop_kit::{
 use desktop_models::{
     CommittedFileChange, Diff, DiffSelection, InitialSelection, WorkingDirectoryFileChange,
 };
-use desktop_state::{DiffBody, LargeDiffs, RepositoryState};
+use desktop_state::{DiffBody, DiffSyntax, LargeDiffs, RepositoryState};
 use gpui_kit::{
     AnyElement, AnyView, AppContext, Context, Entity, InteractiveElement, IntoElement,
     ListAlignment, ListState, ParentElement, Pixels, Render, Role, StatefulInteractiveElement,
@@ -19,7 +19,7 @@ use super::{
     body_view_of,
     loading::{self, LoadingState},
     panels,
-    read_only::{ReadOnlyRows, RowPosition, read_only_row},
+    read_only::{ReadOnlyRows, RowPosition, load_committed_syntax, read_only_row},
     warning::{self, WarningModel},
 };
 
@@ -29,6 +29,7 @@ struct StashedDiff {
     body: DiffBody,
     warnings: Vec<WarningModel>,
     view: Option<AnyView>,
+    syntax: Option<DiffSyntax>,
 }
 
 fn read_only_file(file: &CommittedFileChange) -> WorkingDirectoryFileChange {
@@ -56,6 +57,7 @@ pub(crate) struct StashDiffView {
     large_diffs: LargeDiffs,
     list: ListState,
     prepare_task: Option<Task<()>>,
+    syntax_task: Option<Task<()>>,
     _subscription: Subscription,
 }
 
@@ -69,6 +71,7 @@ impl StashDiffView {
             large_diffs: LargeDiffs::default(),
             list: ListState::new(0, ListAlignment::Top, metrics::LIST_OVERDRAW),
             prepare_task: None,
+            syntax_task: None,
         };
         this.synchronize(cx);
         this
@@ -114,6 +117,7 @@ impl StashDiffView {
                 let prepared = StashedDiff {
                     warnings: WarningModel::all_of(&body),
                     view: body_view_of(&body, cx),
+                    syntax: None,
                     file,
                     diff,
                     body,
@@ -130,11 +134,43 @@ impl StashDiffView {
                 this.list
                     .reset_with_uniform_height(count, metrics::ROW_LINE_HEIGHT);
                 this.shown = Some(prepared);
+                this.start_syntax(cx);
                 this.prepare_task = None;
                 cx.notify();
             })
             .ok();
         }));
+    }
+
+    fn start_syntax(&mut self, cx: &mut Context<'_, Self>) {
+        self.syntax_task = None;
+        let Some(shown) = &self.shown else {
+            return;
+        };
+        if !matches!(shown.body, DiffBody::Text(_)) {
+            return;
+        }
+        let file = shown.file.clone();
+        let diff = Arc::clone(&shown.diff);
+        self.syntax_task = Some(load_committed_syntax(
+            &self.repository,
+            file,
+            diff,
+            Self::apply_syntax,
+            cx,
+        ));
+    }
+
+    fn apply_syntax(&mut self, diff: &Arc<Diff>, syntax: DiffSyntax) -> bool {
+        let Some(shown) = self
+            .shown
+            .as_mut()
+            .filter(|shown| Arc::ptr_eq(&shown.diff, diff))
+        else {
+            return false;
+        };
+        shown.syntax = Some(syntax);
+        true
     }
 
     fn show_large_diff(&mut self, cx: &mut Context<'_, Self>) {
@@ -172,7 +208,7 @@ impl StashDiffView {
         let rows = ReadOnlyRows {
             tokens: Theme::tokens(cx),
             digits: text.line_number_digits,
-            syntax: None,
+            syntax: shown.syntax.as_ref(),
         };
         read_only_row(&rows, row, index, position)
     }

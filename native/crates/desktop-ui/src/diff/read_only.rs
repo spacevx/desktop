@@ -1,9 +1,9 @@
-use std::rc::Rc;
+use std::{rc::Rc, sync::Arc};
 
 use desktop_kit::tokens::Tokens;
-use desktop_models::{DiffSelection, InitialSelection};
-use desktop_state::{DiffRow, DiffSyntax};
-use gpui_kit::AnyElement;
+use desktop_models::{CommittedFileChange, Diff, DiffSelection, InitialSelection};
+use desktop_state::{DiffRow, DiffSyntax, RepositoryState};
+use gpui_kit::{AnyElement, Context, Entity, Task};
 
 pub(crate) use super::row_events::RowPosition;
 use super::{
@@ -39,4 +39,25 @@ pub(crate) fn read_only_row(
         syntax: rows.syntax,
     };
     unified_row(&ctx, row)
+}
+
+pub(crate) fn load_committed_syntax<V: 'static>(
+    repository: &Entity<RepositoryState>,
+    file: CommittedFileChange,
+    diff: Arc<Diff>,
+    apply: fn(&mut V, &Arc<Diff>, DiffSyntax) -> bool,
+    cx: &mut Context<'_, V>,
+) -> Task<()> {
+    let work = repository.read(cx).load_committed_syntax(file, &diff, cx);
+    cx.spawn(async move |this, cx| {
+        let Some(syntax) = work.await else {
+            return;
+        };
+        this.update(cx, |this, cx| {
+            if apply(this, &diff, syntax) {
+                cx.notify();
+            }
+        })
+        .ok();
+    })
 }

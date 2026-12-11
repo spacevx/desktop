@@ -1,13 +1,14 @@
 use std::sync::Arc;
 
-use desktop_models::{Diff, WorkingDirectoryFileChange};
-use gpui_kit::{AppContext, Context};
+use desktop_models::{CommittedFileChange, Diff, WorkingDirectoryFileChange};
+use gpui_kit::{App, AppContext, Context, Task};
 
 use super::RepositoryState;
 use crate::{
     DiffSyntax,
     syntax_highlighting::{
-        HighlightContents, LineFilters, highlight_version, line_filters, load_highlight_contents,
+        HighlightContents, LineFilters, highlight_version, line_filters,
+        load_committed_highlight_contents, load_highlight_contents,
     },
 };
 
@@ -24,6 +25,26 @@ impl HighlightJob {
 }
 
 impl RepositoryState {
+    pub fn load_committed_syntax(
+        &self,
+        file: CommittedFileChange,
+        diff: &Diff,
+        cx: &App,
+    ) -> Task<Option<DiffSyntax>> {
+        let Some(filters) = diff.as_text().map(line_filters) else {
+            return Task::ready(None);
+        };
+        let git = self.services.git.clone();
+        let repository = self.repository.clone();
+        cx.background_spawn(async move {
+            let contents = load_committed_highlight_contents(&git, &repository, &file).await;
+            let old_path = file.status.old_path().unwrap_or(&file.path);
+            let old = highlight_version(old_path, contents.old.as_deref(), &filters.old);
+            let new = highlight_version(&file.path, contents.new.as_deref(), &filters.new);
+            Some(DiffSyntax::new(old, new))
+        })
+    }
+
     pub(super) fn load_syntax(&mut self, cx: &mut Context<'_, Self>) {
         if self.changes.syntax().is_some() {
             return;

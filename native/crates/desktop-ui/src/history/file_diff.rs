@@ -6,7 +6,7 @@ use desktop_kit::{
     tokens::diff as metrics,
 };
 use desktop_models::{CommittedFileChange, Diff};
-use desktop_state::{DiffBody, DiffLayout, LargeDiffs, RepositoryState};
+use desktop_state::{DiffBody, DiffLayout, DiffSyntax, LargeDiffs, RepositoryState};
 use gpui_kit::{
     AnyElement, AnyView, AppContext, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
     KeyDownEvent, ListAlignment, ListOffset, ListState, ParentElement, Render, Role, SharedString,
@@ -19,7 +19,7 @@ use crate::diff::{
     header::{DiffHeader, HeaderModel},
     loading::{self, LoadingState},
     panels,
-    read_only::{ReadOnlyRows, RowPosition, read_only_row},
+    read_only::{ReadOnlyRows, RowPosition, load_committed_syntax, read_only_row},
     text_diff::{ScrollMotion, focus_outline, page_distance, row_count},
     warning::{self, WarningModel},
 };
@@ -30,6 +30,7 @@ struct ShownDiff {
     body: DiffBody,
     warnings: Vec<WarningModel>,
     view: Option<AnyView>,
+    syntax: Option<DiffSyntax>,
 }
 
 struct PreparedDiff {
@@ -49,6 +50,7 @@ pub(super) struct CommittedFileDiff {
     list: ListState,
     focus: FocusHandle,
     prepare_task: Option<Task<()>>,
+    syntax_task: Option<Task<()>>,
     _subscription: Subscription,
 }
 
@@ -66,6 +68,7 @@ impl CommittedFileDiff {
             list: ListState::new(0, ListAlignment::Top, metrics::LIST_OVERDRAW),
             focus: cx.focus_handle().tab_stop(true),
             prepare_task: None,
+            syntax_task: None,
         };
         this.synchronize(cx);
         this
@@ -141,14 +144,47 @@ impl CommittedFileDiff {
         self.shown = Some(ShownDiff {
             warnings: WarningModel::all_of(&body),
             view: body_view_of(&body, cx),
+            syntax: None,
             file,
             diff,
             body,
         });
+        self.start_syntax(cx);
         self.prepare_task = None;
         self.pending = None;
         self.loading = LoadingState::Idle;
         cx.notify();
+    }
+
+    fn start_syntax(&mut self, cx: &mut Context<'_, Self>) {
+        self.syntax_task = None;
+        let Some(shown) = &self.shown else {
+            return;
+        };
+        if !matches!(shown.body, DiffBody::Text(_)) {
+            return;
+        }
+        let file = shown.file.clone();
+        let diff = Arc::clone(&shown.diff);
+        self.syntax_task = Some(load_committed_syntax(
+            &self.repository,
+            file,
+            diff,
+            Self::apply_syntax,
+            cx,
+        ));
+    }
+
+    fn apply_syntax(&mut self, diff: &Arc<Diff>, syntax: DiffSyntax) -> bool {
+        let Some(shown) = self
+            .shown
+            .as_mut()
+            .filter(|shown| Arc::ptr_eq(&shown.diff, diff))
+        else {
+            return false;
+        };
+        shown.syntax = Some(syntax);
+        true
     }
 
     fn show_large_diff(&mut self, cx: &mut Context<'_, Self>) {
@@ -218,7 +254,7 @@ impl CommittedFileDiff {
         let rows = ReadOnlyRows {
             tokens: Theme::tokens(cx),
             digits: text.line_number_digits,
-            syntax: None,
+            syntax: self.shown.as_ref().and_then(|shown| shown.syntax.as_ref()),
         };
         read_only_row(&rows, row, index, position)
     }

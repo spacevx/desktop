@@ -12,7 +12,9 @@ use desktop_models::{DiffLineType, TextDiff};
 
 use crate::{DiffRow, DiffRowKind};
 
-pub(crate) use contents::{HighlightContents, load_highlight_contents};
+pub(crate) use contents::{
+    HighlightContents, load_committed_highlight_contents, load_highlight_contents,
+};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SyntaxSpan {
