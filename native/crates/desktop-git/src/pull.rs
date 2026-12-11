@@ -79,7 +79,7 @@ pub async fn pull(
     options: PullOptions,
 ) -> Result<(), GitError> {
     if remote.name.as_str().starts_with(OPTION_PREFIX) {
-        return Err(GitError::Environment(OPTION_LIKE_REMOTE_NAME.to_owned()));
+        return Err(GitError::Refused(OPTION_LIKE_REMOTE_NAME.to_owned()));
     }
     let mut command = GitCommand::new("pull", &repository.path)
         .envs(env_for_remote_operation(git, &remote.url).await);

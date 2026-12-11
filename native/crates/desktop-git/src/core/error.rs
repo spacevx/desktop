@@ -60,6 +60,8 @@ pub enum GitError {
     UnexpectedOutput { name: &'static str, detail: String },
     #[error("could not prepare the Git environment: {0}")]
     Environment(String),
+    #[error("{0}")]
+    Refused(String),
     #[error(transparent)]
     Model(#[from] ModelError),
 }

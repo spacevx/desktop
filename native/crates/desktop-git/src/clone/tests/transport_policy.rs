@@ -71,7 +71,7 @@ fn rejects_unsupported_urls_before_creating_the_destination() {
 
         let expected =
             format!("The \"{protocol}\" transport is not supported for cloning in GitHub Desktop.");
-        assert!(matches!(error, GitError::Environment(message) if message == expected));
+        assert!(matches!(error, GitError::Refused(message) if message == expected));
         assert!(!destination.exists());
     }
 }

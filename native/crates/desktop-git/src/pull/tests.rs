@@ -205,7 +205,7 @@ fn rejects_pulling_from_an_option_looking_remote_before_reporting_progress() {
 
         assert!(matches!(
             error,
-            GitError::Environment(message) if message == OPTION_LIKE_REMOTE_MESSAGE
+            GitError::Refused(message) if message == OPTION_LIKE_REMOTE_MESSAGE
         ));
         assert_eq!(repository.tip(), before);
         assert!(events.lock().unwrap().is_empty());

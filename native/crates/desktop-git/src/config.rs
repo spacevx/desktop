@@ -153,7 +153,7 @@ pub async fn get_global_config_path(git: &Git) -> Result<PathBuf, GitError> {
 
 pub async fn add_safe_directory(git: &Git, path: &Path) -> Result<(), GitError> {
     if !path.is_absolute() {
-        return Err(GitError::Environment(
+        return Err(GitError::Refused(
             "A directory exception requires an absolute path.".to_owned(),
         ));
     }
@@ -163,7 +163,7 @@ pub async fn add_safe_directory(git: &Git, path: &Path) -> Result<(), GitError> 
     })?;
     let mut directory = with_forward_slashes(&canonical);
     if directory.ends_with("/*") {
-        return Err(GitError::Environment(
+        return Err(GitError::Refused(
             "A directory exception must refer to a single directory.".to_owned(),
         ));
     }

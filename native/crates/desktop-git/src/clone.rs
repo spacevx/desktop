@@ -35,12 +35,12 @@ fn unsupported_protocol(url: &str) -> Option<&'static str> {
 
 fn validate(request: &CloneRequest<'_>) -> Result<(), GitError> {
     if let Some(protocol) = unsupported_protocol(request.url) {
-        return Err(GitError::Environment(format!(
+        return Err(GitError::Refused(format!(
             "The \"{protocol}\" transport is not supported for cloning in {APPLICATION_NAME}."
         )));
     }
     if is_clone_path_sensitive(request.path) {
-        return Err(GitError::Environment(format!(
+        return Err(GitError::Refused(format!(
             "The clone destination \"{}\" targets a sensitive system location. Cloning into this directory is not allowed.",
             request.path.display()
         )));
