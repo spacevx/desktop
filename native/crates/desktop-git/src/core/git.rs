@@ -71,8 +71,9 @@ impl Git {
     }
 
     pub async fn run(&self, mut command: GitCommand) -> Result<GitOutput, GitError> {
-        let session = self.begin_session(&command)?;
-        let environment = self.environment(&command, session.as_deref());
+        let mut environment = self.command_environment(&command);
+        let session = self.begin_session(&command, &environment)?;
+        self.complete_environment(&mut environment, session.as_deref());
         let binary = self.installation.binary();
         let request = ProcessRequest {
             binary: &binary,
@@ -89,33 +90,35 @@ impl Git {
                 source,
             })
             .and_then(|output| evaluate(&command, output));
-        if let Some(session) = session {
-            session.finish(outcome_of(&result)).await;
-        }
+        let Some(session) = session else {
+            return result;
+        };
+        let outcome = outcome_of(&result);
+        let result = result.map_err(|error| redescribe(error, session.as_ref()));
+        session.finish(outcome).await;
         result
     }
 
     fn begin_session(
         &self,
         command: &GitCommand,
+        environment: &EnvironmentMap,
     ) -> Result<Option<Box<dyn ExecutionSession>>, GitError> {
         self.execution_environment
             .as_ref()
-            .map(|environment| {
-                environment.begin(&ExecutionRequest {
+            .map(|execution_environment| {
+                execution_environment.begin(&ExecutionRequest {
                     name: command.name,
                     path: &command.path,
                     is_background_task: command.is_background_task,
+                    environment,
+                    fallback_account: command.fallback_account.as_ref(),
                 })
             })
             .transpose()
     }
 
-    fn environment(
-        &self,
-        command: &GitCommand,
-        session: Option<&dyn ExecutionSession>,
-    ) -> EnvironmentMap {
+    fn command_environment(&self, command: &GitCommand) -> EnvironmentMap {
         let mut environment = EnvironmentMap::from_process();
         environment.set(TERMINAL_VARIABLE, DUMB_TERMINAL);
         for (key, value) in self.variables.iter() {
@@ -127,14 +130,22 @@ impl Git {
                 None => environment.remove(key),
             }
         }
+        environment
+    }
+
+    fn complete_environment(
+        &self,
+        environment: &mut EnvironmentMap,
+        session: Option<&dyn ExecutionSession>,
+    ) {
         for (key, value) in session.map_or_default(ExecutionSession::variables) {
             environment.set(key, value);
         }
-        environment.set(SEARCH_PATH_VARIABLE, self.search_path(&environment));
+        let search_path = self.search_path(environment);
+        environment.set(SEARCH_PATH_VARIABLE, search_path);
         if !environment.contains(EXEC_PATH_VARIABLE) {
             environment.set(EXEC_PATH_VARIABLE, self.installation.exec_path());
         }
-        environment
     }
 
     fn search_path(&self, environment: &EnvironmentMap) -> OsString {
@@ -149,6 +160,17 @@ impl Git {
         path.push(inherited);
         path
     }
+}
+
+fn redescribe(mut error: GitError, session: &dyn ExecutionSession) -> GitError {
+    if let GitError::Command(failure) = &mut error
+        && let Some(description) = session.failure_description(failure)
+    {
+        failure.output.error_description = Some(description.clone());
+        failure.message = description;
+        failure.is_raw_message = false;
+    }
+    error
 }
 
 fn outcome_of(result: &Result<GitOutput, GitError>) -> ExecutionOutcome {

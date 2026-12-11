@@ -21,6 +21,7 @@ dunce = "1"
 
 anyhow = "1"
 async-fs = "2"
+async-io = "2.6"
 async-net = "2"
 async-process = "2.6"
 flate2 = "1"
@@ -40,6 +41,8 @@ tar = "0.4"
 tempfile = "3"
 thiserror = "2"
 ureq = "3"
+url = "2.5"
+uuid = { version = "1.29", default-features = false, features = ["std", "v4"] }
 
 [workspace.lints.rust]
 unsafe_code = "deny"

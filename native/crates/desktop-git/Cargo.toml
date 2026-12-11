@@ -8,6 +8,8 @@ publish.workspace = true
 
 [dependencies]
 async-fs.workspace = true
+async-io.workspace = true
+async-net.workspace = true
 async-process.workspace = true
 desktop-models.workspace = true
 dunce.workspace = true
@@ -15,6 +17,8 @@ futures-lite.workspace = true
 log.workspace = true
 regex.workspace = true
 thiserror.workspace = true
+url.workspace = true
+uuid.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true

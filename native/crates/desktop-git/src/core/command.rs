@@ -3,6 +3,8 @@ use std::{
     path::{Path, PathBuf},
 };
 
+use desktop_models::AccountIdentity;
+
 use super::error_kind::GitErrorKind;
 
 const SUCCESS: i32 = 0;
@@ -18,6 +20,7 @@ pub struct GitCommand {
     pub(crate) success_exit_codes: Vec<i32>,
     pub(crate) expected_errors: Vec<GitErrorKind>,
     pub(crate) is_background_task: bool,
+    pub(crate) fallback_account: Option<AccountIdentity>,
     pub(crate) on_stderr_line: Option<LineListener>,
 }
 
@@ -32,6 +35,7 @@ impl GitCommand {
             success_exit_codes: vec![SUCCESS],
             expected_errors: Vec::new(),
             is_background_task: false,
+            fallback_account: None,
             on_stderr_line: None,
         }
     }
@@ -98,6 +102,12 @@ impl GitCommand {
     #[must_use]
     pub const fn background(mut self) -> Self {
         self.is_background_task = true;
+        self
+    }
+
+    #[must_use]
+    pub fn fallback_account(mut self, account: AccountIdentity) -> Self {
+        self.fallback_account = Some(account);
         self
     }
 

@@ -41,6 +41,7 @@ mod stage;
 mod status;
 mod status_parser;
 mod submodule;
+mod trampoline;
 mod transfer_progress;
 mod update_index;
 mod update_ref;
@@ -143,6 +144,32 @@ pub use status_parser::{
 pub use submodule::{
     FileProtocol, ProgressStepListener, SubmoduleProgress, SubmoduleUpdate,
     update_submodules_after_operation,
+};
+pub use trampoline::{
+    accounts::{
+        AccountStore, CredentialLease, GitAccount, LeaseError, LeasedAccount, is_same_account,
+    },
+    askpass::{AskpassPrompt, SshHostPrompt},
+    askpass_handler::AskpassHandler,
+    command::{TrampolineCommand, TrampolineCommandHandler, TrampolineCommandIdentifier},
+    credential::Credential,
+    credential_helper::{
+        CredentialHelperHandler, CredentialHelperStores, CredentialOutcome,
+        CredentialOutcomeListener,
+    },
+    credential_store::CredentialStore,
+    endpoint::url_without_credentials,
+    environment::{
+        CREDENTIAL_HELPER_ARGUMENT, SshClient, TrampolineEnvironment, TrampolineEnvironmentOptions,
+        git_user_agent, is_windows_open_ssh_available,
+    },
+    error::{TrampolineError, TrampolineRequestError},
+    external::ExternalCredentialHelper,
+    parser::{TrampolineCommandParser, TrampolineLimits},
+    prompter::{HostTrust, Prompter, SecretResponse, SecretRetention},
+    server::TrampolineServer,
+    ssh_secrets::{SshSecretKey, SshSecretStore},
+    tokens::{RevokedToken, TokenContext, TrampolineToken, TrampolineTokens},
 };
 pub use update_index::stage_files;
 pub use update_ref::{RefUpdate, delete_ref, update_ref};

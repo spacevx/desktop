@@ -1214,6 +1214,8 @@ name = "desktop-git"
 version = "0.1.0"
 dependencies = [
  "async-fs",
+ "async-io",
+ "async-net",
  "async-process",
  "desktop-models",
  "dunce",
@@ -1222,6 +1224,8 @@ dependencies = [
  "regex",
  "tempfile",
  "thiserror 2.0.21",
+ "url",
+ "uuid",
 ]
 
 [[package]]
@@ -1265,6 +1269,14 @@ dependencies = [
 [[package]]
 name = "desktop-trampoline"
 version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "async-io",
+ "desktop-git",
+ "desktop-models",
+ "futures-lite",
+ "tempfile",
+]
 
 [[package]]
 name = "desktop-ui"
