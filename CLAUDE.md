@@ -252,8 +252,12 @@ cargo deny check
   `sync`, `app-menu`, the foldouts), dialogs (`add`, `create`, `clone`,
   `remove`, `error`, `cloning`), the changes list (`changes-*`, `filter-*`),
   the diff (`diff-*`, `diff-options-*`, `highlight-*`, `image-*`), the
-  history (`history-*`), discarding and stashing (`discard-*`, `stash-*`)
-  and the push/pull states (`clean-*`). `cargo run` opens the real app on
+  history (`history-*`), discarding and stashing (`discard-*`, `stash-*`),
+  the push/pull states (`clean-*`), branches and tags (`branches-*`),
+  commit operations (`commits-*`), worktrees (`worktrees-*`), hooks
+  (`hooks-*`), merging (`merge-*`), rebasing (`rebase-*`), cherry-picking
+  (`cherry_pick-*`), squashing and reordering (`squash-*`) and branch
+  comparison (`compare-*`). `cargo run` opens the real app on
   `%APPDATA%\GitHub Desktop Native`.
 - Colours and dimensions come from Desktop's SCSS. `cargo xtask gen-tokens`
   compiles `app/styles/_variables.scss` and `app/styles/themes/_dark.scss`
