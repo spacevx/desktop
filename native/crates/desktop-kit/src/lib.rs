@@ -52,4 +52,4 @@ pub use tab_bar::{TabBar, TabBarKind};
 pub use text_area::TextArea;
 pub use text_box::TextBox;
 pub use theme::{Appearance, Theme};
-pub use tooltip::{TooltipDirection, TooltipExt};
+pub use tooltip::{TooltipDirection, TooltipExt, hide_tooltip};

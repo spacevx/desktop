@@ -1,6 +1,6 @@
 use gpui_kit::{
-    App, Div, ElementId, InteractiveElement, IntoElement, ParentElement, RenderOnce, SharedString,
-    Styled, Window,
+    App, Div, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels, RenderOnce,
+    SharedString, Styled, Window,
     base::{self, CheckboxState},
     div,
     prelude::FluentBuilder,
@@ -50,6 +50,8 @@ impl CheckboxValue {
 pub struct Checkbox {
     id: ElementId,
     label: SharedString,
+    is_label_visible: bool,
+    label_gap: Option<Pixels>,
     value: CheckboxValue,
     availability: Availability,
     on_change: Option<ChangeHandler>,
@@ -60,10 +62,24 @@ impl Checkbox {
         Self {
             id: id.into(),
             label: label.into(),
+            is_label_visible: true,
+            label_gap: None,
             value: CheckboxValue::default(),
             availability: Availability::default(),
             on_change: None,
         }
+    }
+
+    #[must_use]
+    pub const fn without_visible_label(mut self) -> Self {
+        self.is_label_visible = false;
+        self
+    }
+
+    #[must_use]
+    pub const fn label_gap(mut self, gap: Pixels) -> Self {
+        self.label_gap = Some(gap);
+        self
     }
 
     #[must_use]
@@ -136,7 +152,9 @@ impl RenderOnce for Checkbox {
             .flex()
             .flex_row()
             .items_center()
-            .gap(tokens.spacing_half)
+            .when(self.is_label_visible, |checkbox| {
+                checkbox.gap(self.label_gap.unwrap_or(tokens.spacing_half))
+            })
             .rounded(form::CHECKBOX_RADIUS)
             .focus_visible(|style| {
                 style.focus_ring(
@@ -157,6 +175,6 @@ impl RenderOnce for Checkbox {
                 tokens,
                 Theme::controls(cx),
             ))
-            .child(self.label)
+            .when(self.is_label_visible, |checkbox| checkbox.child(self.label))
     }
 }

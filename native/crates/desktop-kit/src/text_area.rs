@@ -1,5 +1,6 @@
 use gpui_kit::{
-    App, ElementId, Entity, IntoElement, ParentElement, RenderOnce, SharedString, Styled, Window,
+    AnyElement, App, ElementId, Entity, IntoElement, ParentElement, Pixels, RenderOnce,
+    SharedString, Styled, Window,
     base::input::{Textarea, TextareaState},
     div,
 };
@@ -16,6 +17,8 @@ pub struct TextArea {
     state: Entity<TextareaState>,
     label: Option<SharedString>,
     accessibility_label: Option<SharedString>,
+    height: Option<Pixels>,
+    footer: Option<AnyElement>,
 }
 
 impl TextArea {
@@ -25,7 +28,21 @@ impl TextArea {
             state: state.clone(),
             label: None,
             accessibility_label: None,
+            height: None,
+            footer: None,
         }
+    }
+
+    #[must_use]
+    pub const fn height(mut self, height: Pixels) -> Self {
+        self.height = Some(height);
+        self
+    }
+
+    #[must_use]
+    pub fn footer(mut self, footer: impl IntoElement) -> Self {
+        self.footer = Some(footer.into_any_element());
+        self
     }
 
     #[must_use]
@@ -53,6 +70,7 @@ impl RenderOnce for TextArea {
             .accessibility_label
             .or_else(|| self.label.clone())
             .unwrap_or_else(|| presentation.placeholder().clone());
+        let frame = text_field_frame(self.id, name, focus, tokens);
 
         div()
             .flex()
@@ -60,10 +78,23 @@ impl RenderOnce for TextArea {
             .flex_1()
             .min_w_0()
             .children(field_label(self.label, tokens))
-            .child(
-                text_field_frame(self.id, name, focus, tokens)
+            .child(match (self.height, self.footer) {
+                (None, None) => frame
                     .min_h(form::TEXT_AREA_MINIMUM_HEIGHT)
                     .child(Textarea::new(&self.state)),
-            )
+                (height, footer) => frame
+                    .flex_col()
+                    .px_0()
+                    .overflow_hidden()
+                    .child(
+                        div()
+                            .flex()
+                            .flex_none()
+                            .px(tokens.spacing_half)
+                            .h(height.unwrap_or(form::TEXT_AREA_MINIMUM_HEIGHT))
+                            .child(Textarea::new(&self.state)),
+                    )
+                    .children(footer),
+            })
     }
 }

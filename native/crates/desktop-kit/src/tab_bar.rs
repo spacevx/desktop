@@ -1,8 +1,9 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    AnyElement, App, Axis, BoxShadow, ElementId, InteractiveElement, IntoElement, ParentElement,
-    RenderOnce, SharedString, Styled, Window, base, div, point, prelude::FluentBuilder, px,
+    AnyElement, App, Axis, BoxShadow, ElementId, FontWeight, InteractiveElement, IntoElement,
+    ParentElement, RenderOnce, SharedString, Styled, Window, base, div, point,
+    prelude::FluentBuilder, px, relative,
 };
 
 use crate::{
@@ -21,12 +22,26 @@ pub enum TabBarKind {
     Vertical,
 }
 
+struct TabEntry {
+    label: SharedString,
+    counter: Option<SharedString>,
+}
+
+impl TabEntry {
+    fn accessibility_label(&self) -> SharedString {
+        match &self.counter {
+            Some(counter) => SharedString::from(format!("{} {counter}", self.label)),
+            None => self.label.clone(),
+        }
+    }
+}
+
 #[derive(IntoElement)]
 pub struct TabBar {
     id: ElementId,
     kind: TabBarKind,
     selected_index: usize,
-    tabs: Vec<SharedString>,
+    tabs: Vec<TabEntry>,
     on_tab_clicked: Option<TabClickHandler>,
 }
 
@@ -55,7 +70,23 @@ impl TabBar {
 
     #[must_use]
     pub fn tab(mut self, label: impl Into<SharedString>) -> Self {
-        self.tabs.push(label.into());
+        self.tabs.push(TabEntry {
+            label: label.into(),
+            counter: None,
+        });
+        self
+    }
+
+    #[must_use]
+    pub fn tab_with_counter(
+        mut self,
+        label: impl Into<SharedString>,
+        counter: impl Into<SharedString>,
+    ) -> Self {
+        self.tabs.push(TabEntry {
+            label: label.into(),
+            counter: Some(counter.into()),
+        });
         self
     }
 
@@ -141,6 +172,21 @@ fn vertical_item(tab: base::Tab, slot: Slot, tokens: &'static Tokens) -> base::T
         })
 }
 
+fn counter_badge(counter: SharedString, tokens: &Tokens) -> impl IntoElement {
+    div()
+        .flex_none()
+        .ml(layout::TAB_COUNTER_MARGIN)
+        .px(layout::TAB_COUNTER_PADDING_X)
+        .py(layout::TAB_COUNTER_PADDING_Y)
+        .rounded(layout::TAB_COUNTER_RADIUS)
+        .bg(tokens.tab_bar_count_background_color)
+        .text_color(tokens.tab_bar_count_color)
+        .text_size(tokens.font_size_xs)
+        .font_weight(FontWeight(f32::from(tokens.font_weight_semibold)))
+        .line_height(relative(1.0))
+        .child(counter)
+}
+
 fn separator(tokens: &Tokens) -> AnyElement {
     div()
         .flex_none()
@@ -155,7 +201,7 @@ impl RenderOnce for TabBar {
         let kind = self.kind;
         let count = self.tabs.len();
         let mut children = Vec::with_capacity(count * 2);
-        for (index, label) in self.tabs.into_iter().enumerate() {
+        for (index, entry) in self.tabs.into_iter().enumerate() {
             let slot = Slot {
                 index,
                 count,
@@ -164,7 +210,7 @@ impl RenderOnce for TabBar {
             let tab = base::Tab::new(("tab-bar-item", index))
                 .selected(slot.is_selected)
                 .set_position(index + 1, count)
-                .accessibility_label(label.clone())
+                .accessibility_label(entry.accessibility_label())
                 .flex()
                 .items_center()
                 .bg(tokens.background_color)
@@ -172,7 +218,10 @@ impl RenderOnce for TabBar {
                 .when_some(self.on_tab_clicked.clone(), |tab, handler| {
                     tab.on_click(move |_event, window, cx| handler(index, window, cx))
                 })
-                .child(label);
+                .child(entry.label)
+                .when_some(entry.counter, |tab, counter| {
+                    tab.child(counter_badge(counter, tokens))
+                });
             let tab = match kind {
                 TabBarKind::Tabs => tabs_item(tab, slot, tokens),
                 TabBarKind::Switch => pill_item(tab, tokens).flex_1().justify_center(),

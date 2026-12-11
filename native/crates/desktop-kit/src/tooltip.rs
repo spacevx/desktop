@@ -72,6 +72,12 @@ fn overlay(window: &Window, cx: &App) -> Option<Entity<TooltipOverlay>> {
     Some(layer.read(cx).overlay.clone())
 }
 
+pub fn hide_tooltip(window: &Window, cx: &mut App) {
+    if let Some(overlay) = overlay(window, cx) {
+        overlay.update(cx, TooltipOverlay::hide);
+    }
+}
+
 struct TooltipView {
     text: SharedString,
     direction: TooltipDirection,

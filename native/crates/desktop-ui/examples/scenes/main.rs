@@ -1,3 +1,4 @@
+mod changes;
 mod fixture;
 
 use std::{env, path::PathBuf};
@@ -71,6 +72,9 @@ fn apply_scene(scene: &str, cx: &mut App) {
                     state.show_popup(Popup::RemoveRepository { repository }, cx);
                 }
             }
+            "changes-selection" => changes::preview_selection(state, cx),
+            "changes-committing" => changes::slow_commits(state, cx),
+            "changes-draft" => changes::restore_draft(state, cx),
             "history" => {
                 if let Some(repository) = state.selected_repository().cloned() {
                     repository.update(cx, |repository, cx| {

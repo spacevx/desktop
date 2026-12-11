@@ -1,0 +1,190 @@
+use desktop_kit::{
+    Avatar, TextArea, TextBox, Theme, hide_tooltip, tokens::Tokens, tokens::changes as layout,
+};
+use desktop_state::{CommitBlocker, CommitForm, CommitMessage, RepositoryEvent, RepositoryState};
+use gpui_kit::{
+    AppContext, Context, Entity, InteractiveElement, IntoElement, MouseButton, ParentElement,
+    Render, Role, SharedString, StatefulInteractiveElement, Styled, Subscription, Window,
+    base::input::{InputEvent, InputState, TextareaState},
+    div,
+    prelude::FluentBuilder,
+};
+
+use super::commit_controls::{action_bar, commit_button, length_hint};
+
+const GROUP_LABEL: &str = "Create commit";
+const SUMMARY_LABEL: &str = "Commit summary";
+const DESCRIPTION_LABEL: &str = "Commit description";
+const DESCRIPTION_PLACEHOLDER: &str = "Description";
+
+pub(super) struct CommitMessageView {
+    repository: Entity<RepositoryState>,
+    summary: Entity<InputState>,
+    description: Entity<TextareaState>,
+    blocker: Option<CommitBlocker>,
+    _subscriptions: [Subscription; 4],
+}
+
+impl CommitMessageView {
+    pub(super) fn new(
+        repository: Entity<RepositoryState>,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) -> Self {
+        let state = repository.read(cx);
+        let form = CommitForm::of(state);
+        let placeholder = form.placeholder().to_owned();
+        let draft = state.commit_message().clone();
+        let summary = cx.new(|cx| {
+            InputState::new(window, cx)
+                .placeholder(placeholder)
+                .default_value(draft.summary)
+        });
+        let description = cx.new(|cx| {
+            TextareaState::new(window, cx)
+                .placeholder(DESCRIPTION_PLACEHOLDER)
+                .default_value(draft.description)
+        });
+        let subscriptions = [
+            cx.subscribe(&summary, |this, _, event, cx| {
+                this.on_input_event(event, cx);
+            }),
+            cx.subscribe(&description, |this, _, event, cx| {
+                this.on_input_event(event, cx);
+            }),
+            cx.subscribe_in(&repository, window, Self::on_repository_event),
+            cx.observe_in(&repository, window, |this, _, window, cx| {
+                this.on_repository_changed(window, cx);
+            }),
+        ];
+        Self {
+            repository,
+            summary,
+            description,
+            blocker: form.blocker(),
+            _subscriptions: subscriptions,
+        }
+    }
+
+    fn on_input_event(&mut self, event: &InputEvent, cx: &mut Context<'_, Self>) {
+        match event {
+            InputEvent::Change => self.store_draft(cx),
+            InputEvent::PressEnter {
+                secondary: true, ..
+            } => self.commit(cx),
+            InputEvent::PressEnter {
+                secondary: false, ..
+            }
+            | InputEvent::Focus
+            | InputEvent::Blur => {}
+        }
+    }
+
+    fn store_draft(&self, cx: &mut Context<'_, Self>) {
+        let draft = CommitMessage {
+            summary: self.summary.read(cx).value().to_string(),
+            description: self.description.read(cx).value().to_string(),
+        };
+        self.repository.update(cx, |repository, cx| {
+            if *repository.commit_message() != draft {
+                repository.set_commit_message(draft, cx);
+            }
+        });
+    }
+
+    fn commit(&self, cx: &mut Context<'_, Self>) {
+        self.store_draft(cx);
+        self.repository.update(cx, |repository, cx| {
+            if let Some(context) = CommitForm::of(repository).context() {
+                repository.commit(context, cx);
+            }
+        });
+    }
+
+    fn on_repository_event(
+        &mut self,
+        _repository: &Entity<RepositoryState>,
+        event: &RepositoryEvent,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        match event {
+            RepositoryEvent::Committed => {
+                self.summary.update(cx, |summary, cx| {
+                    summary.set_value(SharedString::default(), window, cx);
+                });
+                self.description.update(cx, |description, cx| {
+                    description.set_value(SharedString::default(), window, cx);
+                });
+            }
+            RepositoryEvent::Error(_) => {}
+        }
+    }
+
+    fn on_repository_changed(&mut self, window: &mut Window, cx: &mut Context<'_, Self>) {
+        let form = CommitForm::of(self.repository.read(cx));
+        self.summary.update(cx, |summary, cx| {
+            if summary.presentation().placeholder().as_ref() != form.placeholder() {
+                summary.set_placeholder(form.placeholder().to_owned(), window, cx);
+            }
+            summary.set_readonly(form.is_committing(), cx);
+        });
+        self.description.update(cx, |description, cx| {
+            description.set_readonly(form.is_committing(), cx);
+        });
+        if self.blocker != form.blocker() {
+            self.blocker = form.blocker();
+            hide_tooltip(window, cx);
+        }
+        cx.notify();
+    }
+
+    fn summary_row(&self, form: &CommitForm, tokens: &Tokens) -> impl IntoElement + use<> {
+        let summary =
+            TextBox::new("commit-summary", &self.summary).accessibility_label(SUMMARY_LABEL);
+        let is_hinting = form.is_summary_too_long();
+        div()
+            .relative()
+            .flex()
+            .flex_row()
+            .gap(tokens.spacing_half)
+            .mb(tokens.spacing)
+            .child(Avatar::new().size(layout::COMMIT_AVATAR_SIZE))
+            .child(if is_hinting {
+                summary.trailing_inset(layout::SUMMARY_TRAILING_INSET)
+            } else {
+                summary
+            })
+            .when(is_hinting, |row| row.child(length_hint(tokens)))
+    }
+}
+
+impl Render for CommitMessageView {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<'_, Self>) -> impl IntoElement {
+        let tokens = Theme::tokens(cx);
+        let form = CommitForm::of(self.repository.read(cx));
+        let focus_description = cx.listener(|this, _event, window, cx| {
+            this.description
+                .update(cx, |description, cx| description.focus(window, cx));
+        });
+        let commit = cx.listener(|this, _event, _window, cx| this.commit(cx));
+        let description = TextArea::new("commit-description", &self.description)
+            .accessibility_label(DESCRIPTION_LABEL)
+            .height(layout::DESCRIPTION_HEIGHT)
+            .footer(action_bar(&form, tokens).on_mouse_down(MouseButton::Left, focus_description));
+        div()
+            .id("commit-message")
+            .role(Role::Group)
+            .aria_label(GROUP_LABEL)
+            .flex()
+            .flex_col()
+            .flex_none()
+            .p(tokens.spacing)
+            .bg(tokens.box_alt_background_color)
+            .border_t(tokens.base_border.width)
+            .border_color(tokens.box_border_color)
+            .child(self.summary_row(&form, tokens))
+            .child(description)
+            .child(commit_button(&form, commit, tokens))
+    }
+}

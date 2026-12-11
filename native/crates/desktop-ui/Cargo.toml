@@ -11,13 +11,13 @@ desktop-git.workspace = true
 desktop-kit.workspace = true
 desktop-models.workspace = true
 desktop-state.workspace = true
+desktop-win.workspace = true
 gpui-kit.workspace = true
 log.workspace = true
 
 [dev-dependencies]
 anyhow.workspace = true
 desktop-storage.workspace = true
-desktop-win.workspace = true
 futures-lite.workspace = true
 tempfile.workspace = true
 

@@ -1,11 +1,13 @@
 use gpui_kit::{
-    App, BoxShadow, ElementId, Entity, IntoElement, ParentElement, RenderOnce, SharedString,
-    Styled, Window,
+    App, BoxShadow, ElementId, Entity, IntoElement, ParentElement, Pixels, RenderOnce,
+    SharedString, Styled, Window,
     base::{
         InputBase,
         input::{Input, InputState},
     },
-    div, point, px,
+    div, point,
+    prelude::FluentBuilder,
+    px,
 };
 
 use crate::{Theme, style::KitStyled, tokens::Tokens};
@@ -66,6 +68,7 @@ pub struct TextBox {
     state: Entity<InputState>,
     label: Option<SharedString>,
     accessibility_label: Option<SharedString>,
+    trailing_inset: Option<Pixels>,
 }
 
 impl TextBox {
@@ -75,12 +78,19 @@ impl TextBox {
             state: state.clone(),
             label: None,
             accessibility_label: None,
+            trailing_inset: None,
         }
     }
 
     #[must_use]
     pub fn label(mut self, label: impl Into<SharedString>) -> Self {
         self.label = Some(label.into());
+        self
+    }
+
+    #[must_use]
+    pub const fn trailing_inset(mut self, inset: Pixels) -> Self {
+        self.trailing_inset = Some(inset);
         self
     }
 
@@ -114,6 +124,7 @@ impl RenderOnce for TextBox {
                 text_field_frame(self.id, name, focus, tokens)
                     .items_center()
                     .h(tokens.text_field_height)
+                    .when_some(self.trailing_inset, Styled::pr)
                     .child(Input::new(&self.state)),
             )
     }

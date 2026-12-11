@@ -1,8 +1,8 @@
 use desktop_kit::{Resizable, TabBar, Theme, tokens::repository as layout};
-use desktop_state::{AppState, RepositorySection, RepositoryState};
+use desktop_state::{AppState, RepositorySection, RepositoryState, changed_files_counter};
 use gpui_kit::{
-    AppContext, Context, Entity, IntoElement, ParentElement, Pixels, Render, Styled, Subscription,
-    Window, div, px,
+    App, AppContext, Context, Entity, IntoElement, ParentElement, Pixels, Render, Styled,
+    Subscription, Window, div, px,
 };
 
 use crate::{changes::ChangesSidebar, diff::ChangesPane};
@@ -13,6 +13,15 @@ const fn section_label(section: RepositorySection) -> &'static str {
     match section {
         RepositorySection::Changes => "Changes",
         RepositorySection::History => "History",
+    }
+}
+
+fn section_counter(section: RepositorySection, repository: &RepositoryState) -> Option<String> {
+    match section {
+        RepositorySection::Changes => {
+            changed_files_counter(repository.changes().working_directory().files().len())
+        }
+        RepositorySection::History => None,
     }
 }
 
@@ -41,7 +50,7 @@ impl RepositoryView {
         }
     }
 
-    fn tabs(&self, selected: RepositorySection) -> TabBar {
+    fn tabs(&self, selected: RepositorySection, cx: &App) -> TabBar {
         let repository = self.repository.clone();
         let selected_index = SECTIONS
             .iter()
@@ -50,7 +59,11 @@ impl RepositoryView {
         SECTIONS
             .iter()
             .fold(TabBar::new("repository-sections"), |tabs, section| {
-                tabs.tab(section_label(*section))
+                let label = section_label(*section);
+                match section_counter(*section, self.repository.read(cx)) {
+                    Some(counter) => tabs.tab_with_counter(label, counter),
+                    None => tabs.tab(label),
+                }
             })
             .selected_index(selected_index)
             .on_tab_clicked(move |index, _, cx| {
@@ -60,8 +73,22 @@ impl RepositoryView {
             })
     }
 
-    fn sidebar(&self, selected: RepositorySection, width: Pixels, maximum: Pixels) -> Resizable {
-        let sidebar = Resizable::new("repository-sidebar", width)
+    fn sidebar(&self, width: Pixels, maximum: Pixels, cx: &App) -> Resizable {
+        let tokens = Theme::tokens(cx);
+        let selected = self.repository.read(cx).selected_section();
+        let content = div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_h_0()
+            .border_r(tokens.base_border.width)
+            .border_color(tokens.box_border_color)
+            .child(self.tabs(selected, cx));
+        let content = match selected {
+            RepositorySection::Changes => content.child(self.changes_sidebar.clone()),
+            RepositorySection::History => content,
+        };
+        Resizable::new("repository-sidebar", width)
             .minimum_width(layout::SIDEBAR_MINIMUM_WIDTH)
             .maximum_width(maximum)
             .on_resize(|width, _, cx| {
@@ -72,11 +99,7 @@ impl RepositoryView {
             .on_reset(|_, cx| {
                 AppState::global(cx).update(cx, AppState::reset_sidebar_width);
             })
-            .child(self.tabs(selected));
-        match selected {
-            RepositorySection::Changes => sidebar.child(self.changes_sidebar.clone()),
-            RepositorySection::History => sidebar,
-        }
+            .child(content)
     }
 }
 
@@ -99,7 +122,7 @@ impl Render for RepositoryView {
             .flex_1()
             .min_h_0()
             .bg(tokens.background_color)
-            .child(self.sidebar(selected, width, maximum))
+            .child(self.sidebar(width, maximum, cx))
             .child(content)
     }
 }

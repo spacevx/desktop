@@ -83,6 +83,7 @@ pub struct Button {
     kind: ButtonKind,
     size: ButtonSize,
     label: SharedString,
+    is_label_visible: bool,
     availability: Availability,
     minimum_width: Option<Pixels>,
     accessibility_label: Option<SharedString>,
@@ -95,6 +96,7 @@ impl Button {
         Self {
             id: id.into(),
             label: label.into(),
+            is_label_visible: true,
             kind: ButtonKind::default(),
             size: ButtonSize::default(),
             availability: Availability::default(),
@@ -103,6 +105,12 @@ impl Button {
             on_click: None,
             children: Vec::new(),
         }
+    }
+
+    #[must_use]
+    pub const fn without_visible_label(mut self) -> Self {
+        self.is_label_visible = false;
+        self
     }
 
     #[must_use]
@@ -200,7 +208,7 @@ impl RenderOnce for Button {
                     .unwrap_or_else(|| self.label.clone()),
             )
             .when_some(self.on_click, base::Button::on_click)
-            .child(self.label)
+            .when(self.is_label_visible, |button| button.child(self.label))
             .children(self.children)
     }
 }
