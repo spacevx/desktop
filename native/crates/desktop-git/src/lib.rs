@@ -20,6 +20,7 @@ mod fetch;
 mod for_each_ref;
 mod format_commit_message;
 mod git_dir;
+mod init;
 mod interpret_trailers;
 mod log;
 mod merge;
@@ -46,6 +47,7 @@ mod trampoline;
 mod transfer_progress;
 mod update_index;
 mod update_ref;
+mod var;
 
 #[cfg(test)]
 pub(crate) mod test_support;
@@ -102,6 +104,7 @@ pub use environment::{
 pub use fetch::{FetchProgressCallback, TaskOrigin, fast_forward_branches, fetch, fetch_refspec};
 pub use for_each_ref::{get_branches, get_branches_differing_from_upstream};
 pub use format_commit_message::format_commit_message;
+pub use init::init_git_repository;
 pub use interpret_trailers::{
     TrailerFolding, get_trailer_separator_characters, merge_trailers, parse_raw_unfolded_trailers,
     parse_single_unfolded_trailer, parse_trailers,
@@ -175,3 +178,4 @@ pub use trampoline::{
 };
 pub use update_index::stage_files;
 pub use update_ref::{RefUpdate, delete_ref, update_ref};
+pub use var::get_author_identity;
