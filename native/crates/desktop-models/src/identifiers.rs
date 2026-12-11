@@ -59,7 +59,7 @@ pub struct RemoteName(Arc<str>);
 
 impl RemoteName {
     pub fn new(name: &str) -> Result<Self, ModelError> {
-        if is_valid_ref_component(name) {
+        if is_valid_ref_component(name) && !name.starts_with('-') {
             Ok(Self(Arc::from(name)))
         } else {
             Err(ModelError::InvalidRemoteName(name.to_owned()))
