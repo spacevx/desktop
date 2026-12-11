@@ -216,6 +216,7 @@ toolchain:
 cargo run                                              # launch the app
 cargo run -p desktop-ui --example checkpoints          # text input, native menu and accessibility probes
 cargo run -p desktop-kit --example gallery              # every design system primitive, light and dark
+cargo run -p desktop-ui --example scenes                # the app on a temporary fixture repository
 cargo xtask fetch-git                                  # download the bundled Git into vendor/git (needed by the Git tests)
 cargo test --workspace
 cargo test -p desktop-kit icons::tests::rejects_unknown_assets   # one test
@@ -227,7 +228,8 @@ cargo deny check
 ```
 
 - Architecture notes are in `native/docs/`: `git.md` (running Git),
-  `credentials.md` (the credential trampoline) and `storage.md` (SQLite).
+  `credentials.md` (the credential trampoline), `storage.md` (SQLite) and
+  `state.md` (the state entities that replace the stores).
 - The crates mirror the TypeScript layout: `desktop-ui` follows
   `app/src/ui/`, `desktop-kit` is the design system (`app/styles/`,
   `app/src/ui/lib/`), `desktop-state` replaces the stores, `desktop-git`
@@ -241,6 +243,12 @@ cargo deny check
   (`dialog`, `warning`, `select`, `popover`, or any other value for the second
   page) and `DESKTOP_GALLERY_INACTIVE` (open the window without activating
   it), so each state can be captured without input.
+- The `scenes` example never touches the user's data: it builds three
+  repositories in a temporary directory and uses an in-memory database. It
+  reads `DESKTOP_THEME` (`dark`) and `DESKTOP_SCENE` (`blank`, `clean`,
+  `repository-foldout`, `branch-foldout`, `add`, `create`, `clone`, `error`,
+  `remove`, `history`). `cargo run` opens the real app on
+  `%APPDATA%\GitHub Desktop Native`.
 - Colours and dimensions come from Desktop's SCSS. `cargo xtask gen-tokens`
   compiles `app/styles/_variables.scss` and `app/styles/themes/_dark.scss`
   into `crates/desktop-kit/src/tokens/generated.rs`, and
