@@ -1,6 +1,7 @@
 mod branch;
 mod commit;
 mod commit_identity;
+mod diff;
 mod diff_selection;
 mod error;
 mod file_change;
@@ -20,6 +21,12 @@ pub use branch::{
 };
 pub use commit::{Commit, CommitContext, CommitData, CommitOneLine, Trailer};
 pub use commit_identity::{CommitIdentity, GitAuthor};
+pub use diff::{
+    DEFAULT_DIFF_EXPANSION_STEP, Diff, DiffHunk, DiffHunkExpansionType, DiffHunkHeader, DiffLine,
+    DiffLineType, DiffType, Image, ImageDiff, ImageDiffType, LineEnding, LineEndingsChange,
+    MAXIMUM_DIFF_STRING_SIZE, RawDiff, SubmoduleDiff, TextDiff, hunk_header_expansion_type,
+    largest_line_number, parse_line_ending_text,
+};
 pub use diff_selection::{DiffSelection, DiffSelectionType, InitialSelection};
 pub use error::ModelError;
 pub use file_change::{
