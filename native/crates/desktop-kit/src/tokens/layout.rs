@@ -1,0 +1,36 @@
+use gpui_kit::{Pixels, Rgba, px};
+
+use super::opaque;
+
+pub const BANNER_HEIGHT: Pixels = px(30.0);
+pub const CLOSE_BUTTON_SIZE: Pixels = px(16.0);
+pub const CLOSE_ICON_HEIGHT: u16 = 16;
+pub const TAB_SELECTION_THICKNESS: Pixels = px(3.0);
+pub const TAB_FOCUS_RING_INSET: Pixels = px(4.0);
+pub const SWITCH_FOCUS_RING_OFFSET: Pixels = px(3.0);
+pub const VERTICAL_TAB_MINIMUM_WIDTH: Pixels = px(150.0);
+pub const VERTICAL_TAB_ICON_COLOR: Rgba = opaque(0x6a, 0x73, 0x7d);
+pub const TAB_COUNTER_RADIUS: Pixels = px(20.0);
+pub const TAB_COUNTER_PADDING_X: Pixels = px(5.0);
+pub const TAB_COUNTER_PADDING_Y: Pixels = px(2.0);
+pub const TAB_COUNTER_MARGIN: Pixels = px(4.0);
+pub const DEFAULT_AVATAR_SIZE: u16 = 16;
+pub const SCROLLBAR_THUMB_INSET: Pixels = px(3.0);
+pub const SCROLLBAR_THUMB_HOVER_INSET: Pixels = px(1.0);
+pub const TOOLTIP_MAXIMUM_WIDTH: Pixels = px(300.0);
+pub const TOOLTIP_CARET_HEIGHT: u16 = 6;
+pub const TOOLTIP_CARET_HALF_WIDTH: Pixels = px(6.0);
+pub const TOOLTIP_SHADOW_OFFSET: Pixels = px(8.0);
+pub const TOOLTIP_SHADOW_BLUR: Pixels = px(24.0);
+pub const POPOVER_FOOTER_BUTTON_MINIMUM_WIDTH: Pixels = px(60.0);
+pub const DIALOG_MINIMUM_WIDTH: Pixels = px(400.0);
+pub const DIALOG_MAXIMUM_WIDTH: Pixels = px(600.0);
+pub const DIALOG_HEADER_HEIGHT: Pixels = px(50.0);
+pub const DIALOG_ICON_SIZE: u16 = 24;
+pub const DIALOG_FOOTER_BUTTON_MINIMUM_WIDTH: Pixels = px(120.0);
+pub const RESIZE_HANDLE_WIDTH: Pixels = px(6.0);
+pub const RESIZE_HANDLE_OVERHANG: Pixels = px(3.0);
+pub const INSERTION_LINE_THICKNESS: Pixels = px(2.0);
+pub const INSERTION_LINE_INSET: Pixels = px(10.0);
+pub const INSERTION_CIRCLE_SIZE: Pixels = px(10.0);
+pub const DRAG_PREVIEW_HEIGHT: Pixels = px(30.0);

@@ -1,0 +1,23 @@
+[package]
+name = "desktop-git"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+async-fs.workspace = true
+async-process.workspace = true
+desktop-models.workspace = true
+dunce.workspace = true
+futures-lite.workspace = true
+log.workspace = true
+regex.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

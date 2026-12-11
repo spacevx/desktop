@@ -1,0 +1,57 @@
+name: Native
+
+on:
+  push:
+    branches:
+      - development
+    paths:
+      - native/**
+      - .github/workflows/native.yml
+  pull_request:
+    paths:
+      - native/**
+      - .github/workflows/native.yml
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: native
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  checks:
+    name: Checks
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install the pinned Rust toolchain
+        run: rustup toolchain install
+      - name: Check formatting
+        run: cargo fmt --all --check
+      - name: Check that sources contain no comment
+        run: cargo xtask no-comments
+      - name: Check that unsafe stays in desktop-win
+        run: cargo xtask unsafe-scope
+      - name: Lint
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Download the bundled Git
+        run: cargo xtask fetch-git
+      - name: Test
+        run: cargo test --workspace --locked
+  dependencies:
+    name: Dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install the pinned Rust toolchain
+        run: rustup toolchain install
+      - name: Install cargo-deny
+        run: cargo install cargo-deny --locked
+      - name: Check licences, advisories and sources
+        run: cargo deny check

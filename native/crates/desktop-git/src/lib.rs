@@ -1,0 +1,34 @@
+mod config;
+mod core;
+mod delimiter_parser;
+mod paths;
+mod refs;
+mod rev_parse;
+
+#[cfg(test)]
+pub(crate) mod test_support;
+
+pub use config::{
+    ConfigScope, add_global_config_value, add_global_config_value_if_missing, add_safe_directory,
+    get_boolean_config_value, get_config_value, get_global_config_path, remove_config_value,
+    set_config_value,
+};
+pub use core::{
+    authentication::{AUTHENTICATION_ERRORS, env_for_authentication},
+    command::{GitCommand, LineListener},
+    environment::EnvironmentMap,
+    error::{CommandFailure, GitError},
+    error_description::description_for_error,
+    error_kind::{BadConfigValue, GitErrorKind, parse_bad_config_value},
+    execution::{
+        BoxFuture, ExecutionEnvironment, ExecutionOutcome, ExecutionRequest, ExecutionSession,
+    },
+    git::Git,
+    installation::GitInstallation,
+    output::GitOutput,
+};
+pub use delimiter_parser::{ForEachRefFormat, LogFormat};
+pub use refs::{format_as_local_ref, get_symbolic_ref};
+pub use rev_parse::{
+    RepositoryType, get_repository_type, get_upstream_ref_for_ref, get_upstream_remote_name_for_ref,
+};

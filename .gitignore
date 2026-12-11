@@ -19,3 +19,6 @@ junit*.xml
 *.swp
 tslint-rules/
 playwright-videos/
+native/target/
+native/vendor/git/
+native/vendor/git.partial/

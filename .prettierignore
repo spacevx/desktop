@@ -17,3 +17,5 @@ gemoji
 *.md
 app/static/logos/prod/**/*.json
 app/static/logos/dev/**/*.json
+native/target
+native/vendor
