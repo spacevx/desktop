@@ -2,9 +2,9 @@ use std::path::Path;
 
 use async_channel::Sender;
 use desktop_git::{
-    CheckoutOptions, CommitFlag, Git, GitError, PullOptions, PushOptions, PushTarget, TaskOrigin,
-    WhitespaceChanges, checkout_branch, clone, create_commit, fetch, format_commit_message,
-    get_working_directory_diff, pull, push,
+    CheckoutOptions, CommitFlag, Git, GitError, HookCallbacks, PullOptions, PushOptions,
+    PushTarget, TaskOrigin, WhitespaceChanges, checkout_branch, clone, create_commit, fetch,
+    format_commit_message, get_working_directory_diff, pull, push,
 };
 use desktop_models::{
     Branch, BranchName, CloneOptions, CloneProgress, CommitContext, Diff, ProgressStep, Remote,
@@ -30,6 +30,7 @@ pub struct NetworkRequest {
     pub operation: NetworkOperation,
     pub remote: Remote,
     pub tip: Tip,
+    pub hooks: HookCallbacks,
 }
 
 pub type ProgressSender = Sender<ProgressStep>;
@@ -55,12 +56,15 @@ pub async fn commit_changes(
     files: &[WorkingDirectoryFileChange],
 ) -> Result<String, GitError> {
     let message = format_commit_message(git, repository, context).await?;
-    let flags: &[CommitFlag] = if context.is_amend {
+    create_commit(git, repository, &message, files, commit_flags(context)).await
+}
+
+pub(crate) const fn commit_flags(context: &CommitContext) -> &'static [CommitFlag] {
+    if context.is_amend {
         &[CommitFlag::Amend]
     } else {
         &[]
-    };
-    create_commit(git, repository, &message, files, flags).await
+    }
 }
 
 pub async fn load_working_directory_diff(
@@ -94,7 +98,10 @@ async fn push_current_branch(
         git,
         repository,
         &target,
-        &PushOptions::default(),
+        &PushOptions {
+            hooks: request.hooks.clone(),
+            ..PushOptions::default()
+        },
         Some(progress),
     )
     .await?;

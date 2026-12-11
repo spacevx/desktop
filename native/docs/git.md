@@ -58,6 +58,60 @@ to a `GitProgressParser` built from the weighted steps of the operation
 has a `ProxyResolver`, sets `http_proxy` or `https_proxy` unless the user
 already set one.
 
+## Hooks
+
+`desktop-git/src/hooks/` ports `app/src/lib/hooks/`, the hooks environment
+that Desktop enables by default in development and beta builds
+(`enableHooksByDefault`). It is on whenever the app finds
+`desktop-process-proxy.exe` and `printenvz.exe` next to its executable
+(`HookInterception::locate`, installed with `Git::with_hook_interception`);
+without them Git runs the hooks itself, as Desktop does when the preference is
+off. The preferences that choose another shell or turn off the cache are not
+ported: the shell is Git Bash and the environment is cached, the defaults.
+
+`run_with_hooks` wraps a command that names the hooks it intercepts (commit:
+`pre-commit`, `prepare-commit-msg`, `commit-msg`, `post-commit`,
+`pre-auto-gc`, and `post-rewrite` when amending; push: `pre-push`):
+
+1. `get_repository_hooks` lists the files of `core.hooksPath`, or of
+   `rev-parse --git-path hooks`, whose name without `.exe` is a hook Git knows
+   and is intercepted.
+2. For each one, `desktop-process-proxy.exe` is copied as `<hook>.exe` into a
+   new `desktop-git-hooks-*` folder in the temporary directory, removed when
+   the command ends.
+3. A listener is bound on `127.0.0.1` for this command only, with a random
+   token. Git gets `'core.hooksPath=<folder>'` appended to
+   `GIT_CONFIG_PARAMETERS`, `PROCESS_PROXY_PORT` and `PROCESS_PROXY_TOKEN`.
+4. When Git starts a hook, the proxy sends its token, arguments, environment,
+   working directory and standard input. A request with another token is
+   dropped.
+5. The app runs `git hook run <name> [--ignore-missing] [--to-stdin=<file>] --
+   <arguments>` with the bundled Git, streams its standard error back to the
+   proxy, which writes it to Git, reports `Started`, `Finished` or `Failed` to
+   the progress callback, then sends the exit code. When a hook fails and its failure is not ignored by design
+   (`post-commit`, `post-checkout`, ...), the failure callback decides between
+   aborting and ignoring; ignoring makes the proxy exit with 0.
+
+The hook process never inherits the app's environment. It gets:
+
+- the environment of a Git Bash login shell (`bash.exe -ilc`, started with
+  only `PATHEXT`, which runs `printenvz.exe` and prints the variables between
+  markers). Git Bash is found next to the `git` on `PATH` or from
+  `HKLM\SOFTWARE\GitForWindows\InstallPath`; without it the hook fails with
+  Desktop's message. The result is cached per working directory.
+- `GIT_EXEC_PATH` from `git --exec-path` of the system Git when the shell did
+  not set it.
+- the `GIT_*` and `GITHEAD_*` variables Git passed to the proxy, except
+  `GIT_SYSTEM_CONFIG`, `GIT_EXEC_PATH`, `GIT_TEMPLATE_DIR`,
+  `GIT_CONFIG_PARAMETERS`, `GIT_ASKPASS`, `GIT_SSH_COMMAND` and
+  `GIT_USER_AGENT`. The trampoline variables never match.
+- `GITHUB_DESKTOP=1`, and `GIT_CONFIG_PARAMETERS` only when the command itself
+  set one.
+
+The single-quoted `core.hooksPath` value escapes quotes, which the TypeScript
+app leaves as a TODO. `GitCommand::on_output` streams standard output and
+standard error, which the commit progress dialog shows.
+
 ## Tests
 
 Tests run the bundled Git against real repositories in temporary folders, so

@@ -3,7 +3,9 @@ use desktop_models::{CommitContext, Diff, DiffSelection};
 use gpui_kit::{AppContext, Context};
 
 use super::{CommitMessage, RepositoryEvent, RepositoryState};
-use crate::{DiffOptions, PartialSelections, commit_changes, load_changes_diff};
+use crate::{
+    DiffOptions, PartialSelections, hook_events::commit_changes_observed, load_changes_diff,
+};
 
 impl RepositoryState {
     pub fn select_files(&mut self, ids: Vec<String>, cx: &mut Context<'_, Self>) {
@@ -91,9 +93,10 @@ impl RepositoryState {
         let git = self.services.git.clone();
         let repository = self.repository.clone();
         self.is_committing = true;
+        let observer = self.observe_commit(cx);
         cx.notify();
         let work = cx.background_spawn(async move {
-            commit_changes(&git, &repository, &context, &files).await
+            commit_changes_observed(&git, &repository, &context, &files, observer).await
         });
         cx.spawn(async move |this, cx| {
             let result = work.await;
@@ -105,6 +108,7 @@ impl RepositoryState {
 
     fn finish_commit(&mut self, result: Result<String, GitError>, cx: &mut Context<'_, Self>) {
         self.is_committing = false;
+        let is_aborted = self.end_commit_observation();
         match result {
             Ok(_) => {
                 self.finish_amending();
@@ -113,7 +117,9 @@ impl RepositoryState {
                 self.refresh_with(PartialSelections::Clear, cx);
             }
             Err(error) => {
-                Self::report(error, cx);
+                if !is_aborted {
+                    Self::report(error, cx);
+                }
                 self.refresh(cx);
             }
         }

@@ -3,9 +3,24 @@ use std::collections::BTreeMap;
 use desktop_models::{ManualConflictResolution, Repository, WorkingDirectoryFileChange};
 
 use crate::{
-    Git, GitCommand, GitError, GitOutput, reset::unstage_all,
-    stage::stage_manual_conflict_resolution, update_index::stage_files,
+    Git, GitCommand, GitError, GitOutput, HookCallbacks, OutputListener, reset::unstage_all,
+    run_with_hooks, stage::stage_manual_conflict_resolution, update_index::stage_files,
 };
+
+const COMMIT_HOOKS: [&str; 5] = [
+    "pre-commit",
+    "prepare-commit-msg",
+    "commit-msg",
+    "post-commit",
+    "pre-auto-gc",
+];
+const AMEND_HOOK: &str = "post-rewrite";
+
+pub struct CommitRequest<'a> {
+    pub message: &'a str,
+    pub files: &'a [WorkingDirectoryFileChange],
+    pub flags: &'a [CommitFlag],
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum CommitFlag {
@@ -46,18 +61,38 @@ pub async fn create_commit(
     files: &[WorkingDirectoryFileChange],
     flags: &[CommitFlag],
 ) -> Result<String, GitError> {
+    let request = CommitRequest {
+        message,
+        files,
+        flags,
+    };
+    create_commit_with_hooks(git, repository, &request, &HookCallbacks::default(), None).await
+}
+
+pub async fn create_commit_with_hooks(
+    git: &Git,
+    repository: &Repository,
+    request: &CommitRequest<'_>,
+    hooks: &HookCallbacks,
+    on_output: Option<OutputListener>,
+) -> Result<String, GitError> {
     unstage_all(git, repository).await?;
-    stage_files(git, repository, files).await?;
+    stage_files(git, repository, request.files).await?;
 
     let arguments = CommitFlag::ARGUMENT_ORDER
         .into_iter()
-        .filter(|flag| flags.contains(flag))
+        .filter(|flag| request.flags.contains(flag))
         .map(CommitFlag::argument);
-    let command = GitCommand::new("createCommit", &repository.path)
+    let mut command = GitCommand::new("createCommit", &repository.path)
         .args(["commit", "-F", "-"])
         .args(arguments)
-        .stdin(message);
-    let output = git.run(command).await?;
+        .stdin(request.message);
+    command.on_output = on_output;
+    let mut intercepted = COMMIT_HOOKS.to_vec();
+    if request.flags.contains(&CommitFlag::Amend) {
+        intercepted.push(AMEND_HOOK);
+    }
+    let output = run_with_hooks(git, command, &intercepted, hooks).await?;
     parse_commit_sha("createCommit", &output)
 }
 

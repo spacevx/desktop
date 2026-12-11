@@ -3,10 +3,13 @@ mod app_error;
 mod clone_repository;
 mod commit_operation;
 mod commit_operation_text;
+mod commit_progress;
 mod confirm_commit_filtered_changes;
 mod create_repository;
 mod discard_changes;
 mod discard_selection;
+mod hook_failed;
+mod hooks_popup;
 mod parts;
 mod remove_repository;
 mod stash;
@@ -17,14 +20,14 @@ use std::rc::Rc;
 
 use desktop_kit::{Dialog, DialogHandle, DialogPresence};
 use desktop_state::{AppState, Popup};
-use gpui_kit::{App, ClickEvent, Context, Window};
+use gpui_kit::{App, ClickEvent, Context, SharedString, Window};
 
 pub(crate) use self::{
     add_existing_repository::AddExistingRepositoryDialog, app_error::AppErrorDialog,
     clone_repository::CloneRepositoryDialog, commit_operation::CommitOperationDialog,
     confirm_commit_filtered_changes::ConfirmCommitFilteredChangesDialog,
-    create_repository::CreateRepositoryDialog, remove_repository::RemoveRepositoryDialog,
-    stash_popup::StashPopup,
+    create_repository::CreateRepositoryDialog, hooks_popup::HooksPopup,
+    remove_repository::RemoveRepositoryDialog, stash_popup::StashPopup,
 };
 
 pub(crate) struct DialogShell {
@@ -56,7 +59,7 @@ impl DialogShell {
         move |_event, _window, cx| dismiss_popup(&popup, cx)
     }
 
-    pub(crate) fn dialog(&self, id: &'static str, title: &'static str) -> Dialog {
+    pub(crate) fn dialog(&self, id: &'static str, title: impl Into<SharedString>) -> Dialog {
         Dialog::new(id, &self.handle, title)
             .presence(self.presence)
             .on_dismissed(self.dismissal())

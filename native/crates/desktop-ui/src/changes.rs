@@ -1,6 +1,7 @@
 mod amend_notice;
 mod commit_controls;
 mod commit_message;
+mod commit_progress;
 mod context_menu;
 mod file_list;
 mod file_row;

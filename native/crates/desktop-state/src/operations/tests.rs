@@ -53,6 +53,7 @@ fn run(
         operation,
         remote: remote.clone(),
         tip: snapshot.tip,
+        hooks: desktop_git::HookCallbacks::default(),
     };
     let (sender, _receiver) = async_channel::unbounded();
     block_on(run_network_operation(

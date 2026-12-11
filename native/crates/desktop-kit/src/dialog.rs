@@ -78,6 +78,7 @@ pub struct Dialog {
     dismissal: DialogDismissal,
     default_action: DefaultAction,
     width: Option<Pixels>,
+    maximum_width: Pixels,
     on_submit: Option<DialogAction>,
     on_dismissed: Option<DialogAction>,
     banner: Option<AnyElement>,
@@ -100,6 +101,7 @@ impl Dialog {
             dismissal: DialogDismissal::default(),
             default_action: DefaultAction::default(),
             width: None,
+            maximum_width: layout::DIALOG_MAXIMUM_WIDTH,
             on_submit: None,
             on_dismissed: None,
             banner: None,
@@ -135,6 +137,12 @@ impl Dialog {
     #[must_use]
     pub const fn width(mut self, width: Pixels) -> Self {
         self.width = Some(width);
+        self
+    }
+
+    #[must_use]
+    pub const fn maximum_width(mut self, width: Pixels) -> Self {
+        self.maximum_width = width;
         self
     }
 
@@ -216,6 +224,7 @@ struct Surface {
     title: SharedString,
     kind: DialogKind,
     width: Option<Pixels>,
+    maximum_width: Pixels,
     banner: Option<AnyElement>,
     footer: Option<AnyElement>,
     children: Vec<AnyElement>,
@@ -232,7 +241,7 @@ impl Surface {
             .flex()
             .flex_col()
             .min_w(layout::DIALOG_MINIMUM_WIDTH)
-            .max_w(layout::DIALOG_MAXIMUM_WIDTH)
+            .max_w(self.maximum_width)
             .when_some(self.width, Styled::w)
             .bordered(tokens.base_border)
             .rounded(tokens.border_radius)
@@ -294,6 +303,7 @@ impl RenderOnce for Dialog {
             title: self.title.clone(),
             kind: self.kind,
             width: self.width,
+            maximum_width: self.maximum_width,
             banner: self.banner,
             footer: self.footer,
             children: self.children,

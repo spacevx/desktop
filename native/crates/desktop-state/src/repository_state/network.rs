@@ -1,4 +1,5 @@
 use async_channel::Receiver;
+use desktop_git::HookCallbacks;
 use desktop_models::{CheckoutProgress, ProgressStep};
 use gpui_kit::{AppContext, Context};
 
@@ -37,10 +38,15 @@ impl RepositoryState {
             progress: None,
         });
         cx.notify();
+        let hooks = match operation {
+            NetworkOperation::Push => self.observe_push(cx),
+            NetworkOperation::Fetch | NetworkOperation::Pull => HookCallbacks::default(),
+        };
         let request = NetworkRequest {
             operation,
             remote,
             tip: self.tip.clone(),
+            hooks,
         };
         let git = self.services.git.clone();
         let repository = self.repository.clone();
@@ -79,8 +85,14 @@ impl RepositoryState {
         result: Result<(), StateError>,
         cx: &mut Context<'_, Self>,
     ) {
-        self.network_activity = None;
-        if let Err(error) = result {
+        let is_aborted = self
+            .network_activity
+            .take()
+            .is_some_and(|activity| activity.operation == NetworkOperation::Push)
+            && self.is_push_aborted();
+        if let Err(error) = result
+            && !is_aborted
+        {
             Self::report(error, cx);
         }
         self.refresh(cx);

@@ -3,7 +3,7 @@ use std::{
     sync::Arc,
 };
 
-use crate::environment::SharedProxyResolver;
+use crate::{environment::SharedProxyResolver, hooks::HookInterception};
 
 use super::{
     command::GitCommand,
@@ -29,6 +29,7 @@ pub struct Git {
     variables: Arc<Vec<(OsString, OsString)>>,
     execution_environment: Option<Arc<dyn ExecutionEnvironment>>,
     proxy_resolver: Option<SharedProxyResolver>,
+    hook_interception: Option<Arc<HookInterception>>,
 }
 
 impl Git {
@@ -38,6 +39,7 @@ impl Git {
             variables: Arc::new(Vec::new()),
             execution_environment: None,
             proxy_resolver: None,
+            hook_interception: None,
         }
     }
 
@@ -66,6 +68,16 @@ impl Git {
         self.proxy_resolver.as_ref()
     }
 
+    #[must_use]
+    pub fn with_hook_interception(mut self, interception: Arc<HookInterception>) -> Self {
+        self.hook_interception = Some(interception);
+        self
+    }
+
+    pub fn hook_interception(&self) -> Option<&Arc<HookInterception>> {
+        self.hook_interception.as_ref()
+    }
+
     pub fn installation(&self) -> &GitInstallation {
         &self.installation
     }
@@ -82,6 +94,7 @@ impl Git {
             environment: &environment,
             stdin: command.stdin.as_deref(),
             on_stderr_line: command.on_stderr_line.take(),
+            on_output: command.on_output.take(),
         };
         let spawned = process::run(request).await;
         let result = spawned
@@ -118,7 +131,7 @@ impl Git {
             .transpose()
     }
 
-    fn command_environment(&self, command: &GitCommand) -> EnvironmentMap {
+    pub(crate) fn command_environment(&self, command: &GitCommand) -> EnvironmentMap {
         let mut environment = EnvironmentMap::from_process();
         environment.set(TERMINAL_VARIABLE, DUMB_TERMINAL);
         for (key, value) in self.variables.iter() {

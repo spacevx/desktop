@@ -1,9 +1,9 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use std::process::ExitCode;
+use std::{process::ExitCode, sync::Arc};
 
 use anyhow::{Context, Result};
-use desktop_git::{Git, GitInstallation};
+use desktop_git::{Git, GitInstallation, HookInterception};
 use desktop_kit::{Appearance, Assets, Theme};
 use desktop_state::{AppState, Services, Storage};
 use desktop_storage::{Database, default_database_path};
@@ -31,8 +31,14 @@ fn services() -> Result<Services> {
     let path = default_database_path().context("cannot locate the application data")?;
     let database = Database::open(&path)
         .with_context(|| format!("cannot open the database at {}", path.display()))?;
+    let git = Git::new(git_installation()?);
+    let git = if let Some(interception) = HookInterception::locate() {
+        git.with_hook_interception(Arc::new(interception))
+    } else {
+        git
+    };
     Ok(Services {
-        git: Git::new(git_installation()?),
+        git,
         storage: Storage::new(database),
     })
 }

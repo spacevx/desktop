@@ -1,10 +1,14 @@
 use desktop_models::{Branch, BranchName, PushProgress, Remote, Repository};
 
 use crate::{
-    Git, GitCommand, GitError, GitProgressParser, PUSH_STEPS, env_for_remote_operation,
+    Git, GitCommand, GitError, GitProgressParser, HookCallbacks, PUSH_STEPS,
+    env_for_remote_operation,
     pull::HookVerification,
+    run_with_hooks,
     transfer_progress::{initial_step, step_for_event},
 };
+
+const PRE_PUSH_HOOK: &str = "pre-push";
 
 pub type PushProgressCallback = Box<dyn FnMut(PushProgress) + Send>;
 
@@ -20,6 +24,7 @@ pub struct PushOptions {
     pub force: ForcePush,
     pub branch: Option<Branch>,
     pub hook_verification: HookVerification,
+    pub hooks: HookCallbacks,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -91,7 +96,9 @@ pub async fn push(
         .arg(&target.remote.name)
         .arg(target.refspec())
         .args(target.tags);
-    git.run(command).await.map(drop)
+    run_with_hooks(git, command, &[PRE_PUSH_HOOK], &options.hooks)
+        .await
+        .map(drop)
 }
 
 #[cfg(test)]

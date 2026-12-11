@@ -25,6 +25,7 @@ mod error;
 mod file_selection;
 mod foldout;
 mod history;
+mod hook_events;
 mod image_diff;
 mod line_selection;
 mod operations;
@@ -45,6 +46,8 @@ mod stash_view;
 mod submodule_view;
 mod suggested_actions;
 mod syntax_highlighting;
+mod terminal_output;
+mod terminal_screen;
 #[cfg(test)]
 mod test_support;
 mod tip;
@@ -124,6 +127,7 @@ pub use history::{
     load_commit_changeset, load_commit_file_diff, load_history, load_local_commits,
     load_next_batch, tip_sha,
 };
+pub use hook_events::{HookFailedRequest, HookFailureReply, commit_progress_text};
 pub use image_diff::{
     DiffImage, IMAGE_DIFF_TYPES, ImageDiffLayout, ImageDiffSettings, ImageSize, MAXIMUM_BLEND_SIDE,
     SizeChange, SizeChangeKind, aspect_fit_size, byte_count, difference_image, format_bytes,
@@ -180,5 +184,10 @@ pub use submodule_view::{
 pub use suggested_actions::{RemoteSuggestion, format_count};
 pub use syntax_highlighting::{
     DiffSyntax, FileVersion, LineStyle, SyntaxSpan, TokenClass, VersionSyntax, styled_ranges,
+};
+pub use terminal_output::{TERMINAL_OUTPUT_CAPACITY, TerminalChunk, TerminalOutput};
+pub use terminal_screen::{
+    TerminalAttribute, TerminalAttributes, TerminalChange, TerminalColor, TerminalLine,
+    TerminalPoint, TerminalRun, TerminalScreen, TerminalStyle,
 };
 pub use tip::Tip;

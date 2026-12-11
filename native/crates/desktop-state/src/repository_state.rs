@@ -4,6 +4,7 @@ mod diff_options;
 mod discard;
 mod filter;
 mod history;
+mod hooks;
 mod network;
 mod stash;
 mod syntax;
@@ -86,6 +87,7 @@ pub struct RepositoryState {
     history: history::HistoryWork,
     stash: stash::StashSlot,
     commits: commits::CommitWork,
+    hooks: hooks::HookSlot,
 }
 
 impl EventEmitter<RepositoryEvent> for RepositoryState {}
@@ -119,6 +121,7 @@ impl RepositoryState {
             history: history::HistoryWork::default(),
             stash: stash::StashSlot::default(),
             commits: commits::CommitWork::default(),
+            hooks: hooks::HookSlot::default(),
         }
     }
 

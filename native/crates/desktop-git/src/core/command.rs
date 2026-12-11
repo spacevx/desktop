@@ -10,6 +10,7 @@ use super::error_kind::GitErrorKind;
 const SUCCESS: i32 = 0;
 
 pub type LineListener = Box<dyn FnMut(&str) + Send>;
+pub type OutputListener = Box<dyn FnMut(&[u8]) + Send>;
 
 pub struct GitCommand {
     pub(crate) name: &'static str,
@@ -22,6 +23,7 @@ pub struct GitCommand {
     pub(crate) is_background_task: bool,
     pub(crate) fallback_account: Option<AccountIdentity>,
     pub(crate) on_stderr_line: Option<LineListener>,
+    pub(crate) on_output: Option<OutputListener>,
 }
 
 impl GitCommand {
@@ -37,6 +39,7 @@ impl GitCommand {
             is_background_task: false,
             fallback_account: None,
             on_stderr_line: None,
+            on_output: None,
         }
     }
 
@@ -114,6 +117,12 @@ impl GitCommand {
     #[must_use]
     pub fn on_stderr_line(mut self, listener: impl FnMut(&str) + Send + 'static) -> Self {
         self.on_stderr_line = Some(Box::new(listener));
+        self
+    }
+
+    #[must_use]
+    pub fn on_output(mut self, listener: impl FnMut(&[u8]) + Send + 'static) -> Self {
+        self.on_output = Some(Box::new(listener));
         self
     }
 

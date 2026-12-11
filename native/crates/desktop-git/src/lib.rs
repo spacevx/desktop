@@ -21,6 +21,7 @@ mod fetch;
 mod for_each_ref;
 mod format_commit_message;
 mod git_dir;
+mod hooks;
 mod init;
 mod interpret_trailers;
 mod log;
@@ -70,7 +71,9 @@ pub use checkout::{
 pub use checkout_index::checkout_index;
 pub use cherry_pick::is_cherry_pick_head_found;
 pub use clone::{CloneProgressCallback, clone};
-pub use commit::{CommitFlag, create_commit, create_merge_commit};
+pub use commit::{
+    CommitFlag, CommitRequest, create_commit, create_commit_with_hooks, create_merge_commit,
+};
 pub use config::{
     ConfigScope, add_global_config_value, add_global_config_value_if_missing, add_safe_directory,
     get_boolean_config_value, get_config_value, get_global_config_path, remove_config_value,
@@ -78,7 +81,7 @@ pub use config::{
 };
 pub use core::{
     authentication::{AUTHENTICATION_ERRORS, env_for_authentication},
-    command::{GitCommand, LineListener},
+    command::{GitCommand, LineListener, OutputListener},
     environment::EnvironmentMap,
     error::{CommandFailure, GitError},
     error_description::description_for_error,
@@ -108,6 +111,10 @@ pub use environment::{
 pub use fetch::{FetchProgressCallback, TaskOrigin, fast_forward_branches, fetch, fetch_refspec};
 pub use for_each_ref::{get_branches, get_branches_differing_from_upstream};
 pub use format_commit_message::format_commit_message;
+pub use hooks::{
+    HookCallbacks, HookFailure, HookFailureHandler, HookFailureResolution, HookInterception,
+    HookProgress, HookProgressListener, HookStatus, get_repository_hooks, run_with_hooks,
+};
 pub use init::init_git_repository;
 pub use interpret_trailers::{
     TrailerFolding, get_trailer_separator_characters, merge_trailers, parse_raw_unfolded_trailers,

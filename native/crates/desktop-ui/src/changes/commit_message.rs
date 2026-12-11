@@ -3,6 +3,7 @@ use desktop_kit::{
 };
 use desktop_state::{
     CommitBlocker, CommitForm, CommitMessage, CommitMode, RepositoryEvent, RepositoryState,
+    commit_progress_text,
 };
 use gpui_kit::{
     AppContext, Context, Entity, InteractiveElement, IntoElement, MouseButton, ParentElement,
@@ -15,6 +16,7 @@ use gpui_kit::{
 use super::{
     amend_notice::notice,
     commit_controls::{action_bar, commit_button, length_hint},
+    commit_progress::commit_progress,
     filtering::request_commit,
 };
 
@@ -203,6 +205,16 @@ impl Render for CommitMessageView {
                 .update(cx, |description, cx| description.focus(window, cx));
         });
         let commit = cx.listener(|this, _event, _window, cx| this.commit(cx));
+        let progress = self
+            .repository
+            .read(cx)
+            .hook_progress()
+            .filter(|_| form.is_committing())
+            .map(|progress| SharedString::from(commit_progress_text(progress)));
+        let show_progress = cx.listener(|this, _event, _window, cx| {
+            this.repository
+                .update(cx, RepositoryState::show_commit_progress);
+        });
         let description = TextArea::new("commit-description", &self.description)
             .accessibility_label(DESCRIPTION_LABEL)
             .height(layout::DESCRIPTION_HEIGHT)
@@ -224,5 +236,8 @@ impl Render for CommitMessageView {
                 message.child(notice(&self.repository, tokens))
             })
             .child(commit_button(&form, commit, tokens))
+            .when_some(progress, |frame, text| {
+                frame.child(commit_progress(text, show_progress, tokens))
+            })
     }
 }

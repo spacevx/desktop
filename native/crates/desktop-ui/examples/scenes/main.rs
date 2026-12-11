@@ -74,7 +74,7 @@ fn services(fixture: &Fixture, scene: &str) -> Result<Services> {
         ))?;
     }
     Ok(Services {
-        git: fixture.git.clone(),
+        git: hooks_scenes::scene_git(&fixture.git, scene),
         storage,
     })
 }

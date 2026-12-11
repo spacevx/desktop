@@ -3,7 +3,12 @@ use std::path::PathBuf;
 use desktop_git::StashEntry;
 use desktop_models::{Branch, Repository, WorkingDirectoryFileChange};
 
-use crate::{CommitPopup, DiscardRequest, DiscardSelectionRequest, ErrorNotice};
+use gpui_kit::Entity;
+
+use crate::{
+    CommitPopup, DiscardRequest, DiscardSelectionRequest, ErrorNotice, HookFailedRequest,
+    TerminalOutput,
+};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Popup {
@@ -36,4 +41,6 @@ pub enum Popup {
         branch: Box<Branch>,
     },
     Commit(Box<CommitPopup>),
+    CommitProgress(Entity<TerminalOutput>),
+    HookFailed(Box<HookFailedRequest>),
 }

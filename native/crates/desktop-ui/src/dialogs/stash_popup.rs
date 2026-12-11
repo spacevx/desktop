@@ -47,7 +47,9 @@ impl StashPopup {
             | Popup::CloneRepository { .. }
             | Popup::RemoveRepository { .. }
             | Popup::Error(_)
-            | Popup::Commit(_) => Self::Unsupported,
+            | Popup::Commit(_)
+            | Popup::CommitProgress(_)
+            | Popup::HookFailed(_) => Self::Unsupported,
         }
     }
 

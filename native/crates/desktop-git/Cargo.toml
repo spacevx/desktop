@@ -19,6 +19,7 @@ regex.workspace = true
 thiserror.workspace = true
 url.workspace = true
 uuid.workspace = true
+windows-registry.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true

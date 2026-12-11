@@ -9,6 +9,7 @@ mod diff;
 mod history;
 mod popups;
 mod repository;
+mod terminal;
 mod toolbar;
 mod window;
 
@@ -21,4 +22,5 @@ pub fn init(cx: &mut gpui_kit::App) {
     diff::init(cx);
     history::init(cx);
     popups::init(cx);
+    terminal::init(cx);
 }

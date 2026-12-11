@@ -3,7 +3,10 @@ use std::{io, path::Path, process::Stdio, sync::Mutex};
 use async_process::{Command, windows::CommandExt};
 use futures_lite::{AsyncRead, AsyncReadExt, AsyncWriteExt, future::zip};
 
-use super::{command::LineListener, environment::EnvironmentMap};
+use super::{
+    command::{LineListener, OutputListener},
+    environment::EnvironmentMap,
+};
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const READ_BUFFER_SIZE: usize = 16 * 1024;
@@ -17,6 +20,7 @@ pub(crate) struct ProcessRequest<'a> {
     pub(crate) environment: &'a EnvironmentMap,
     pub(crate) stdin: Option<&'a [u8]>,
     pub(crate) on_stderr_line: Option<LineListener>,
+    pub(crate) on_output: Option<OutputListener>,
 }
 
 pub(crate) struct ProcessOutput {
@@ -77,6 +81,7 @@ impl LineSplitter {
 async fn read_stream(
     stream: Option<impl AsyncRead + Unpin>,
     terminal: &Mutex<TerminalTail>,
+    output_listener: Option<&Mutex<OutputListener>>,
     mut listener: Option<LineListener>,
 ) -> io::Result<Vec<u8>> {
     let mut output = Vec::new();
@@ -93,6 +98,9 @@ async fn read_stream(
         output.extend_from_slice(chunk);
         if let Ok(mut terminal) = terminal.lock() {
             terminal.push(chunk);
+        }
+        if let Some(Ok(mut output_listener)) = output_listener.map(Mutex::lock) {
+            output_listener(chunk);
         }
         if let Some(listener) = listener.as_mut() {
             splitter.push(chunk, listener);
@@ -133,9 +141,20 @@ pub(crate) async fn run(request: ProcessRequest<'_>) -> io::Result<ProcessOutput
     let mut child = command.spawn()?;
 
     let terminal = Mutex::new(TerminalTail::default());
+    let output_listener = request.on_output.map(Mutex::new);
     let stdin = write_stdin(child.stdin.take(), request.stdin);
-    let stdout = read_stream(child.stdout.take(), &terminal, None);
-    let stderr = read_stream(child.stderr.take(), &terminal, request.on_stderr_line);
+    let stdout = read_stream(
+        child.stdout.take(),
+        &terminal,
+        output_listener.as_ref(),
+        None,
+    );
+    let stderr = read_stream(
+        child.stderr.take(),
+        &terminal,
+        output_listener.as_ref(),
+        request.on_stderr_line,
+    );
     let (((), stdout), stderr) = zip(zip(stdin, stdout), stderr).await;
     let status = child.status().await?;
 
