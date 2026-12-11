@@ -14,7 +14,7 @@ use crate::{
     },
 };
 
-const REMOTE_NAMES: [&str; 2] = ["origin", "renamed-remote"];
+const REMOTE_NAMES: [&str; 2] = ["origin", "--remote"];
 
 fn branch(name: &str) -> BranchName {
     BranchName::new(name).unwrap()

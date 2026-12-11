@@ -5,11 +5,11 @@ mod submodules;
 
 use std::sync::{Arc, Mutex};
 
-use desktop_models::{PullProgress, Remote};
+use desktop_models::{BranchName, PullProgress, Remote};
 
 use super::{HookVerification, PullOptions, PullProgressCallback, pull};
 use crate::{
-    GitError, TaskOrigin, fetch,
+    GitError, TaskOrigin, fetch, get_branches, get_merge_base,
     test_support::{
         TestRepository, block_on, empty_repository, git, make_commit, remote_named, setup_remote,
         switch_to,
@@ -18,6 +18,7 @@ use crate::{
 
 const FEATURE_BRANCH: &str = "this-is-a-feature";
 const REMOTE_BRANCH: &str = "origin/this-is-a-feature";
+const OPTION_LIKE_REMOTE_MESSAGE: &str = "Cannot pull from a remote whose name starts with '-'.";
 
 struct PullOutcome {
     repository: TestRepository,
@@ -164,4 +165,49 @@ fn pulls_updates_with_progress() {
     assert!(events.iter().skip(1).all(|event| {
         event.step.title.as_deref() == Some("Pulling origin") && event.step.description.is_some()
     }));
+}
+
+#[test]
+fn rejects_pulling_from_an_option_looking_remote_before_reporting_progress() {
+    for remote_name in ["-remote", "--remote", "--dry-run"] {
+        let fixture = setup_remote(remote_name);
+        let repository = &fixture.repository;
+        let before = repository.tip();
+        let (events, callback) = recorder();
+        let upstream = format!("{remote_name}/master");
+        let references = ["refs/heads/master"];
+        let branch = block_on(get_branches(&git(), &repository.repository, &references))
+            .unwrap()
+            .remove(0);
+        assert_eq!(
+            branch.upstream.as_ref().map(BranchName::as_str),
+            Some(upstream.as_str())
+        );
+        let merge_base = block_on(get_merge_base(
+            &git(),
+            &repository.repository,
+            branch.name.as_str(),
+            &upstream,
+        ));
+        assert_eq!(merge_base.unwrap().unwrap().as_str(), before);
+        let options = PullOptions {
+            progress: Some(callback),
+            ..PullOptions::default()
+        };
+
+        let error = block_on(pull(
+            &git(),
+            &repository.repository,
+            &fixture.remote,
+            options,
+        ))
+        .unwrap_err();
+
+        assert!(matches!(
+            error,
+            GitError::Environment(message) if message == OPTION_LIKE_REMOTE_MESSAGE
+        ));
+        assert_eq!(repository.tip(), before);
+        assert!(events.lock().unwrap().is_empty());
+    }
 }

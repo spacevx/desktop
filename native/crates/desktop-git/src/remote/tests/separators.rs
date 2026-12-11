@@ -84,9 +84,9 @@ fn preserves_separators_in_configured_remote_names() {
 }
 
 #[test]
-fn omits_remotes_whose_names_git_would_read_as_options_or_that_hold_control_characters() {
+fn omits_remotes_whose_names_hold_control_characters() {
     let repository = empty_repository();
-    for remote in ["--remote", "with\ttab", "origin"] {
+    for remote in ["with\ttab", "origin"] {
         configure(
             &repository,
             &format!("remote.{remote}.url"),

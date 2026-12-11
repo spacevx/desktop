@@ -8,7 +8,7 @@ use desktop_models::FetchProgress;
 use super::{FetchProgressCallback, TaskOrigin, fetch, fetch_refspec};
 use crate::test_support::{block_on, git, remote_named, setup_remote};
 
-const REMOTE_NAMES: [&str; 2] = ["origin", "renamed-remote"];
+const REMOTE_NAMES: [&str; 2] = ["origin", "--remote"];
 
 fn recorder() -> (Arc<Mutex<Vec<FetchProgress>>>, FetchProgressCallback) {
     let events = Arc::new(Mutex::new(Vec::new()));
@@ -88,11 +88,11 @@ fn fetches_an_explicit_refspec() {
 }
 
 #[test]
-fn rejects_an_unknown_remote_during_fetch() {
+fn rejects_an_unknown_option_looking_remote_during_fetch() {
     for is_reporting_progress in [false, true] {
         let fixture = setup_remote("origin");
         let before = fixture.repository.sha_of("refs/remotes/origin/master");
-        let remote = remote_named("unknown-remote", &fixture.upstream.path_text());
+        let remote = remote_named("--dry-run", &fixture.upstream.path_text());
         let (events, callback) = recorder();
 
         let error = block_on(fetch(
@@ -105,7 +105,7 @@ fn rejects_an_unknown_remote_during_fetch() {
         .unwrap_err();
 
         let stderr = error.failure().unwrap().output.stderr_text().into_owned();
-        assert!(stderr.contains("'unknown-remote'"));
+        assert!(stderr.contains("'--dry-run'"));
         assert_eq!(
             fixture.repository.sha_of("refs/remotes/origin/master"),
             before
@@ -121,7 +121,7 @@ fn rejects_an_unknown_remote_during_fetch() {
 fn leaves_origin_unchanged_when_fetching_a_refspec_from_an_unknown_remote() {
     let fixture = setup_remote("origin");
     let before = fixture.repository.sha_of("refs/remotes/origin/master");
-    let remote = remote_named("unknown-remote", &fixture.upstream.path_text());
+    let remote = remote_named("--multiple", &fixture.upstream.path_text());
 
     block_on(fetch_refspec(
         &git(),

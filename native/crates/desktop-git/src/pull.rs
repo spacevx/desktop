@@ -8,6 +8,8 @@ use crate::{
 
 const REBASE_BACKEND_ARGUMENTS: [&str; 2] = ["-c", "rebase.backend=merge"];
 const FAST_FORWARD_SETTING_NAME: &str = "pull.ff";
+const OPTION_PREFIX: char = '-';
+const OPTION_LIKE_REMOTE_NAME: &str = "Cannot pull from a remote whose name starts with '-'.";
 
 pub type PullProgressCallback = Box<dyn FnMut(PullProgress) + Send>;
 
@@ -76,6 +78,9 @@ pub async fn pull(
     remote: &Remote,
     options: PullOptions,
 ) -> Result<(), GitError> {
+    if remote.name.as_str().starts_with(OPTION_PREFIX) {
+        return Err(GitError::Environment(OPTION_LIKE_REMOTE_NAME.to_owned()));
+    }
     let mut command = GitCommand::new("pull", &repository.path)
         .envs(env_for_remote_operation(git, &remote.url).await);
     let progress_argument = options.progress.as_ref().map(|_| "--progress");

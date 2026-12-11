@@ -59,7 +59,7 @@ pub struct RemoteName(Arc<str>);
 
 impl RemoteName {
     pub fn new(name: &str) -> Result<Self, ModelError> {
-        if is_valid_ref_component(name) && !name.starts_with('-') {
+        if is_valid_ref_component(name) {
             Ok(Self(Arc::from(name)))
         } else {
             Err(ModelError::InvalidRemoteName(name.to_owned()))
@@ -162,7 +162,10 @@ mod tests {
     #[test]
     fn rejects_names_git_cannot_use() {
         assert_eq!(BranchName::new("--force").unwrap().as_str(), "--force");
-        assert!(RemoteName::new("-origin").is_err());
+        assert_eq!(RemoteName::new("--remote").unwrap().as_str(), "--remote");
+        assert_eq!(RemoteName::new("-remote").unwrap().as_str(), "-remote");
+        assert!(RemoteName::new("").is_err());
+        assert!(RemoteName::new("with\ttab").is_err());
         assert!(BranchName::new("").is_err());
         assert!(BranchName::new("line\nbreak").is_err());
         assert_eq!(BranchName::new("feature/a").unwrap().as_str(), "feature/a");

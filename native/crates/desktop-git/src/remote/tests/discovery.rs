@@ -15,7 +15,7 @@ const REWRITE_SCHEME: &str = "desktop-remote-test:";
 #[test]
 fn returns_each_configured_remote_once_in_alphabetical_order() {
     let repository = empty_repository();
-    let mut names = ["z-last", "origin", "has.dots", "A"];
+    let mut names = ["z-last", "origin", "has.dots", "--remote", "A"];
     for remote in names {
         let key = format!("remote.{remote}.url");
         configure(&repository, &key, &format!("/fetch/{remote}"));
