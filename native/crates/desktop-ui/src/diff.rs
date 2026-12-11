@@ -7,6 +7,7 @@ mod panels;
 mod rows;
 mod submodule;
 mod suggested_action;
+mod syntax;
 mod text_diff;
 mod warning;
 
@@ -14,7 +15,7 @@ use std::{cell::Cell, rc::Rc, sync::Arc};
 
 use desktop_kit::{Theme, tokens::diff as metrics};
 use desktop_models::{Diff, WorkingDirectoryFileChange};
-use desktop_state::{ChangesContent, DiffBody, LargeDiffs, RepositoryState};
+use desktop_state::{ChangesContent, DiffBody, DiffSyntax, LargeDiffs, RepositoryState};
 use gpui_kit::{
     AnyElement, AnyView, App, AppContext, Context, Entity, FocusHandle, IntoElement, ListAlignment,
     ListState, ParentElement, Pixels, Render, SharedString, Size, Styled, Subscription, Task,
@@ -25,6 +26,7 @@ use self::{
     header::{DiffHeader, HeaderModel},
     loading::LoadingState,
     no_changes::NoChangesModel,
+    syntax::PendingSyntax,
     warning::WarningModel,
 };
 
@@ -74,6 +76,8 @@ pub(crate) struct ChangesPane {
     no_changes: Option<NoChangesModel>,
     multiple_selection: Option<SharedString>,
     shown: Option<ShownDiff>,
+    syntax: Option<Arc<DiffSyntax>>,
+    pending_syntax: Option<PendingSyntax>,
     loading: LoadingState,
     large_diffs: LargeDiffs,
     list: ListState,
@@ -99,6 +103,8 @@ impl ChangesPane {
             no_changes: None,
             multiple_selection: None,
             shown: None,
+            syntax: None,
+            pending_syntax: None,
             loading: LoadingState::Idle,
             large_diffs: LargeDiffs::default(),
             list: ListState::new(0, ListAlignment::Top, metrics::LIST_OVERDRAW),
@@ -144,6 +150,7 @@ impl ChangesPane {
             Some((file, diff)) => self.show_file(file, diff, cx),
             None => self.clear_file(),
         }
+        self.synchronize_syntax(cx);
         cx.notify();
     }
 
@@ -234,6 +241,7 @@ impl ChangesPane {
             (None, None) => None,
         };
         self.prepare_task = None;
+        self.adopt_pending_syntax();
         self.stop_loading();
         cx.notify();
     }

@@ -17,7 +17,7 @@ use super::{
     header::HeaderModel,
     loading::{self, LoadingState},
     panels,
-    rows::{RowPosition, RowSelection, diff_row},
+    rows::{RowPosition, RowSelection, ShownRow, diff_row},
     warning,
 };
 
@@ -153,8 +153,12 @@ impl ChangesPane {
         } else {
             RowPosition::Inner
         };
-        diff_row(
+        let shown_row = ShownRow {
             row,
+            syntax: self.row_syntax(row),
+        };
+        diff_row(
+            shown_row,
             RowSelection::of(row, &shown.file.selection),
             position,
             text.line_number_digits,

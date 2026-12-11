@@ -73,6 +73,7 @@ impl RepositoryState {
                 if self.changes.apply_diff(file_id, diff) {
                     cx.notify();
                 }
+                self.load_syntax(cx);
             }
             Err(error) => Self::report(error, cx),
         }

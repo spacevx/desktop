@@ -1,6 +1,7 @@
 mod changes;
 mod filter;
 mod network;
+mod syntax;
 
 use std::time::SystemTime;
 
@@ -70,6 +71,7 @@ pub struct RepositoryState {
     checkout_progress: Option<CheckoutProgress>,
     refresh_task: Option<Task<()>>,
     diff_task: Option<Task<()>>,
+    syntax_task: Option<Task<()>>,
 }
 
 impl EventEmitter<RepositoryEvent> for RepositoryState {}
@@ -99,6 +101,7 @@ impl RepositoryState {
             checkout_progress: None,
             refresh_task: None,
             diff_task: None,
+            syntax_task: None,
         }
     }
 

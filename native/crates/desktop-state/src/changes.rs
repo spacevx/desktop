@@ -7,6 +7,8 @@ use desktop_models::{
     Diff, DiffSelection, DiffSelectionType, WorkingDirectoryFileChange, WorkingDirectoryStatus,
 };
 
+use crate::DiffSyntax;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PartialSelections {
     Keep,
@@ -18,6 +20,7 @@ pub struct ChangesState {
     working_directory: WorkingDirectoryStatus,
     selected_file_ids: Vec<String>,
     diff: Option<Arc<Diff>>,
+    syntax: Option<Arc<DiffSyntax>>,
 }
 
 impl Default for ChangesState {
@@ -26,6 +29,7 @@ impl Default for ChangesState {
             working_directory: WorkingDirectoryStatus::from_files(Vec::new()),
             selected_file_ids: Vec::new(),
             diff: None,
+            syntax: None,
         }
     }
 }
@@ -74,6 +78,10 @@ impl ChangesState {
 
     pub const fn diff(&self) -> Option<&Arc<Diff>> {
         self.diff.as_ref()
+    }
+
+    pub const fn syntax(&self) -> Option<&Arc<DiffSyntax>> {
+        self.syntax.as_ref()
     }
 
     pub fn selected_file(&self) -> Option<&WorkingDirectoryFileChange> {
@@ -131,6 +139,7 @@ impl ChangesState {
         let is_same_single_selection = selected.len() == 1 && self.selected_file_ids == selected;
         if !is_same_single_selection {
             self.diff = None;
+            self.syntax = None;
         }
         self.selected_file_ids = selected;
         self.working_directory = WorkingDirectoryStatus::from_files(merged);
@@ -139,6 +148,7 @@ impl ChangesState {
     pub fn select_files(&mut self, ids: Vec<String>) {
         self.selected_file_ids = ids;
         self.diff = None;
+        self.syntax = None;
     }
 
     fn replace_file(
@@ -181,8 +191,25 @@ impl ChangesState {
         self.replace_file(file_id, |file| {
             file.with_selection(file.selection.with_selectable_lines(lines))
         });
+        if self.diff.as_deref() != Some(&diff) {
+            self.syntax = None;
+        }
         self.diff = Some(Arc::new(diff));
         true
+    }
+
+    pub fn apply_syntax(&mut self, file_id: &str, diff: &Arc<Diff>, syntax: DiffSyntax) -> bool {
+        let is_current = self
+            .selected_file()
+            .is_some_and(|file| file.id() == file_id)
+            && self
+                .diff
+                .as_ref()
+                .is_some_and(|current| Arc::ptr_eq(current, diff));
+        if is_current {
+            self.syntax = Some(Arc::new(syntax));
+        }
+        is_current
     }
 }
 

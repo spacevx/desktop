@@ -1,0 +1,71 @@
+use desktop_models::{
+    AppFileStatus, AppFileStatusDetail, DiffSelection, InitialSelection, WorkingDirectoryFileChange,
+};
+use futures_lite::future::block_on;
+
+use crate::{
+    syntax_highlighting::{HighlightContents, load_highlight_contents},
+    test_support::TestRepository,
+};
+
+fn change(path: &str, detail: AppFileStatusDetail) -> WorkingDirectoryFileChange {
+    WorkingDirectoryFileChange::new(
+        path.to_owned(),
+        AppFileStatus::new(detail),
+        DiffSelection::from_initial_selection(InitialSelection::All),
+    )
+}
+
+fn load(test: &TestRepository, file: &WorkingDirectoryFileChange) -> HighlightContents {
+    block_on(load_highlight_contents(&test.git, &test.repository, file))
+}
+
+fn committed() -> TestRepository {
+    let test = TestRepository::empty();
+    test.write("src/main.rs", "fn main() {}\n");
+    test.write("old.rs", "const A: u8 = 1;\n");
+    test.commit_all("Initial commit");
+    test
+}
+
+#[test]
+fn reads_the_committed_and_the_working_directory_versions() {
+    let test = committed();
+    test.write("src/main.rs", "fn main() { run(); }\n");
+    let contents = load(&test, &change("src/main.rs", AppFileStatusDetail::Modified));
+    assert_eq!(contents.old.as_deref(), Some("fn main() {}\n"));
+    assert_eq!(contents.new.as_deref(), Some("fn main() { run(); }\n"));
+}
+
+#[test]
+fn reads_the_old_version_of_a_renamed_file_from_its_old_path() {
+    let test = committed();
+    test.run(&["mv", "old.rs", "new.rs"]);
+    let renamed = AppFileStatusDetail::Renamed {
+        old_path: "old.rs".to_owned(),
+        includes_modifications: false,
+    };
+    let contents = load(&test, &change("new.rs", renamed));
+    assert_eq!(contents.old.as_deref(), Some("const A: u8 = 1;\n"));
+    assert_eq!(contents.new.as_deref(), Some("const A: u8 = 1;\n"));
+}
+
+#[test]
+fn skips_the_missing_side_of_new_and_deleted_files() {
+    let test = committed();
+    test.write("notes.md", "# Notes\n");
+    let untracked = load(&test, &change("notes.md", AppFileStatusDetail::Untracked));
+    assert_eq!(untracked.old, None);
+    assert_eq!(untracked.new.as_deref(), Some("# Notes\n"));
+    std::fs::remove_file(test.path().join("old.rs")).unwrap();
+    let deleted = load(&test, &change("old.rs", AppFileStatusDetail::Deleted));
+    assert_eq!(deleted.old.as_deref(), Some("const A: u8 = 1;\n"));
+    assert_eq!(deleted.new, None);
+}
+
+#[test]
+fn loads_nothing_from_an_unborn_repository() {
+    let test = TestRepository::empty();
+    let contents = load(&test, &change("a.rs", AppFileStatusDetail::Modified));
+    assert_eq!(contents, HighlightContents::default());
+}

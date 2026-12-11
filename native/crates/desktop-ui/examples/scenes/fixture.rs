@@ -1,4 +1,5 @@
 mod diff_samples;
+mod highlight;
 mod image;
 
 use std::{
@@ -195,6 +196,7 @@ impl Fixture {
         ];
         repositories.extend(diff_samples::repositories(&git, &root)?);
         repositories.extend(image::repositories(&git, &root)?);
+        repositories.extend(highlight::repositories(&git, &root)?);
         Ok(Self {
             git,
             root,

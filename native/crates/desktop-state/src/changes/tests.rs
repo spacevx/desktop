@@ -48,7 +48,7 @@ fn state_with(files: Vec<WorkingDirectoryFileChange>, selected: &[String]) -> Ch
     ChangesState {
         working_directory: WorkingDirectoryStatus::from_files(files),
         selected_file_ids: selected.to_vec(),
-        diff: None,
+        ..ChangesState::default()
     }
 }
 

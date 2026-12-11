@@ -3,7 +3,7 @@ use std::ops::Range;
 use desktop_models::{DiffHunk, DiffLine, DiffLineType, TextDiff};
 use gpui_kit::SharedString;
 
-const TAB_STOP: usize = 8;
+pub(crate) const TAB_STOP: usize = 8;
 const MAXIMUM_INTRA_LINE_DIFF_LENGTH: usize = 1024;
 const MINIMUM_LINE_NUMBER_DIGITS: u8 = 3;
 

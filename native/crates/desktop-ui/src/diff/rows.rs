@@ -3,11 +3,13 @@ use desktop_kit::{
     tokens::{Tokens, diff as metrics, typography},
 };
 use desktop_models::{DiffSelection, DiffSelectionType};
-use desktop_state::{DiffRow, DiffRowKind};
+use desktop_state::{DiffRow, DiffRowKind, SyntaxSpan};
 use gpui_kit::{
-    AnyElement, Div, HighlightStyle, IntoElement, ParentElement, Pixels, Rgba, SharedString,
-    Styled, StyledText, div, prelude::FluentBuilder,
+    AnyElement, Div, IntoElement, ParentElement, Pixels, Rgba, SharedString, Styled, div,
+    prelude::FluentBuilder,
 };
+
+use super::syntax::{LineColors, highlighted_text};
 
 const CONTEXT_PREFIX: &str = "\u{a0}\u{a0}\u{a0}\u{a0}\u{a0}";
 const ADDED_PREFIX: &str = "\u{a0}\u{a0}+\u{a0}\u{a0}";
@@ -19,6 +21,12 @@ const NUMBER_COLUMN_COUNT: f32 = 2.0;
 pub(super) enum RowPosition {
     Inner,
     Last,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub(super) struct ShownRow<'a> {
+    pub(super) row: &'a DiffRow,
+    pub(super) syntax: Option<&'a [SyntaxSpan]>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -207,21 +215,25 @@ fn no_newline_indicator(tokens: &Tokens) -> Div {
         .child(NO_NEWLINE_MESSAGE)
 }
 
-fn content(row: &DiffRow, tokens: &Tokens) -> Div {
+fn content(shown: ShownRow<'_>, tokens: &Tokens) -> Div {
+    let ShownRow { row, syntax } = shown;
     let colors = content_colors(row.kind, tokens);
     let prefix = match row.kind {
         DiffRowKind::Hunk | DiffRowKind::Context => CONTEXT_PREFIX,
         DiffRowKind::Added => ADDED_PREFIX,
         DiffRowKind::Deleted => DELETED_PREFIX,
     };
-    let highlight = row.changed_range.clone().map(|range| {
-        let style = HighlightStyle {
-            background_color: Some(colors.inner.into()),
-            ..HighlightStyle::default()
-        };
-        (range, style)
-    });
-    let text = StyledText::new(row.content.clone()).with_highlights(highlight);
+    let line_colors = LineColors {
+        text: colors.text,
+        changed_background: colors.inner,
+    };
+    let text = highlighted_text(
+        &row.content,
+        syntax,
+        row.changed_range.clone(),
+        line_colors,
+        tokens,
+    );
     div()
         .flex()
         .flex_row()
@@ -237,7 +249,7 @@ fn content(row: &DiffRow, tokens: &Tokens) -> Div {
 }
 
 pub(super) fn diff_row(
-    row: &DiffRow,
+    shown: ShownRow<'_>,
     selection: RowSelection,
     position: RowPosition,
     digits: u8,
@@ -251,13 +263,14 @@ pub(super) fn diff_row(
         .line_height(metrics::ROW_LINE_HEIGHT)
         .font_family(typography::MONOSPACE_FAMILY)
         .text_size(tokens.font_size_sm);
+    let row = shown.row;
     let line = match row.kind {
         DiffRowKind::Hunk => line.child(hunk_gutter(digits, tokens)),
         DiffRowKind::Context | DiffRowKind::Added | DiffRowKind::Deleted => line
             .child(hunk_handle(row, selection, tokens))
             .child(line_numbers(row, selection, digits, tokens)),
     };
-    let line = line.child(content(row, tokens));
+    let line = line.child(content(shown, tokens));
     match position {
         RowPosition::Inner => line.into_any_element(),
         RowPosition::Last => div()

@@ -10,8 +10,10 @@ publish.workspace = true
 async-channel.workspace = true
 async-fs.workspace = true
 desktop-git.workspace = true
+desktop-highlight.workspace = true
 desktop-models.workspace = true
 desktop-storage.workspace = true
+futures-lite.workspace = true
 gpui-kit.workspace = true
 image.workspace = true
 log.workspace = true
@@ -19,7 +21,6 @@ thiserror.workspace = true
 
 [dev-dependencies]
 dunce.workspace = true
-futures-lite.workspace = true
 tempfile.workspace = true
 
 [lints]

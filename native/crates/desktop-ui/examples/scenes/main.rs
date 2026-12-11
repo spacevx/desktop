@@ -3,6 +3,7 @@ mod diff_options_scenes;
 mod diff_scenes;
 mod filter_scenes;
 mod fixture;
+mod highlight_scenes;
 mod history_scenes;
 mod image_scenes;
 mod stash_scenes;
@@ -146,7 +147,8 @@ fn apply_scene(scene: &str, requests: Requests, cx: &mut App) {
                     || diff_options_scenes::apply(other, state, cx)
                     || image_scenes::apply(other, state, cx)
                     || stash_scenes::apply(other, state, cx)
-                    || filter_scenes::apply(other, state, cx);
+                    || filter_scenes::apply(other, state, cx)
+                    || highlight_scenes::apply(other, state, cx);
                 if !is_applied {
                     diff_scenes::apply(other, state, cx);
                 }

@@ -12,6 +12,7 @@ publish = false
 
 [workspace.dependencies]
 desktop-git = { path = "crates/desktop-git" }
+desktop-highlight = { path = "crates/desktop-highlight" }
 desktop-kit = { path = "crates/desktop-kit" }
 desktop-models = { path = "crates/desktop-models" }
 desktop-state = { path = "crates/desktop-state" }
@@ -40,9 +41,11 @@ rusqlite = { version = "0.44.0", default-features = false, features = ["bundled"
 serde = "1"
 serde_json = "1"
 sha2 = "0.10"
+syntect = { version = "5.3.0", default-features = false, features = ["dump-load", "parsing", "regex-fancy"] }
 tar = "0.4"
 tempfile = "3"
 thiserror = "2"
+two-face = { version = "0.5.3", default-features = false, features = ["syntect-fancy"] }
 ureq = "3"
 url = "2.5"
 uuid = { version = "1.29", default-features = false, features = ["std", "v4"] }

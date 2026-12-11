@@ -30,6 +30,7 @@ mod services;
 mod snapshot;
 mod submodule_view;
 mod suggested_actions;
+mod syntax_highlighting;
 #[cfg(test)]
 mod test_support;
 mod tip;
@@ -108,4 +109,7 @@ pub use submodule_view::{
     ShaRole, SubmoduleAccess, SubmoduleDiffModel, SubmoduleItem, SubmoduleItemIcon, SubmoduleSpan,
 };
 pub use suggested_actions::{RemoteSuggestion, format_count};
+pub use syntax_highlighting::{
+    DiffSyntax, FileVersion, LineStyle, SyntaxSpan, TokenClass, VersionSyntax, styled_ranges,
+};
 pub use tip::Tip;

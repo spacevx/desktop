@@ -16,6 +16,7 @@ pub const LINE_NUMBER_CHECK_OFFSET: Pixels = px(3.5);
 pub const GUTTER_BORDER_WIDTH: Pixels = px(1.0);
 pub const NO_NEWLINE_ICON_HEIGHT: u16 = 8;
 pub const NO_NEWLINE_MARGIN: Pixels = px(4.0);
+pub const SYNTAX_LINK_UNDERLINE_THICKNESS: Pixels = px(1.0);
 pub const STATUS_ICON_HEIGHT: u16 = 16;
 pub const KEYBOARD_LINE_SCROLL: Pixels = px(40.0);
 pub const KEYBOARD_PAGE_FRACTION: f32 = 0.875;
