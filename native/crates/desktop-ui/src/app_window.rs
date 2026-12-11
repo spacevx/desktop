@@ -2,24 +2,86 @@ use desktop_kit::{
     Theme,
     tokens::{form, typography, window as chrome},
 };
+use desktop_state::{AppState, RepositoryState};
 use gpui_kit::{
-    App, AppContext, Bounds, Context, IntoElement, ParentElement, Render, SharedString, Styled,
-    Subscription, TitlebarOptions, Window, WindowBounds, WindowOptions, div, relative, size,
+    AnyElement, App, AppContext, Bounds, Context, Entity, EntityId, IntoElement, ParentElement,
+    Render, SharedString, Styled, Subscription, TitlebarOptions, Window, WindowBounds,
+    WindowOptions, div, relative, size,
 };
 
-use crate::window::TitleBar;
+use crate::{
+    app_menu::AppMenuBar, blank_slate::BlankSlate, cloning::CloningRepositoryView,
+    popups::PopupLayer, repository::RepositoryView, toolbar::Toolbar, window::TitleBar,
+};
+
+struct ShownRepository {
+    state: EntityId,
+    view: Entity<RepositoryView>,
+}
 
 struct AppWindow {
-    _subscriptions: [Subscription; 2],
+    app_state: Entity<AppState>,
+    menu_bar: Entity<AppMenuBar>,
+    toolbar: Entity<Toolbar>,
+    blank_slate: Entity<BlankSlate>,
+    cloning: Entity<CloningRepositoryView>,
+    popups: Entity<PopupLayer>,
+    repository: Option<ShownRepository>,
+    _subscriptions: [Subscription; 3],
 }
 
 impl AppWindow {
     fn new(window: &mut Window, cx: &mut Context<'_, Self>) -> Self {
-        Self {
+        let app_state = AppState::global(cx);
+        let mut this = Self {
+            menu_bar: cx.new(|cx| AppMenuBar::new(window, cx)),
+            toolbar: cx.new(|cx| Toolbar::new(window, cx)),
+            blank_slate: cx.new(|cx| BlankSlate::new(window, cx)),
+            cloning: cx.new(|cx| CloningRepositoryView::new(window, cx)),
+            popups: cx.new(|cx| PopupLayer::new(window, cx)),
+            repository: None,
             _subscriptions: [
-                cx.observe_window_activation(window, |_, _, cx| cx.notify()),
+                cx.observe_window_activation(window, Self::window_activation_changed),
                 cx.observe_window_bounds(window, |_, _, cx| cx.notify()),
+                cx.observe_in(&app_state, window, |this, _, window, cx| {
+                    this.show_selected_repository(window, cx);
+                    cx.notify();
+                }),
             ],
+            app_state,
+        };
+        this.show_selected_repository(window, cx);
+        this
+    }
+
+    fn window_activation_changed(&mut self, window: &mut Window, cx: &mut Context<'_, Self>) {
+        if window.is_window_active() {
+            self.app_state
+                .update(cx, |state, cx| state.refresh_selected_repository(cx));
+        }
+        cx.notify();
+    }
+
+    fn show_selected_repository(&mut self, window: &mut Window, cx: &mut Context<'_, Self>) {
+        let selected: Option<Entity<RepositoryState>> =
+            self.app_state.read(cx).selected_repository().cloned();
+        let shown = self.repository.as_ref().map(|shown| shown.state);
+        if shown == selected.as_ref().map(Entity::entity_id) {
+            return;
+        }
+        self.repository = selected.map(|state| ShownRepository {
+            state: state.entity_id(),
+            view: cx.new(|cx| RepositoryView::new(state, window, cx)),
+        });
+    }
+
+    fn content(&self, cx: &App) -> AnyElement {
+        if self.app_state.read(cx).cloning().is_some() {
+            return self.cloning.clone().into_any_element();
+        }
+        match &self.repository {
+            Some(shown) => shown.view.clone().into_any_element(),
+            None => self.blank_slate.clone().into_any_element(),
         }
     }
 }
@@ -36,8 +98,17 @@ impl Render for AppWindow {
             .font_family(typography::SANS_SERIF_FAMILY)
             .text_size(tokens.font_size)
             .line_height(relative(form::LINE_HEIGHT))
-            .child(TitleBar)
-            .child(div().flex_1())
+            .child(TitleBar::new(self.menu_bar.clone()))
+            .child(self.toolbar.clone())
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .flex_1()
+                    .min_h_0()
+                    .child(self.content(cx)),
+            )
+            .child(self.popups.clone())
     }
 }
 

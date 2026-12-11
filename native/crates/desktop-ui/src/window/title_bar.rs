@@ -4,16 +4,25 @@ use desktop_kit::{
     tokens::window as chrome,
 };
 use gpui_kit::{
-    App, InteractiveElement, IntoElement, ParentElement, RenderOnce, Styled, Window,
+    App, Entity, InteractiveElement, IntoElement, ParentElement, RenderOnce, Styled, Window,
     WindowControlArea, div, prelude::FluentBuilder,
 };
 
 use super::window_controls::WindowControls;
+use crate::app_menu::AppMenuBar;
 
 const FULL_OPACITY: f32 = 1.0;
 
 #[derive(IntoElement)]
-pub(crate) struct TitleBar;
+pub(crate) struct TitleBar {
+    menu_bar: Entity<AppMenuBar>,
+}
+
+impl TitleBar {
+    pub(crate) const fn new(menu_bar: Entity<AppMenuBar>) -> Self {
+        Self { menu_bar }
+    }
+}
 
 impl RenderOnce for TitleBar {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
@@ -41,11 +50,18 @@ impl RenderOnce for TitleBar {
             .child(
                 div()
                     .flex()
-                    .flex_1()
+                    .flex_none()
                     .h_full()
                     .items_center()
                     .window_control_area(WindowControlArea::Drag)
                     .child(app_icon),
+            )
+            .child(self.menu_bar)
+            .child(
+                div()
+                    .flex_1()
+                    .h_full()
+                    .window_control_area(WindowControlArea::Drag),
             )
             .when(!window.is_fullscreen(), |title_bar| {
                 title_bar.child(WindowControls)

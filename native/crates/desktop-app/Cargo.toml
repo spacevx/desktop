@@ -7,9 +7,14 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+anyhow.workspace = true
+desktop-git.workspace = true
 desktop-kit.workspace = true
+desktop-state.workspace = true
+desktop-storage.workspace = true
 desktop-ui.workspace = true
 gpui-kit.workspace = true
+log.workspace = true
 
 [lints]
 workspace = true

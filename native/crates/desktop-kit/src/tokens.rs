@@ -2,6 +2,7 @@ pub mod form;
 mod generated;
 pub mod layout;
 pub mod motion;
+pub mod repository;
 pub mod typography;
 pub mod window;
 
