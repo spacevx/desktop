@@ -29,12 +29,16 @@ use desktop_state::{AppState, Popup};
 use gpui_kit::{App, ClickEvent, Context, SharedString, Window};
 
 pub(crate) use self::{
-    add_existing_repository::AddExistingRepositoryDialog, app_error::AppErrorDialog,
-    branches::BranchDialogs, clone_repository::CloneRepositoryDialog,
+    add_existing_repository::AddExistingRepositoryDialog,
+    app_error::AppErrorDialog,
+    branches::{BranchDialogs, CreateBranchDialog, CreateBranchPurpose},
+    clone_repository::CloneRepositoryDialog,
     commit_operation::CommitOperationDialog,
     confirm_commit_filtered_changes::ConfirmCommitFilteredChangesDialog,
-    create_repository::CreateRepositoryDialog, hooks_popup::HooksPopup,
-    remove_repository::RemoveRepositoryDialog, stash_popup::StashPopup,
+    create_repository::CreateRepositoryDialog,
+    hooks_popup::HooksPopup,
+    remove_repository::RemoveRepositoryDialog,
+    stash_popup::StashPopup,
     worktree_popup::WorktreePopupView,
 };
 

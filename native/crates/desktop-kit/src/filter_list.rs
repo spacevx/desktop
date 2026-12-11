@@ -144,6 +144,13 @@ impl FilterList {
         }
     }
 
+    pub fn item_count(&self) -> usize {
+        self.rows
+            .iter()
+            .filter(|row| matches!(row, Row::Item(_)))
+            .count()
+    }
+
     pub fn selected_item(&self) -> Option<&FilterListItem> {
         match self.rows.get(self.selected_row?)? {
             Row::Item(filtered) => Some(&filtered.item),

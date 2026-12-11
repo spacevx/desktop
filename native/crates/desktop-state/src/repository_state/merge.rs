@@ -185,6 +185,7 @@ impl RepositoryState {
                 }
                 self.merge_branch(*their_branch, method, cx);
             }
+            RetryAction::CherryPick(retry) => self.retry_cherry_pick(*retry, cx),
         }
     }
 

@@ -1,4 +1,6 @@
-use desktop_models::{Branch, ManualConflictResolution, StatusResult};
+use desktop_models::{
+    Branch, ManualConflictResolution, MultiCommitOperationProgress, StatusResult,
+};
 use gpui_kit::{Context, Task};
 
 use super::{RepositoryEvent, RepositoryState, conflicts::conflicts_step};
@@ -21,6 +23,7 @@ pub(super) struct OperationSlot {
     pub(super) state: Option<MultiCommitOperationState>,
     pub(super) conflict: Option<ConflictState>,
     pub(super) task: Option<Task<()>>,
+    pub(super) progress: Option<MultiCommitOperationProgress>,
 }
 
 pub(super) fn conflicts_description(state: &MultiCommitOperationState) -> OperationDescription {
@@ -90,6 +93,7 @@ impl RepositoryState {
 
     pub fn end_operation(&mut self, cx: &mut Context<'_, Self>) {
         self.operation.task = None;
+        self.operation.progress = None;
         if self.operation.state.take().is_some() {
             cx.notify();
         }
@@ -203,8 +207,10 @@ impl RepositoryState {
         self.end_operation_flow(cx);
         match detail {
             OperationDetail::Merge { method, .. } => self.abort_merge_with(method, cx),
+            OperationDetail::CherryPick { source_branch, .. } => {
+                self.abort_cherry_pick_operation(source_branch, cx);
+            }
             OperationDetail::Rebase { .. }
-            | OperationDetail::CherryPick { .. }
             | OperationDetail::Squash { .. }
             | OperationDetail::Reorder { .. } => {
                 log::error!("Aborting a {} is not supported yet", detail.kind().label());
@@ -224,8 +230,8 @@ impl RepositoryState {
             OperationDetail::Merge { method, .. } => {
                 self.finish_conflicted_merge(method, their_branch, cx);
             }
+            OperationDetail::CherryPick { .. } => self.continue_cherry_pick_operation(cx),
             detail @ (OperationDetail::Rebase { .. }
-            | OperationDetail::CherryPick { .. }
             | OperationDetail::Squash { .. }
             | OperationDetail::Reorder { .. }) => {
                 log::error!(

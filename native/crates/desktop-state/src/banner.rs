@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use crate::MultiCommitOperationKind;
+use crate::{CherryPickBanner, MultiCommitOperationKind};
 
 const SUCCESS_TIMEOUT: Duration = Duration::from_secs(5);
 
@@ -18,6 +18,7 @@ pub enum Banner {
         their_branch: Option<String>,
     },
     ConflictsFound(OperationDescription),
+    CherryPick(CherryPickBanner),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -26,6 +27,7 @@ pub enum BannerKind {
     MergeConflictsFound,
     BranchAlreadyUpToDate,
     ConflictsFound,
+    CherryPick,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -48,6 +50,7 @@ impl Banner {
             Self::MergeConflictsFound { .. } => BannerKind::MergeConflictsFound,
             Self::BranchAlreadyUpToDate { .. } => BannerKind::BranchAlreadyUpToDate,
             Self::ConflictsFound(_) => BannerKind::ConflictsFound,
+            Self::CherryPick(_) => BannerKind::CherryPick,
         }
     }
 
@@ -61,6 +64,7 @@ impl Banner {
             Self::MergeConflictsFound { .. } | Self::ConflictsFound(_) => {
                 BannerDismissal::OnlyByAction
             }
+            Self::CherryPick(banner) => banner.dismissal(),
         }
     }
 

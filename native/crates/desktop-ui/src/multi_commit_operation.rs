@@ -1,3 +1,4 @@
+mod cherry_pick;
 mod choose_branch;
 mod commit_conflicts_warning;
 mod confirm_abort;
@@ -5,6 +6,7 @@ mod conflicts_dialog;
 mod file_list;
 mod flow;
 mod local_changes_overwritten;
+mod progress_dialog;
 
 use desktop_kit::Availability;
 use desktop_state::{OperationPopup, Popup};

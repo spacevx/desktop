@@ -54,7 +54,7 @@ fn conflicts_message(description: &OperationDescription) -> Vec<MessagePart> {
     parts
 }
 
-fn glyph(symbol: IconSymbol, color: Rgba, tokens: &Tokens) -> AnyElement {
+pub(super) fn glyph(symbol: IconSymbol, color: Rgba, tokens: &Tokens) -> AnyElement {
     div()
         .flex()
         .flex_none()
@@ -65,7 +65,7 @@ fn glyph(symbol: IconSymbol, color: Rgba, tokens: &Tokens) -> AnyElement {
         .into_any_element()
 }
 
-fn message(parts: &[MessagePart]) -> AnyElement {
+pub(super) fn message(parts: &[MessagePart]) -> AnyElement {
     div()
         .min_w_0()
         .truncate()
@@ -81,7 +81,7 @@ fn view_conflicts() -> AnyElement {
         .into_any_element()
 }
 
-fn conflicts_row(parts: &[MessagePart], tokens: &Tokens) -> Vec<AnyElement> {
+pub(super) fn conflicts_row(parts: &[MessagePart], tokens: &Tokens) -> Vec<AnyElement> {
     vec![
         glyph(octicons::ALERT, tokens.color_conflicted, tokens),
         div()
@@ -132,6 +132,7 @@ impl RenderOnce for BannerContent {
             Banner::ConflictsFound(description) => {
                 conflicts_row(&conflicts_message(description), tokens)
             }
+            Banner::CherryPick(banner) => super::cherry_pick::children(banner, tokens),
         };
         div()
             .flex()

@@ -16,6 +16,13 @@ use super::{
 };
 use crate::dialogs::{DialogShell, PopupDialog};
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum CreateBranchPurpose {
+    #[default]
+    Branch,
+    CherryPick,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Progress {
     Editing,
@@ -31,6 +38,7 @@ pub(crate) struct CreateBranchDialog {
     failure: Option<String>,
     frozen_base: Option<BranchBase>,
     progress: Progress,
+    purpose: CreateBranchPurpose,
     creation: Option<Task<()>>,
     _subscription: Subscription,
 }
@@ -68,8 +76,25 @@ impl CreateBranchDialog {
             failure: None,
             frozen_base: None,
             progress: Progress::Editing,
+            purpose: CreateBranchPurpose::Branch,
             creation: None,
             _subscription: subscription,
+        }
+    }
+
+    pub(crate) const fn with_purpose(mut self, purpose: CreateBranchPurpose) -> Self {
+        self.purpose = purpose;
+        self
+    }
+
+    fn dismiss(&mut self, _window: &mut Window, cx: &mut Context<'_, Self>) {
+        match (self.purpose, &self.repository) {
+            (CreateBranchPurpose::CherryPick, Some(repository)) => {
+                repository.update(cx, RepositoryState::end_operation_flow);
+            }
+            (CreateBranchPurpose::CherryPick, None) | (CreateBranchPurpose::Branch, _) => {
+                self.shell.dismiss(cx);
+            }
         }
     }
 
@@ -152,6 +177,12 @@ impl CreateBranchDialog {
         self.frozen_base = self.base(cx);
         self.progress = Progress::Creating;
         cx.notify();
+        if self.purpose == CreateBranchPurpose::CherryPick {
+            repository.update(cx, |repository, cx| {
+                repository.create_branch_and_cherry_pick(creation, cx);
+            });
+            return;
+        }
         let task = repository.update(cx, |repository, cx| repository.create_branch(creation, cx));
         self.creation = Some(cx.spawn(async move |this, cx| {
             task.await;

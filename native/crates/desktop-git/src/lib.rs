@@ -72,7 +72,10 @@ pub use checkout::{
     checkout_conflicted_file, checkout_paths,
 };
 pub use checkout_index::checkout_index;
-pub use cherry_pick::is_cherry_pick_head_found;
+pub use cherry_pick::{
+    CherryPickProgressCallback, CherryPickResult, CherryPickSnapshot, abort_cherry_pick,
+    cherry_pick, continue_cherry_pick, get_cherry_pick_snapshot, is_cherry_pick_head_found,
+};
 pub use clone::{CloneProgressCallback, clone};
 pub use commit::{
     CommitFlag, CommitRequest, create_commit, create_commit_with_hooks, create_merge_commit,

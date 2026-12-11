@@ -1,27 +1,35 @@
-use desktop_state::{AppState, OperationStep, Popup, RepositoryState};
+use desktop_state::{AppState, MultiCommitOperationKind, OperationStep, Popup, RepositoryState};
 use gpui_kit::{
     AnyElement, App, AppContext, Context, Entity, IntoElement, ParentElement, Render, Subscription,
     Window, div,
 };
 
 use super::{
-    choose_branch::MergeChooseBranchDialog, confirm_abort::ConfirmAbortDialog,
-    conflicts_dialog::ConflictsDialog,
+    cherry_pick::CherryPickChooseBranchDialog, choose_branch::MergeChooseBranchDialog,
+    confirm_abort::ConfirmAbortDialog, conflicts_dialog::ConflictsDialog,
+    progress_dialog::ProgressDialog,
 };
-use crate::popups::{focus_default, mark_closed};
+use crate::{
+    dialogs::{CreateBranchDialog, CreateBranchPurpose},
+    popups::{focus_default, mark_closed},
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum StepKey {
     ChooseBranch,
+    CreateBranch,
+    Progress,
     Conflicts,
     ConfirmAbort,
     Hidden,
 }
 
 impl StepKey {
-    const fn of(step: Option<&OperationStep>) -> Self {
+    const fn of(step: Option<&OperationStep>, has_progress: bool) -> Self {
         match step {
             Some(OperationStep::ChooseBranch(_)) => Self::ChooseBranch,
+            Some(OperationStep::CreateBranch(_)) => Self::CreateBranch,
+            Some(OperationStep::ShowProgress) if has_progress => Self::Progress,
             Some(OperationStep::ShowConflicts(_)) => Self::Conflicts,
             Some(OperationStep::ConfirmAbort(_)) => Self::ConfirmAbort,
             Some(OperationStep::ShowProgress | OperationStep::HideConflicts(_)) | None => {
@@ -33,6 +41,9 @@ impl StepKey {
 
 enum StepView {
     ChooseBranch(Entity<MergeChooseBranchDialog>),
+    CherryPickBranch(Entity<CherryPickChooseBranchDialog>),
+    CreateBranch(Entity<CreateBranchDialog>),
+    Progress(Entity<ProgressDialog>),
     Conflicts(Entity<ConflictsDialog>),
     ConfirmAbort(Entity<ConfirmAbortDialog>),
     Hidden,
@@ -49,6 +60,17 @@ pub(crate) struct MultiCommitOperationPopup {
 fn step_of(repository: Option<&Entity<RepositoryState>>, cx: &App) -> Option<OperationStep> {
     let state = repository?.read(cx).multi_commit_operation()?;
     Some(state.step.clone())
+}
+
+fn has_progress(repository: Option<&Entity<RepositoryState>>, cx: &App) -> bool {
+    repository.is_some_and(|repository| repository.read(cx).operation_progress().is_some())
+}
+
+fn is_cherry_pick(repository: &Entity<RepositoryState>, cx: &App) -> bool {
+    repository
+        .read(cx)
+        .multi_commit_operation()
+        .is_some_and(|state| state.kind() == MultiCommitOperationKind::CherryPick)
 }
 
 impl MultiCommitOperationPopup {
@@ -72,7 +94,7 @@ impl MultiCommitOperationPopup {
 
     fn synchronize(&mut self, window: &mut Window, cx: &mut Context<'_, Self>) {
         let step = step_of(self.repository.as_ref(), cx);
-        let key = StepKey::of(step.as_ref());
+        let key = StepKey::of(step.as_ref(), has_progress(self.repository.as_ref(), cx));
         if key == self.key {
             return;
         }
@@ -94,9 +116,21 @@ impl MultiCommitOperationPopup {
         };
         let popup = self.popup.clone();
         match step {
+            OperationStep::ChooseBranch(choose) if is_cherry_pick(&repository, cx) => {
+                StepView::CherryPickBranch(cx.new(|cx| {
+                    CherryPickChooseBranchDialog::new(popup, repository, *choose, window, cx)
+                }))
+            }
             OperationStep::ChooseBranch(choose) => StepView::ChooseBranch(
                 cx.new(|cx| MergeChooseBranchDialog::new(popup, repository, *choose, window, cx)),
             ),
+            OperationStep::CreateBranch(create) => StepView::CreateBranch(cx.new(|cx| {
+                CreateBranchDialog::new(popup, &create.initial_name, None, window, cx)
+                    .with_purpose(CreateBranchPurpose::CherryPick)
+            })),
+            OperationStep::ShowProgress if self.key == StepKey::Progress => {
+                StepView::Progress(cx.new(|cx| ProgressDialog::new(popup, repository, cx)))
+            }
             OperationStep::ShowConflicts(_) => {
                 StepView::Conflicts(cx.new(|cx| ConflictsDialog::new(popup, repository, cx)))
             }
@@ -119,6 +153,9 @@ impl MultiCommitOperationPopup {
     pub(crate) fn focus_default(&self, window: &mut Window, cx: &mut App) {
         match &self.view {
             StepView::ChooseBranch(view) => focus_default(view, window, cx),
+            StepView::CherryPickBranch(view) => focus_default(view, window, cx),
+            StepView::CreateBranch(view) => focus_default(view, window, cx),
+            StepView::Progress(view) => focus_default(view, window, cx),
             StepView::Conflicts(view) => focus_default(view, window, cx),
             StepView::ConfirmAbort(view) => focus_default(view, window, cx),
             StepView::Hidden => {}
@@ -129,6 +166,9 @@ impl MultiCommitOperationPopup {
         self.leave_step(cx);
         match &self.view {
             StepView::ChooseBranch(view) => mark_closed(view, cx),
+            StepView::CherryPickBranch(view) => mark_closed(view, cx),
+            StepView::CreateBranch(view) => mark_closed(view, cx),
+            StepView::Progress(view) => mark_closed(view, cx),
             StepView::Conflicts(view) => mark_closed(view, cx),
             StepView::ConfirmAbort(view) => mark_closed(view, cx),
             StepView::Hidden => {}
@@ -138,6 +178,9 @@ impl MultiCommitOperationPopup {
     fn element(&self) -> AnyElement {
         match &self.view {
             StepView::ChooseBranch(view) => view.clone().into_any_element(),
+            StepView::CherryPickBranch(view) => view.clone().into_any_element(),
+            StepView::CreateBranch(view) => view.clone().into_any_element(),
+            StepView::Progress(view) => view.clone().into_any_element(),
             StepView::Conflicts(view) => view.clone().into_any_element(),
             StepView::ConfirmAbort(view) => view.clone().into_any_element(),
             StepView::Hidden => div().into_any_element(),

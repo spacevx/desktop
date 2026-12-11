@@ -9,6 +9,8 @@ mod branch_popup;
 mod changes;
 mod changes_filter;
 mod changes_labels;
+mod cherry_pick;
+mod cherry_pick_operations;
 mod clone_destination;
 mod commit_form;
 mod commit_operations;
@@ -90,6 +92,19 @@ pub use changes_filter::{
 };
 pub use changes_labels::{changed_files_counter, changed_files_label};
 pub use changes_labels::{filtered_changed_files_label, hidden_changes_link_label};
+pub use cherry_pick::{
+    CherryPickBanner, CherryPickRequest, CherryPickRetry, CherryPickTargetOrigin, CherryPickUndo,
+    can_cherry_pick_onto, cherry_pick_button_text, cherry_pick_conflicts_message,
+    cherry_pick_undone_message, commits_noun, create_branch_button_text,
+    initial_cherry_pick_progress, progress_position, progress_title, same_branch_tooltip,
+    successful_cherry_pick_message, target_branch_dialog_title,
+};
+pub use cherry_pick_operations::{
+    CherryPickBranchOutcome, CherryPickOutcome, CherryPickProgressSender, CherryPickRun,
+    CherryPickUndoOutcome, CherryPickUndoRequest, abort_cherry_pick_and_return,
+    checkout_and_cherry_pick, clear_cherry_picking_head, continue_cherry_pick_with_progress,
+    create_branch_for_cherry_pick, uncommitted_paths, undo_cherry_pick,
+};
 pub use clone_destination::{
     CloneDestinationProblem, clone_destination_problem, clone_path_for_url,
     clone_path_in_directory, clone_url,
@@ -176,8 +191,8 @@ pub use merge_preview::{
     load_merge_preview,
 };
 pub use multi_commit_operation::{
-    ChooseBranchStep, ConflictResolutionHistory, ConflictsStep, MultiCommitOperationKind,
-    MultiCommitOperationState, OperationDetail, OperationStep,
+    ChooseBranchStep, ConflictResolutionHistory, ConflictsStep, CreateBranchStep,
+    MultiCommitOperationKind, MultiCommitOperationState, OperationDetail, OperationStep,
 };
 pub use operation_popup::{OperationPopup, RetryAction, parse_files_to_be_overwritten};
 pub use operations::{

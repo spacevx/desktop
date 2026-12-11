@@ -1,3 +1,4 @@
+mod cherry_pick;
 mod merge;
 
 use desktop_kit::{Banner as BannerFrame, BannerPresence};
@@ -20,6 +21,7 @@ const fn element_id(banner: &Banner) -> &'static str {
         Banner::BranchAlreadyUpToDate { .. } => "successful-merge",
         Banner::MergeConflictsFound { .. } => "merge-conflicts-banner",
         Banner::ConflictsFound(_) => "conflicts-found-banner",
+        Banner::CherryPick(banner) => banner.element_id(),
     }
 }
 

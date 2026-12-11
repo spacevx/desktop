@@ -8,7 +8,7 @@ use gpui_kit::{
     ClickEvent, Context, Div, IntoElement, ParentElement, Render, SharedString, Styled, Window, div,
 };
 
-use super::{CreateBranchDialog, Progress};
+use super::{CreateBranchDialog, CreateBranchPurpose, Progress};
 use crate::dialogs::{
     action,
     branches::ref_name::{error_row, ref_name_box, warning_row},
@@ -124,21 +124,28 @@ impl Render for CreateBranchDialog {
         let is_idle = self.progress == Progress::Editing;
         let can_create =
             is_idle && can_create_branch(&validation.name, validation.error.as_deref());
+        let (title, ok_text) = match self.purpose {
+            CreateBranchPurpose::Branch => ("Create a branch", "Create branch"),
+            CreateBranchPurpose::CherryPick => {
+                ("Cherry-pick to new branch", "Create branch and cherry-pick")
+            }
+        };
         let footer = OkCancelButtonGroup::new()
-            .ok_text("Create branch")
+            .ok_text(ok_text)
             .ok_availability(enabled_when(can_create))
             .cancel_availability(enabled_when(is_idle))
             .on_ok(cx.listener(|this, _: &ClickEvent, window, cx| this.create(window, cx)))
-            .on_cancel(self.shell.cancellation());
+            .on_cancel(cx.listener(|this, _: &ClickEvent, window, cx| this.dismiss(window, cx)));
         let remote_warning = (validation.error.is_none() && validation.has_remote_namesake)
             .then(|| Self::remote_warning(validation.name.clone(), tokens));
         let base = self
             .base(cx)
             .map(|base| self.base_selection(base, tokens, cx));
         self.shell
-            .dialog("create-branch", "Create a branch")
+            .dialog("create-branch", title)
             .width(metrics::CREATE_BRANCH_DIALOG_WIDTH)
             .on_submit(action(cx, Self::create))
+            .on_dismissed(action(cx, Self::dismiss))
             .child(ref_name_box("create-branch-name", &self.name, tokens, cx))
             .children(validation.error.map(|error| error_row(error, tokens)))
             .children(remote_warning)

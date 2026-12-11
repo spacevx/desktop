@@ -1,6 +1,8 @@
 use desktop_git::MergeMethod;
 use desktop_models::{Branch, CommitOneLine, CommitSha};
 
+use crate::CherryPickTargetOrigin;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum MultiCommitOperationKind {
     Rebase,
@@ -65,6 +67,7 @@ pub enum OperationDetail {
     CherryPick {
         source_branch: Option<Branch>,
         commits: Vec<CommitOneLine>,
+        target_origin: CherryPickTargetOrigin,
     },
     Squash {
         commits: Vec<CommitOneLine>,
@@ -137,9 +140,15 @@ pub struct ConflictsStep {
     pub their_branch: Option<String>,
 }
 
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct CreateBranchStep {
+    pub initial_name: String,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum OperationStep {
     ChooseBranch(Box<ChooseBranchStep>),
+    CreateBranch(CreateBranchStep),
     ShowProgress,
     ShowConflicts(ConflictsStep),
     HideConflicts(ConflictsStep),
@@ -152,7 +161,10 @@ impl OperationStep {
     }
 
     pub const fn is_starting_step(&self) -> bool {
-        matches!(self, Self::ChooseBranch(_) | Self::ShowProgress)
+        matches!(
+            self,
+            Self::ChooseBranch(_) | Self::CreateBranch(_) | Self::ShowProgress
+        )
     }
 
     pub const fn conflicts(&self) -> Option<&ConflictsStep> {
@@ -160,7 +172,7 @@ impl OperationStep {
             Self::ShowConflicts(step) | Self::HideConflicts(step) | Self::ConfirmAbort(step) => {
                 Some(step)
             }
-            Self::ChooseBranch(_) | Self::ShowProgress => None,
+            Self::ChooseBranch(_) | Self::CreateBranch(_) | Self::ShowProgress => None,
         }
     }
 }

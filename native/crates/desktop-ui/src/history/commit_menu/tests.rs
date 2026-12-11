@@ -1,5 +1,6 @@
 use desktop_models::{Commit, CommitData, CommitIdentity, CommitSha};
 use desktop_state::CommitLocation;
+use desktop_win::context_menu::Availability;
 
 use super::{CommitAction, MenuCommit, MenuEntry, multiple_commits_menu, single_commit_menu};
 
@@ -29,6 +30,7 @@ fn target(commit: &Commit, row: usize, is_local: bool, local: usize) -> MenuComm
         github_label: "View on GitHub",
         github_url: Some(GITHUB_URL.to_owned()),
         unpushed_tags: vec!["v2".to_owned()],
+        cherry_pick: Availability::Enabled,
     }
 }
 
@@ -150,8 +152,36 @@ fn copies_every_tag_and_links_a_pushed_commit() {
 }
 
 #[test]
-fn offers_only_disabled_actions_for_several_commits() {
-    let entries = multiple_commits_menu(3);
+fn offers_only_cherry_pick_for_several_commits() {
+    let entries = multiple_commits_menu(3, Availability::Enabled);
+    assert_eq!(
+        action_of(&entries, "Cherry-pick 3 commits…"),
+        Some(&CommitAction::CherryPick)
+    );
+    assert_eq!(action_of(&entries, "Squash 3 commits…"), None);
+}
+
+#[test]
+fn disables_cherry_pick_during_an_operation() {
+    let commit = commit(&[]);
+    let mut busy = target(&commit, 1, true, 2);
+    busy.cherry_pick = Availability::Disabled;
+    assert_eq!(
+        action_of(&single_commit_menu(&busy), "Cherry-pick commit…"),
+        None
+    );
+    assert_eq!(
+        action_of(
+            &single_commit_menu(&target(&commit, 1, true, 2)),
+            "Cherry-pick commit…"
+        ),
+        Some(&CommitAction::CherryPick)
+    );
+}
+
+#[test]
+fn offers_only_disabled_actions_during_an_operation() {
+    let entries = multiple_commits_menu(3, Availability::Disabled);
     assert_eq!(
         labels(&entries),
         [

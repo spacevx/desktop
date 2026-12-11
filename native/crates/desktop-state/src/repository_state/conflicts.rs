@@ -91,8 +91,12 @@ impl RepositoryState {
                     source_branch: None,
                 }
             }
-            ConflictKind::Rebase { .. } | ConflictKind::CherryPick { .. } => {
-                log::info!("Conflicts of a rebase or a cherry-pick are not handled yet");
+            ConflictKind::CherryPick { .. } => {
+                self.initialize_cherry_pick_from_conflicts(cx);
+                return;
+            }
+            ConflictKind::Rebase { .. } => {
+                log::info!("Conflicts of a rebase are not handled yet");
                 return;
             }
         };

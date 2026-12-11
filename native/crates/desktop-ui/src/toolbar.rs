@@ -27,6 +27,7 @@ use gpui_kit::{
     base::ElementExt, div, px, size,
 };
 
+pub(crate) use self::row_colors::RowColors;
 use self::{
     branch_button::{branch_button, branch_disclosure},
     branch_list::BranchList,

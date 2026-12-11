@@ -90,6 +90,7 @@ fn is_showing_conflicts(repository: &RepositoryState) -> bool {
         .is_some_and(|operation| match &operation.step {
             OperationStep::ShowConflicts(step) => step.their_branch.is_some(),
             OperationStep::ChooseBranch(_)
+            | OperationStep::CreateBranch(_)
             | OperationStep::ShowProgress
             | OperationStep::HideConflicts(_)
             | OperationStep::ConfirmAbort(_) => false,

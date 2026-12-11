@@ -1,5 +1,6 @@
 mod branches;
 mod changes;
+mod cherry_pick;
 mod commits;
 mod compare;
 mod conflicts;

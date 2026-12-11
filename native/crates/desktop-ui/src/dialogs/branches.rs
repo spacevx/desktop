@@ -8,8 +8,8 @@ mod rename_branch;
 use desktop_state::{AppState, BranchPopup, Popup, RepositoryState};
 use gpui_kit::{AnyElement, App, AppContext, Context, Entity, IntoElement, Window};
 
+pub(crate) use self::create_branch::{CreateBranchDialog, CreateBranchPurpose};
 use self::{
-    create_branch::CreateBranchDialog,
     create_tag::CreateTagDialog,
     delete_branch::{DeleteBranchDialog, DeleteRemoteBranchDialog},
     delete_tag::DeleteTagDialog,

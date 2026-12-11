@@ -1,4 +1,5 @@
 mod branches;
+mod cherry_pick;
 mod commits;
 mod compare;
 mod diff_samples;
@@ -215,6 +216,7 @@ impl Fixture {
         repositories.extend(branches::repositories(&git, &root)?);
         repositories.extend(merge::repositories(&git, &root)?);
         repositories.extend(compare::repositories(&git, &root)?);
+        repositories.extend(cherry_pick::repositories(&git, &root)?);
         Ok(Self {
             git,
             root,

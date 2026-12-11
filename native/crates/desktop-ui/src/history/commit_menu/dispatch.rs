@@ -39,6 +39,10 @@ fn perform(
         }
         CommitAction::CreateTag => show_branch_popup(BranchPopup::create_tag(commit.sha), cx),
         CommitAction::DeleteTag(name) => show_branch_popup(BranchPopup::DeleteTag { name }, cx),
+        CommitAction::CherryPick => repository.update(cx, |repository, cx| {
+            let commits = repository.selected_commits_to_cherry_pick();
+            repository.start_cherry_pick_flow(commits, cx);
+        }),
     }
 }
 

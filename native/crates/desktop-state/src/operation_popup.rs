@@ -1,6 +1,8 @@
 use desktop_git::MergeMethod;
 use desktop_models::{Branch, WorkingDirectoryFileChange};
 
+use crate::CherryPickRetry;
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum OperationPopup {
     MultiCommitOperation,
@@ -19,12 +21,14 @@ pub enum RetryAction {
         their_branch: Box<Branch>,
         method: MergeMethod,
     },
+    CherryPick(Box<CherryPickRetry>),
 }
 
 impl RetryAction {
     pub const fn name(&self) -> &'static str {
         match self {
             Self::Merge { .. } => "merge",
+            Self::CherryPick(_) => "cherry-pick",
         }
     }
 }

@@ -24,6 +24,7 @@ pub(super) enum CommitAction {
     CreateBranch,
     CreateTag,
     DeleteTag(String),
+    CherryPick,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -40,6 +41,16 @@ impl MenuEntry {
         Self::Item {
             label: label.into(),
             action: None,
+        }
+    }
+
+    fn available_when(label: String, availability: Availability, action: CommitAction) -> Self {
+        Self::Item {
+            label,
+            action: match availability {
+                Availability::Enabled => Some(action),
+                Availability::Disabled => None,
+            },
         }
     }
 
@@ -72,6 +83,7 @@ pub(super) struct MenuCommit<'a> {
     pub(super) github_label: &'static str,
     pub(super) github_url: Option<String>,
     pub(super) unpushed_tags: Vec<String>,
+    pub(super) cherry_pick: Availability,
 }
 
 impl MenuCommit<'_> {
@@ -152,7 +164,11 @@ pub(super) fn single_commit_menu(target: &MenuCommit<'_>) -> Vec<MenuEntry> {
     };
     let github = target.github_url.clone().filter(|_| !target.is_local);
     entries.extend([
-        MenuEntry::disabled("Cherry-pick commit…"),
+        MenuEntry::available_when(
+            "Cherry-pick commit…".to_owned(),
+            target.cherry_pick,
+            CommitAction::CherryPick,
+        ),
         MenuEntry::Separator,
         MenuEntry::Item {
             label: "Copy SHA".to_owned(),
@@ -170,12 +186,24 @@ pub(super) fn single_commit_menu(target: &MenuCommit<'_>) -> Vec<MenuEntry> {
     entries
 }
 
-pub(super) fn multiple_commits_menu(count: usize) -> Vec<MenuEntry> {
+pub(super) fn multiple_commits_menu(count: usize, cherry_pick: Availability) -> Vec<MenuEntry> {
     vec![
-        MenuEntry::disabled(format!("Cherry-pick {count} commits…")),
+        MenuEntry::available_when(
+            format!("Cherry-pick {count} commits…"),
+            cherry_pick,
+            CommitAction::CherryPick,
+        ),
         MenuEntry::disabled(format!("Squash {count} commits…")),
         MenuEntry::disabled(format!("Reorder {count} commits…")),
     ]
+}
+
+fn cherry_pick_availability(state: &RepositoryState) -> Availability {
+    if state.multi_commit_operation().is_some() {
+        Availability::Disabled
+    } else {
+        Availability::Enabled
+    }
 }
 
 pub(super) fn open(
@@ -194,8 +222,9 @@ pub(super) fn open(
         return;
     };
     let selected_count = history.selection().shas().len();
+    let cherry_pick = cherry_pick_availability(state);
     let entries = if selected_count > 1 {
-        multiple_commits_menu(selected_count)
+        multiple_commits_menu(selected_count, cherry_pick)
     } else {
         let model = state.repository();
         let target = MenuCommit {
@@ -209,6 +238,7 @@ pub(super) fn open(
                 .as_ref()
                 .and_then(|github| commit_url(github, commit.sha.as_str(), None)),
             unpushed_tags: state.tags_to_push(),
+            cherry_pick,
         };
         single_commit_menu(&target)
     };
