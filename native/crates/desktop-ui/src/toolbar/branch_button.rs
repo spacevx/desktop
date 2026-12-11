@@ -5,6 +5,8 @@ use desktop_kit::{
 use desktop_state::{BranchButtonIcon, BranchButtonState, FoldoutAccess};
 use gpui_kit::SharedString;
 
+pub(crate) use crate::history::open_branches_on_commit_drag;
+
 use super::button::{Disclosure, IconMotion, ToolbarButton, TooltipRule};
 
 const fn icon_of(icon: BranchButtonIcon) -> (IconSymbol, IconMotion) {

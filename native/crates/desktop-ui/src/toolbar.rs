@@ -29,7 +29,7 @@ use gpui_kit::{
 
 pub(crate) use self::row_colors::RowColors;
 use self::{
-    branch_button::{branch_button, branch_disclosure},
+    branch_button::{branch_button, branch_disclosure, open_branches_on_commit_drag},
     branch_list::BranchList,
     button::{Disclosure, ToolbarButton},
     foldout::{FoldoutLayer, FoldoutPlacement, toggle},
@@ -274,7 +274,10 @@ impl Toolbar {
                 button.on_click(|_event, _window, cx| toggle(Foldout::Branch, cx))
             }
         };
-        Some(sized(metrics::BRANCH_BUTTON_WIDTH, button))
+        Some(open_branches_on_commit_drag(sized(
+            metrics::BRANCH_BUTTON_WIDTH,
+            button,
+        )))
     }
 
     fn push_pull_button(&self, cx: &App) -> Option<AnyElement> {

@@ -18,6 +18,10 @@ mod summary_meta;
 
 use gpui_kit::App;
 
-pub(crate) use self::{pane::HistoryPane, sidebar::HistorySidebar};
+pub(crate) use self::{
+    commit_drag::{hover_branch, open_branches_on_commit_drag, take_dropped_commits},
+    pane::HistoryPane,
+    sidebar::HistorySidebar,
+};
 
 pub(crate) const fn init(_cx: &mut App) {}

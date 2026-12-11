@@ -1,3 +1,4 @@
+mod branch_target;
 mod element;
 mod keyboard;
 mod view;
@@ -15,6 +16,9 @@ use gpui_kit::{
     StatefulInteractiveElement, Styled, Task, Window, div, px,
 };
 
+pub(crate) use self::branch_target::{
+    hover_branch, open_branches_on_commit_drag, take_dropped_commits,
+};
 pub(super) use self::keyboard::{keyboard_layer, on_keyboard_key, start_keyboard_reorder};
 use self::view::CommitDragView;
 

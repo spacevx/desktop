@@ -11,8 +11,8 @@ use desktop_kit::{
 };
 use desktop_models::{Branch, BranchKind, CommitSha};
 use desktop_state::{
-    AppState, BranchGroup, BranchPopup, BranchTipDates, Foldout, Popup, RepositoryState, Services,
-    group_branches, load_branch_tip_dates, relative_time, unique_tips,
+    AppState, BranchGroup, BranchPopup, BranchTipDates, DraggedCommits, Foldout, Popup,
+    RepositoryState, Services, group_branches, load_branch_tip_dates, relative_time, unique_tips,
 };
 use gpui_kit::{
     AnyElement, App, AppContext, ClickEvent, Context, Div, Entity, InteractiveElement, IntoElement,
@@ -22,6 +22,7 @@ use gpui_kit::{
 
 use self::no_branches::no_branches;
 use super::row_colors::RowColors;
+use crate::history::{hover_branch, take_dropped_commits};
 
 const FILTER_PLACEHOLDER: &str = "Filter";
 const NEW_BRANCH_LABEL: &str = "New branch";
@@ -125,6 +126,28 @@ fn menu_click(
     }
 }
 
+fn drop_on_branch(
+    list: WeakEntity<BranchList>,
+    branch: Branch,
+) -> impl Fn(&DraggedCommits, &mut Window, &mut App) + 'static {
+    move |payload, _, cx| {
+        let commits = take_dropped_commits(payload, cx);
+        let Some(list) = list.upgrade() else {
+            return;
+        };
+        let list = list.read(cx);
+        if is_current(&branch, list.shown.current.as_ref()) {
+            return;
+        }
+        let repository = list.repository.clone();
+        AppState::global(cx).update(cx, |state, cx| state.close_foldout(Foldout::Branch, cx));
+        let target = branch.clone();
+        repository.update(cx, |repository, cx| {
+            repository.start_cherry_pick_with_branch(target, commits, cx);
+        });
+    }
+}
+
 fn item_renderer(
     rows: Rows,
     list: WeakEntity<BranchList>,
@@ -134,8 +157,13 @@ fn item_renderer(
         let Some(branch) = rows.branches.get(&filtered.item.id) else {
             return div().into_any_element();
         };
+        let name = branch.name.as_str().to_owned();
         row(&rows, branch, filtered, context, Theme::tokens(cx))
             .on_mouse_down(MouseButton::Right, menu_click(list.clone(), branch.clone()))
+            .on_drag_move::<DraggedCommits>(move |event, window, cx| {
+                hover_branch(&name, event, window, cx);
+            })
+            .on_drop(drop_on_branch(list.clone(), branch.clone()))
             .into_any_element()
     }
 }
