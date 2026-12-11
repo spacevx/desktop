@@ -2,11 +2,12 @@ use desktop_kit::{
     Theme,
     tokens::{form, typography, window as chrome},
 };
-use desktop_state::{AppState, RepositoryState};
+use desktop_state::{AppState, Foldout, RepositoryState};
 use gpui_kit::{
     AnyElement, App, AppContext, Bounds, Context, Entity, EntityId, InteractiveElement,
     IntoElement, ModifiersChangedEvent, ParentElement, Render, SharedString, Styled, Subscription,
-    TitlebarOptions, Window, WindowBounds, WindowOptions, div, relative, size,
+    TitlebarOptions, Window, WindowBounds, WindowOptions, div, prelude::FluentBuilder, relative,
+    size,
 };
 
 use crate::{
@@ -86,6 +87,10 @@ impl AppWindow {
         });
     }
 
+    fn is_title_bar_shown(&self, window: &Window, cx: &App) -> bool {
+        !window.is_fullscreen() || self.app_state.read(cx).foldout() == Some(Foldout::AppMenu)
+    }
+
     fn content(&self, cx: &App) -> AnyElement {
         if self.app_state.read(cx).cloning().is_some() {
             return self.cloning.clone().into_any_element();
@@ -98,8 +103,9 @@ impl AppWindow {
 }
 
 impl Render for AppWindow {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<'_, Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<'_, Self>) -> impl IntoElement {
         let tokens = Theme::tokens(cx);
+        let is_title_bar_shown = self.is_title_bar_shown(window, cx);
         div()
             .flex()
             .flex_col()
@@ -110,7 +116,9 @@ impl Render for AppWindow {
             .font_family(typography::SANS_SERIF_FAMILY)
             .text_size(tokens.font_size)
             .line_height(relative(form::LINE_HEIGHT))
-            .child(TitleBar::new(self.menu_bar.clone()))
+            .when(is_title_bar_shown, |root| {
+                root.child(TitleBar::new(self.menu_bar.clone()))
+            })
             .child(self.toolbar.clone())
             .child(
                 div()
