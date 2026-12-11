@@ -2,6 +2,7 @@ mod config;
 mod core;
 mod delimiter_parser;
 mod paths;
+mod progress;
 mod refs;
 mod rev_parse;
 
@@ -28,6 +29,10 @@ pub use core::{
     output::GitOutput,
 };
 pub use delimiter_parser::{ForEachRefFormat, LogFormat};
+pub use progress::{
+    CHECKOUT_STEPS, CLONE_STEPS, FETCH_STEPS, GitProgressEvent, GitProgressInfo, GitProgressParser,
+    PULL_STEPS, PUSH_STEPS, ProgressStepWeight, REVERT_STEPS, parse_progress_line,
+};
 pub use refs::{format_as_local_ref, get_symbolic_ref};
 pub use rev_parse::{
     RepositoryType, get_repository_type, get_upstream_ref_for_ref, get_upstream_remote_name_for_ref,
