@@ -51,6 +51,7 @@ fn main() -> ExitCode {
         Theme::install(Appearance::Light, cx);
         services.install(cx);
         AppState::install(cx);
+        desktop_ui::init(cx);
         cx.on_window_closed(|cx, _| {
             if cx.windows().is_empty() {
                 cx.quit();

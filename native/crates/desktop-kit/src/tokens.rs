@@ -1,8 +1,13 @@
+pub mod app_menu;
+pub mod changes;
+pub mod dialogs;
+pub mod diff;
 pub mod form;
 mod generated;
 pub mod layout;
 pub mod motion;
 pub mod repository;
+pub mod toolbar;
 pub mod typography;
 pub mod window;
 

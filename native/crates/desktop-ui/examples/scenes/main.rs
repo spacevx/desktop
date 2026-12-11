@@ -94,6 +94,7 @@ fn main() -> Result<()> {
         Theme::install(appearance(), cx);
         services.install(cx);
         AppState::install(cx);
+        desktop_ui::init(cx);
         apply_scene(&scene, cx);
         cx.on_window_closed(|cx, _| {
             if cx.windows().is_empty() {

@@ -1,5 +1,5 @@
 use desktop_kit::Theme;
-use gpui_kit::{Context, IntoElement, Render, Styled, Window, div};
+use gpui_kit::{App, Context, IntoElement, Render, Styled, Window, div};
 
 pub(crate) struct Toolbar;
 
@@ -20,3 +20,5 @@ impl Render for Toolbar {
             .bg(tokens.toolbar_background_color)
     }
 }
+
+pub(crate) const fn init(_cx: &mut App) {}

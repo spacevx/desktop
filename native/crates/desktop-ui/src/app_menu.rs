@@ -1,4 +1,4 @@
-use gpui_kit::{Context, Empty, IntoElement, Render, Window};
+use gpui_kit::{App, Context, Empty, IntoElement, Render, Window};
 
 pub(crate) struct AppMenuBar;
 
@@ -13,3 +13,5 @@ impl Render for AppMenuBar {
         Empty
     }
 }
+
+pub(crate) const fn init(_cx: &mut App) {}

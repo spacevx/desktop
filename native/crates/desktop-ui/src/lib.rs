@@ -10,3 +10,11 @@ mod toolbar;
 mod window;
 
 pub use app_window::open_main_window;
+
+pub fn init(cx: &mut gpui_kit::App) {
+    app_menu::init(cx);
+    toolbar::init(cx);
+    changes::init(cx);
+    diff::init(cx);
+    popups::init(cx);
+}

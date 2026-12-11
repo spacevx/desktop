@@ -1,5 +1,5 @@
 use desktop_state::RepositoryState;
-use gpui_kit::{Context, Entity, IntoElement, Render, Styled, Window, div};
+use gpui_kit::{App, Context, Entity, IntoElement, Render, Styled, Window, div};
 
 pub(crate) struct ChangesPane {
     _repository: Entity<RepositoryState>,
@@ -22,3 +22,5 @@ impl Render for ChangesPane {
         div().flex_1()
     }
 }
+
+pub(crate) const fn init(_cx: &mut App) {}
