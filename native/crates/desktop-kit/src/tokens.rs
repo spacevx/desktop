@@ -1,19 +1,24 @@
 pub mod app_menu;
+pub mod branches;
 pub mod changes;
 pub mod changes_filter;
+pub mod commits;
 pub mod dialogs;
 pub mod diff;
 pub mod form;
 mod generated;
 pub mod history;
+pub mod hooks;
 pub mod image_diff;
 pub mod layout;
+pub mod merge;
 pub mod motion;
 pub mod repository;
 pub mod stash;
 pub mod toolbar;
 pub mod typography;
 pub mod window;
+pub mod worktrees;
 
 use gpui_kit::{BoxShadow, Pixels, Rgba, point};
 

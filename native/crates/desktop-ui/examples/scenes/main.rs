@@ -1,12 +1,17 @@
+mod branches_scenes;
 mod changes;
+mod commits_scenes;
 mod diff_options_scenes;
 mod diff_scenes;
 mod filter_scenes;
 mod fixture;
 mod highlight_scenes;
 mod history_scenes;
+mod hooks_scenes;
 mod image_scenes;
+mod merge_scenes;
 mod stash_scenes;
+mod worktrees_scenes;
 
 use std::{env, path::PathBuf, time::Duration};
 
@@ -21,8 +26,8 @@ use desktop_storage::Database;
 use fixture::Fixture;
 use futures_lite::future::block_on;
 use gpui_kit::{
-    App, Capslock, Keystroke, Modifiers, ModifiersChangedEvent, OperatingSystem, PlatformInput,
-    Window,
+    App, Capslock, Context, Keystroke, Modifiers, ModifiersChangedEvent, OperatingSystem,
+    PlatformInput, Window,
 };
 
 const SCENE_VARIABLE: &str = "DESKTOP_SCENE";
@@ -106,6 +111,23 @@ fn add_request(fixture: &Fixture, scene: &str) -> Option<PathBuf> {
     }
 }
 
+fn apply_feature_scene(name: &str, state: &mut AppState, cx: &mut Context<'_, AppState>) {
+    let is_applied = history_scenes::apply(name, state, cx)
+        || diff_options_scenes::apply(name, state, cx)
+        || image_scenes::apply(name, state, cx)
+        || stash_scenes::apply(name, state, cx)
+        || filter_scenes::apply(name, state, cx)
+        || highlight_scenes::apply(name, state, cx)
+        || branches_scenes::apply(name, state, cx)
+        || merge_scenes::apply(name, state, cx)
+        || commits_scenes::apply(name, state, cx)
+        || worktrees_scenes::apply(name, state, cx)
+        || hooks_scenes::apply(name, state, cx);
+    if !is_applied {
+        diff_scenes::apply(name, state, cx);
+    }
+}
+
 fn apply_scene(scene: &str, requests: Requests, cx: &mut App) {
     AppState::global(cx).update(cx, |state, cx| {
         select_repository_named(state, "desktop-fixture", cx);
@@ -142,17 +164,7 @@ fn apply_scene(scene: &str, requests: Requests, cx: &mut App) {
                     });
                 }
             }
-            other => {
-                let is_applied = history_scenes::apply(other, state, cx)
-                    || diff_options_scenes::apply(other, state, cx)
-                    || image_scenes::apply(other, state, cx)
-                    || stash_scenes::apply(other, state, cx)
-                    || filter_scenes::apply(other, state, cx)
-                    || highlight_scenes::apply(other, state, cx);
-                if !is_applied {
-                    diff_scenes::apply(other, state, cx);
-                }
-            }
+            other => apply_feature_scene(other, state, cx),
         }
     });
 }
