@@ -243,11 +243,15 @@ cargo deny check
   (`dialog`, `warning`, `select`, `popover`, or any other value for the second
   page) and `DESKTOP_GALLERY_INACTIVE` (open the window without activating
   it), so each state can be captured without input.
-- The `scenes` example never touches the user's data: it builds three
+- The `scenes` example never touches the user's data: it builds its fixture
   repositories in a temporary directory and uses an in-memory database. It
-  reads `DESKTOP_THEME` (`dark`) and `DESKTOP_SCENE` (`blank`, `clean`,
-  `repository-foldout`, `branch-foldout`, `add`, `create`, `clone`, `error`,
-  `remove`, `history`). `cargo run` opens the real app on
+  reads `DESKTOP_THEME` (`dark`), `DESKTOP_KEYSTROKES` (keystrokes replayed
+  after start-up, such as `ctrl-g` or `alt`) and `DESKTOP_SCENE`. The scene
+  names are the match arms in `examples/scenes/main.rs` and
+  `examples/scenes/diff_scenes.rs`: shell states (`blank`, `clean`, `sync`,
+  `app-menu`, the foldouts), dialogs (`add`, `create`, `clone`, `remove`,
+  `error`, `cloning`), the changes list (`changes-*`), the diff (`diff-*`)
+  and the push/pull states (`clean-*`). `cargo run` opens the real app on
   `%APPDATA%\GitHub Desktop Native`.
 - Colours and dimensions come from Desktop's SCSS. `cargo xtask gen-tokens`
   compiles `app/styles/_variables.scss` and `app/styles/themes/_dark.scss`
